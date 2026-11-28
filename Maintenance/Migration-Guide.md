@@ -211,7 +211,7 @@ In `network.mode = "allowlist"`, egress to an allowed host is now limited to TCP
 
 ### 6. Stricter IPv6 / Boot-Time Network Enforcement
 
-IPv6 egress is blocked host-side, so the container cannot re-enable it with a sysctl. The boot-time network block fails closed in restricted/allowlist mode, and bridge NIC anti-spoofing + port isolation block container-to-container and host-gateway traffic. Apart from the `eth0` cases below, this affects only a setup that used IPv6 egress, container-to-container or host-gateway traffic; legitimate egress is unaffected.
+In restricted/allowlist mode, IPv6 egress is blocked host-side, so the container cannot re-enable it with a sysctl. The boot-time network block fails closed in restricted/allowlist mode, and bridge NIC anti-spoofing + port isolation block container-to-container and host-gateway traffic. Apart from the `eth0` cases below, this affects a setup that used IPv6 egress, container-to-container or host-gateway traffic, or egress during boot before the mode's rules are in place.
 
 In `restricted` and `allowlist` mode, coi needs `security.ipv4_filtering`, `security.mac_filtering` and `security.port_isolation` on the container's `eth0`:
 
