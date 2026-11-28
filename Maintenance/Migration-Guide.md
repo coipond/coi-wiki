@@ -211,12 +211,13 @@ In `network.mode = "allowlist"`, egress to an allowed host is now limited to TCP
 
 ### 6. Stricter IPv6 / Boot-Time Network Enforcement
 
-When coi creates a container, it sets NIC anti-spoofing and port isolation on its bridged `eth0` (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). These block container-to-container and host-gateway traffic.
+When coi creates a container, it sets NIC anti-spoofing and port isolation on its bridged `eth0` (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). These block source IP/MAC spoofing and container-to-container traffic.
 
 In `restricted` and `allowlist` mode:
 
 - IPv6 egress is blocked host-side, so the container cannot re-enable it with a sysctl.
 - The boot-time network block fails closed.
+- The egress rules also filter traffic to the host itself, including the bridge gateway.
 - The egress rules depend on the three `eth0` keys. A reused persistent container that lacks them gets them when `coi shell` or `coi run` restarts it from stopped.
 - When coi cannot set the keys (for example on a macvlan or unmanaged `eth0`), `coi shell` and `coi run` stop with an error, for a new and a reused container. Use a bridged `eth0` or `network.mode = "open"`.
 - `coi shell` does not attach to a running container, or to one named with `--container`, whose `eth0` lacks the keys. Stop a running container (`coi container stop <name>`) and launch again. For `--container`, stop the container, then set the keys yourself, or launch without `--container`:
