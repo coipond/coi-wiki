@@ -211,7 +211,15 @@ In `network.mode = "allowlist"`, egress to an allowed host is now limited to TCP
 
 ### 6. Stricter IPv6 / Boot-Time Network Enforcement
 
-IPv6 egress is now blocked host-side (previously a container-reversible sysctl), the boot-time network block fails closed in restricted/allowlist mode, and bridge NIC anti-spoofing + port isolation block container-to-container and host-gateway traffic. These only surface if something relied on the previous gaps; legitimate egress is unaffected.
+IPv6 egress is now blocked host-side (previously a container-reversible sysctl), the boot-time network block fails closed in restricted/allowlist mode, and bridge NIC anti-spoofing + port isolation block container-to-container and host-gateway traffic. Apart from the `eth0` cases below, these only surface if something relied on the previous gaps; legitimate egress is unaffected.
+
+In `restricted` and `allowlist` mode, coi needs `security.ipv4_filtering`, `security.mac_filtering` and `security.port_isolation` on the container's `eth0`:
+
+- A reused persistent container that lacks these keys gets them when `coi shell` or `coi run` restarts it from stopped.
+- When coi cannot set the keys (for example on a macvlan or unmanaged `eth0`), `coi shell` and `coi run` stop with an error, for a new and a reused container. Use a bridged `eth0` or `network.mode = "open"`.
+- `coi shell` does not attach to a running container, or to one named with `--container`, whose `eth0` lacks the keys. Stop a running container (`coi container stop <name>`) and launch again. For `--container`, set the keys on its `eth0` yourself (`incus config device override` or `incus config device set <name> eth0 <key>=true`), or launch without `--container`.
+
+`open` mode does not need the keys: when coi cannot set them on a new container, it only warns.
 
 ## New in 0.9 (Opt-in, No Action Needed)
 
