@@ -216,10 +216,11 @@ The hash is stable — the same workspace always gets the same prefix.
 
 Slots are allocated automatically when you run `coi shell`:
 
-- If no container exists for this workspace, slot 1 is created
-- If slot 1 already has a container (running or stopped), slot 2 is created
-- If slots 1 and 2 both have one, slot 3 is created
-- A stopped container is restarted instead of taking a new slot: with `[container] persistent = true`, the stopped container on the lowest slot; with no `[container] persistent` in config, the stopped container on the lowest slot that is marked persistent (by [`coi persist`](#coi-persist) or a persistent launch). With `persistent = false`, none is restarted.
+- coi restarts a stopped container when `[container] persistent` allows it:
+  - `persistent = true`: the stopped container on the lowest slot
+  - `persistent` not set: the stopped container on the lowest slot that is marked persistent (by [`coi persist`](#coi-persist) or a persistent launch)
+  - `persistent = false`: no container is restarted
+- Otherwise coi creates the lowest slot that has no container (running or stopped): slot 1 when the workspace has no container, slot 2 when slot 1 has one, slot 3 when slots 1 and 2 have one
 
 By default slots are allocated automatically — each `coi shell` in a new terminal picks the next available number. You can also pin a specific slot with `--slot N` (`0` means auto-allocate). coi uses slot N unless its container is running, also when N is above 10. If it is running, coi takes the next slot up to 10 that has no container (running or stopped), else the lowest such slot from 1, and prints `Slot N is occupied, using slot M instead`. It fails only when all 10 slots have a container (`all 10 slots are in use`). Automatic allocation also stays within slots 1–10. [Port publishing](Port-Publishing#how-allocation-works) works only on slots 1–10.
 
