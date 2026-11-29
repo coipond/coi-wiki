@@ -33,7 +33,7 @@ coi list --json                    # shorthand for --format json (see below)
 
 ### Stop and Freeze Reason
 
-When the security monitor pauses a container, the runtime limit stops it, or `coi container stop` or `coi shutdown` stops it, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
+When the security monitor pauses a container, the runtime limit stops it, `coi container stop` stops a coi container, or `coi shutdown` stops any container, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
 
 ```text
     Reason: max_duration (2026-11-28T03:00:00Z)
