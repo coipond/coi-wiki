@@ -117,7 +117,7 @@ coi shutdown --all --force
 - `coi shutdown` does not take `--slot`: it exits `2` before any container is touched. To shut down a slot, name it as `<alias>-<N>` (see [Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots)) or use the container name.
 - `--all` takes no container names: `coi shutdown --all <name>` exits `2` before any container is touched.
 - An alias, or `<alias>-<N>`, that does not match exactly one running container makes `coi shutdown` exit `1` before it shuts down anything.
-- When some of the named containers cannot be shut down (the container does not exist, coi cannot check whether it exists, or its delete fails), the others are still shut down. Then `coi shutdown` exits `1` with `failed to shut down X of Y container(s): <names>`.
+- When some of the named containers cannot be shut down (the container does not exist, coi cannot check whether it exists, or its delete fails), the others are still shut down. Then `coi shutdown` exits `1` with `failed to shut down X of Y container(s): <names>`. A container that coi stopped but could not delete keeps the stop reason `user` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 - A name given twice, or an alias and its container name, is shut down once.
 - With `--all`, a container that cannot be shut down is not an error. `coi shutdown --all` fails only when nothing was shut down.
 
@@ -299,7 +299,9 @@ coi container delete my-container
 coi container delete my-container --force
 ```
 
-**Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone. On a coi container, `coi container stop` also records the stop reason `user`, and a `coi container start` that leaves the container running clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+**Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone.
+
+`coi container stop` records the stop reason `user` on a coi container, and a `coi container start` that leaves a coi container running clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 
 ### Execute Commands
 
