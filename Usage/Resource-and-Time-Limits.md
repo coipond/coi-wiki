@@ -121,7 +121,7 @@ When `max_duration` is set and `auto_stop = true`:
 - Force stop (`stop_graceful = false`) terminates immediately
 - Useful for preventing runaway sessions or managing costs
 
-After coi confirms the container stopped, it records the stop reason `max_duration` (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)).
+After the stop, coi records the stop reason `max_duration` on a container that is not ephemeral (an ephemeral one is deleted on the stop), and a `coi shell` or `coi run` session that reuses the container clears it (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)).
 
 Example:
 ```toml
