@@ -29,7 +29,23 @@ coi list --json                    # shorthand for --format json (see below)
 #   coi-abc12345-2 (persistent)  - will be kept for reuse
 ```
 
-`coi list` reads each container's mode and workspace from its Incus config keys `user.coi.persistent` and `user.coi.workspace`. `coi shell` and `coi run` set both keys; `coi shell --container` and `coi persist` set only `user.coi.persistent`. For a container created by an older coi, which lacks `user.coi.persistent`, `coi list` instead reads the saved sessions of every tool, the configured tool's first, in `~/.coi/sessions-<tool>/`; the first saved session found for the container wins. A `coi container launch` container entered with `coi shell --container` shows no workspace: the directory `coi shell` ran in is not mounted there.
+`coi list` reads each container's mode and workspace from its Incus config keys `user.coi.persistent` and `user.coi.workspace`. `coi shell` and `coi run` set both keys; `coi shell --container` and `coi persist` set only `user.coi.persistent`. For a container created by an older coi, which lacks `user.coi.persistent`, `coi list` instead reads the saved sessions of every tool, the configured tool's first, in `~/.coi/sessions-<tool>/`; the first saved session found for the container wins. A `coi container launch` container entered with `coi shell --container` shows no workspace: the directory `coi shell` ran in is not mounted there. `coi list` reads why coi last stopped or froze a container from `user.coi.state_reason` and `user.coi.state_reason_at` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+
+### Stop and Freeze Reason
+
+When coi stops or freezes a container, it records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
+
+```text
+    Reason: max_duration (2026-11-28T03:00:00Z)
+```
+
+`coi list --json` has them as `state_reason` and `state_reason_at`, an empty string when no reason is set. The reasons are:
+
+- `monitor:<threat title>`: the security monitor paused the container (see [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers)).
+- `max_duration`: the runtime limit stopped it (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)).
+- `user`: `coi container stop` stopped it, or `coi shutdown` stopped it and could not delete it.
+
+`coi unfreeze`, `coi container start` and a `coi shell` or `coi run` session that reuses the container clear both keys. An ephemeral container is deleted when it stops, so no reason is left on it. If coi cannot record or clear the reason, it logs a warning; the pause or stop still holds.
 
 ### JSON Output: `--json`
 
@@ -283,7 +299,7 @@ coi container delete my-container
 coi container delete my-container --force
 ```
 
-**Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone.
+**Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone. On a coi container, `coi container stop` also records the stop reason `user`, and `coi container start` clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 
 ### Execute Commands
 

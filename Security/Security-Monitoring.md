@@ -140,6 +140,8 @@ coi unfreeze <container-name>
 coi unfreeze
 ```
 
+An auto-pause records the reason `monitor:<threat title>` on the container. `coi list` shows it on a `Reason:` line, and `coi list --json` in `state_reason` (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)). `coi unfreeze` clears it.
+
 `coi unfreeze` also takes an [alias](Container-Lifecycle-and-Sessions#aliases-and-slots): `coi unfreeze <alias>` unfreezes the frozen container of that alias, and `<alias>-<N>` names its slot `N`.
 
 **Note:** Only containers in the Frozen state can be unfrozen. Review the audit log before unfreezing to understand what triggered the pause.
