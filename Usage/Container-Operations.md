@@ -33,7 +33,7 @@ coi list --json                    # shorthand for --format json (see below)
 
 ### Stop and Freeze Reason
 
-When coi stops or freezes a container, it records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
+When the security monitor pauses a container, the runtime limit stops it, or `coi container stop` or `coi shutdown` stops it, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
 
 ```text
     Reason: max_duration (2026-11-28T03:00:00Z)
@@ -45,7 +45,7 @@ When coi stops or freezes a container, it records the reason in `user.coi.state_
 - `max_duration`: the runtime limit stopped it (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)).
 - `user`: `coi container stop` stopped it, or `coi shutdown` stopped it and could not delete it.
 
-`coi unfreeze`, `coi container start` and a `coi shell` or `coi run` session that reuses the container clear both keys. An ephemeral container is deleted when it stops, so no reason is left on it. If coi cannot record or clear the reason, it logs a warning; the pause or stop still holds.
+`coi unfreeze`, a `coi container start` that leaves a coi container running, and a `coi shell` or `coi run` session that reuses the container clear both keys. When `coi container start` stops the container again because its network isolation cannot be applied, the reason stays. An ephemeral container is deleted when it stops, so no reason is left on it. If coi cannot record or clear the reason, it logs a warning; the pause or stop still holds.
 
 ### JSON Output: `--json`
 
@@ -299,7 +299,7 @@ coi container delete my-container
 coi container delete my-container --force
 ```
 
-**Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone. On a coi container, `coi container stop` also records the stop reason `user`, and `coi container start` clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+**Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone. On a coi container, `coi container stop` also records the stop reason `user`, and a `coi container start` that leaves the container running clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 
 ### Execute Commands
 
