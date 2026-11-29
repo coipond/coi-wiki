@@ -408,9 +408,9 @@ coi health
 
 ## Leftover Container After a Failed or Interrupted Launch
 
-**Symptom:** A `coi shell` launch failed or was interrupted (Ctrl+C) while it set up the container. `coi list` still shows that container, and on the host its protected paths (for example `.git/hooks`) cannot be changed or deleted.
+**Symptom:** A `coi shell` launch failed or was interrupted (Ctrl+C) after it created the container but before setup finished. `coi list` still shows that container, and on the host its protected paths (for example `.git/hooks`) cannot be changed or deleted.
 
-**Cause:** `coi shell` runs cleanup only for a launch whose container setup finished. After a failed or interrupted setup, the container stays, and so do the host-side immutable bits on its protected paths (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
+**Cause:** `coi shell` runs cleanup only for a launch whose container setup finished. After a failed or interrupted setup, the container stays, and so do the host-side immutable bits on its protected paths if coi already set them (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
 
 **What to do:**
 
