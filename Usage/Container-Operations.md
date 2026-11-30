@@ -33,11 +33,11 @@ coi list --json                    # shorthand for --format json (see below)
 
 `coi list` also reads `user.coi.image`, the image alias coi records when it creates a container, and `volatile.base_image`, the fingerprint of the image the container was created from. When the alias names another image than `volatile.base_image` (for example after `coi build --force`), the text output adds this line (under `Image:` when that line is shown):
 
-```
+```text
     Image outdated: <alias> was rebuilt since creation (coi shutdown <name>, then start again to recreate)
 ```
 
-and the JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about such a container only when they reuse it in persistent mode without `--container`: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
+The JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about a marked container only when they reuse it in persistent mode without `--container`: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
 
 ### JSON Output: `--json`
 

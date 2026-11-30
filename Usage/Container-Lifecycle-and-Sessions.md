@@ -184,11 +184,11 @@ NODE_ENV = "development"
 
 When `coi shell` in persistent mode reuses its container, running or stopped, or `coi run` in persistent mode restarts it, coi compares the image the container was created from with the image its alias names now. When the alias was rebuilt since (for example with `coi build --force`), coi warns:
 
-```
+```text
 Warning: container <name> runs an older build of image <alias> (the image was rebuilt after the container was created); to use the new image, run 'coi shutdown <name>', then start again to recreate it
 ```
 
-There is no warning for a container entered with `--container`, for a session with `[container] persistent = false` (also when `--resume` reuses a running persistent container), for a container without `user.coi.image` (the Incus config key in which coi records the alias when it creates the container), or when the alias no longer exists. `coi list` marks every container whose alias was rebuilt, also those that get no warning (see [List Containers](Container-Operations#list-containers)). To recreate the container, see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container-v012).
+There is no warning for a container entered with `--container`, for a session with `[container] persistent = false` (even when it resumes, with `--resume`, a running container marked persistent), for a container without `user.coi.image` (the Incus config key in which coi records the alias when it creates the container), or when the alias no longer exists. `coi list` marks every container whose alias was rebuilt, also those that get no warning (see [List Containers](Container-Operations#list-containers)). To recreate the container, see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container-v012).
 
 ### From Outside (Host)
 
