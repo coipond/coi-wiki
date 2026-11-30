@@ -31,13 +31,13 @@ coi list --json                    # shorthand for --format json (see below)
 
 `coi list` reads each container's mode and workspace from its Incus config keys `user.coi.persistent` and `user.coi.workspace`. `coi shell` and `coi run` set both keys; `coi shell --container` and `coi persist` set only `user.coi.persistent`. For a container created by an older coi, which lacks `user.coi.persistent`, `coi list` instead reads the saved sessions of every tool, the configured tool's first, in `~/.coi/sessions-<tool>/`; the first saved session found for the container wins. A `coi container launch` container entered with `coi shell --container` shows no workspace: the directory `coi shell` ran in is not mounted there.
 
-`coi list` also reads `user.coi.image`, the image alias coi records when it creates a container, and `volatile.base_image`, the fingerprint of the image the container was created from. When the alias names another image than `volatile.base_image` (for example after `coi build --force`), the text output adds a line under `Image:`:
+`coi list` also reads `user.coi.image`, the image alias coi records when it creates a container, and `volatile.base_image`, the fingerprint of the image the container was created from. When the alias names another image than `volatile.base_image` (for example after `coi build --force`), the text output adds this line (under `Image:` when that line is shown):
 
 ```
     Image outdated: <alias> was rebuilt since creation (coi shutdown <name>, then start again to recreate)
 ```
 
-and the JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about the same containers when they reuse them: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
+and the JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about such a container only when they reuse it in persistent mode without `--container`: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
 
 ### JSON Output: `--json`
 
