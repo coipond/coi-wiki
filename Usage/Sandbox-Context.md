@@ -4,7 +4,7 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 
 - Workspace path and home directory
 - OS and architecture
-- Container mode (ephemeral/persistent). When [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removed the tool's memory for a new session in a reused persistent container, the Mode line also says that the container is reused, that the session started without the history and memory of earlier sessions, and that what those sessions installed and set up (packages, runtimes, files outside the workspace, tool settings, credentials) is still there, so the agent checks before it installs it again. A first start, `memory = "keep"`, `--resume` and ephemeral containers keep the plain Mode line; `~/SANDBOX_CONTEXT.json` does not change
+- Container mode (ephemeral/persistent; after [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removed the tool's memory in a reused container, the entry also says the session started without the history and memory of earlier sessions and that what they installed and set up is still there, so the agent checks before it installs it again; `~/SANDBOX_CONTEXT.json` does not change)
 - Network mode and restrictions
 - SSH agent availability
 - Docker availability
