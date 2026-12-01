@@ -21,7 +21,7 @@ Files that host tools run on their own are not protected unless you add them. Ex
 
 ### An Allowed Destination Can Receive Anything the Agent Can Read
 
-In `restricted` mode (the default), Coi blocks private networks and metadata endpoints and accepts all other traffic. Any public host can receive any file or credential the agent can read. Without `allowed_ports`, all ports are open. Only `allowlist` mode limits which hosts the agent can reach. See [Network Isolation](Network-Isolation).
+In `restricted` mode (the default), Coi blocks private networks and metadata endpoints by default (see [Restricted Mode](Network-Isolation#restricted-mode-default) for the settings that change this) and accepts all other traffic unless `dns_servers` or `allowed_ports` limit it. Any public host can receive any file or credential the agent can read. Without `allowed_ports`, all ports are open. Only `allowlist` mode limits which hosts the agent can reach. See [Network Isolation](Network-Isolation).
 
 ### DNS Still Resolves in `restricted` Mode
 
