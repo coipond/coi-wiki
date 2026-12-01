@@ -350,7 +350,7 @@ coi profile info hardened           # summary of its settings (full list below)
 
 | Setting | Value | Why |
 |---|---|---|
-| `network.mode` | `allowlist` (+ block private nets & metadata endpoint) | no exfil path / SSRF |
+| `network.mode` | `allowlist` (+ block private nets & metadata endpoint), with the hosts below | no exfil path / SSRF |
 | `security.secret_paths` | `.env`, `*.pem`, `*.key`, `*.p12`, `id_rsa`, `id_ed25519`, `*.tfvars`, `*.tfstate`, `.npmrc`, `.netrc`, `.git-credentials`, `credentials.json`, `service_account.json`, `kubeconfig`, `database.yml`, `secrets/**` | mask repo-local secrets from the agent |
 | `security.host_immutable` | `true` | lock host-side protection of protected paths |
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
@@ -359,6 +359,14 @@ coi profile info hardened           # summary of its settings (full list below)
 | `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
 | `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
 | `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
+
+**Network:** only these hosts are reachable, plus the API hosts of the tool the session runs (also a tool set in the profile's `[tool]`); all DNS egress is blocked:
+
+- Package registries: `rubygems.org`, `index.rubygems.org`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`
+- GitHub: `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `raw.githubusercontent.com`
+- Tool API hosts: `api.anthropic.com` and `platform.claude.com` for Claude Code; `api.openai.com`, `auth.openai.com` and `chatgpt.com` for Codex. opencode, opencode2, pi, omp and goose talk to a provider you choose, so none are added for them.
+
+To reach other hosts (for example your model provider for opencode, pi, omp or goose), create a profile with `inherits = "hardened"` and `[network] allowed_domains`. Your list replaces the default one, so name the default hosts too; `coi profile info hardened` shows them. The tool API hosts are still added. A workspace `.coi/config.toml` cannot change the network mode or the host list that a `--profile` given on the command line sets, also with `-w` from another directory. With `--profile default`, which copies your config, the workspace's network applies, as when coi starts inside the workspace.
 
 It overrides only the keys it sets (a global `mode = "open"` still becomes `allowlist` under `--profile hardened`); every other key keeps the value from your config files (see Limitations below). It ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/hardened/` or `.coi/profiles/hardened/`).
 
