@@ -450,7 +450,7 @@ The summary is not complete. It leaves out, among others, `[env_commands]`, `[pr
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. An explicitly selected profile's `[container]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for).
+Profile settings are merged into the running config. An explicitly selected profile's `[container]` and `[network]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for). With `--profile default`, which copies your config, the workspace's `[network]` applies.
 
 ### Create a Profile
 
