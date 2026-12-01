@@ -55,8 +55,7 @@ Note: `/workspace/.tmp` is on your host filesystem, so files persist after the s
 **Coi's built-in protection:**
 
 - `/tmp` defaults to the container's root virtual disk - no RAM cap, shares the storage pool
-- `/etc/tmpfiles.d/coi-tmp-cleanup.conf` in the base image removes files not accessed for 1 hour
-- `systemd-tmpfiles-clean.timer` overridden to run every 15 minutes so abandoned artefacts are reclaimed automatically
+- `[limits.disk] tmp_max_age` (default `"7d"`, checked daily) removes `/tmp` files not used for that long, and `tmp_max_size` (default `"4GiB"`, checked every 15 minutes) removes the least recently used files once `/tmp` holds more than that (see [`/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size))
 - Optional RAM-backed tmpfs available by setting `tmpfs_size = "4GiB"` in `[limits.disk]`
 
 ## DNS Issues During Build

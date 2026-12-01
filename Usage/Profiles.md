@@ -101,7 +101,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[network]` | section | Network isolation (`mode`, `allowed_domains`, …). From a project profile, isolation-weakening values (`mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true`) and `hosts`, `dns_servers`, `allowed_ports` are ignored |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
-| `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size` |
+| `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size`, `/tmp` cleanup `tmp_max_age` and `tmp_max_size` |
 | `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
 | `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
 | `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |

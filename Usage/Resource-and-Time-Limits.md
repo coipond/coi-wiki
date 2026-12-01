@@ -24,6 +24,8 @@ max = ""                 # Combined I/O limit (overrides read/write)
 priority = 0             # Disk priority: 1-10; 0 = unset (Incus default)
 size = ""                # Rootfs quota: "" (unlimited) or "20GiB" (needs a btrfs/zfs/lvm pool)
 tmpfs_size = ""          # /tmp size: "" (disk-backed, unlimited) or "4GiB" (RAM-backed, opt-in)
+tmp_max_age = "7d"       # Remove /tmp files unused this long ("12h", "30d"); "0" = off
+tmp_max_size = "4GiB"    # Above this, remove the least recently used /tmp files; "0" = off
 
 [limits.runtime]
 max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)
@@ -79,6 +81,15 @@ Because Incus only enforces a root-disk quota on quota-capable storage pools —
 `tmpfs_size` is an opt-in knob that makes `/tmp` a RAM-backed tmpfs of the given size. An empty value (default) leaves `/tmp` on the container's root filesystem — disk-backed, effectively unlimited (or bounded by `size` above). A value like `"4GiB"` mounts a RAM-backed tmpfs of that size at `/tmp` (via a systemd `tmp.mount` unit, so it also survives container reboots).
 
 coi does not convert `/tmp` to tmpfs on its own — set `tmpfs_size` only if you specifically want a fast RAM-backed `/tmp` and understand it draws from container memory. Large build operations can fill a RAM-backed `/tmp` and cause tool freezes; see [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task). To bound `/tmp` without moving it to RAM, prefer `size`.
+
+### `/tmp` Cleanup (`tmp_max_age`, `tmp_max_size`)
+
+Two limits remove old files from `/tmp`:
+
+- `tmp_max_age` (default `"7d"`, checked daily) removes files in `/tmp` not used for that long. The value is a whole number and one unit (`s`, `m`, `min`, `h`, `d`, `w`), e.g. `"12h"` or `"30d"`.
+- `tmp_max_size` (default `"4GiB"`, checked every 15 minutes) removes the least recently used files once `/tmp` holds more than that, until it holds under half of it. Files used in the last hour are kept.
+
+`"0"` turns a limit off. Both can be set in a [profile](Profiles) and are applied at each session start; an invalid value gives a warning (`Failed to set /tmp cleanup limits`). The age limit also applies to images built before these settings existed; the size limit needs an image rebuilt with `coi build --force`. The [sandbox context](Sandbox-Context) names both limits, so the agent keeps files it needs later out of `/tmp`. With a RAM-backed `/tmp` smaller than `tmp_max_size`, the tmpfs fills up first.
 
 Both `size` and `tmpfs_size` apply identically whether the container is launched via `coi shell` or `coi run`.
 

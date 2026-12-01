@@ -338,6 +338,8 @@ max = ""             # Combined read+write limit
 priority = 0
 size = ""            # Rootfs disk quota: "" = unlimited, "20GiB" = cap (needs btrfs/zfs/lvm pool)
 tmpfs_size = ""      # "" = disk-backed /tmp (default), "4GiB" = RAM-backed (opt-in)
+tmp_max_age = "7d"   # Remove /tmp files unused this long; "0" = off
+tmp_max_size = "4GiB" # Above this, remove the least recently used /tmp files; "0" = off
 
 [limits.runtime]
 max_duration = ""    # "2h", "30m" or "" for unlimited
