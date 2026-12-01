@@ -40,7 +40,7 @@ When you start a session, Coi:
 2. Mounts them as separate read-only devices over the workspace mount
 3. Reports which paths were protected in the startup output
 
-When Incus refuses to mount an existing protected path read-only (for example because a `[[mounts]]` entry uses the same container path), `coi shell` and `coi run` stop with an error instead of starting the session with that path writable. The error starts with `cannot protect protected paths` and names each path that could not be protected with Incus's reason. This also covers the protected paths in the git common dir of a linked worktree workspace. An invalid entry (empty, absolute or outside the workspace) or a read-only workspace gives a warning instead, and entries naming the same path (`.vscode`, `./.vscode/`) are protected once.
+When Incus refuses to mount an existing protected path read-only (for example because a `[[mounts]]` entry uses the same container path), `coi shell` and `coi run` stop with an error instead of starting the session with that path writable. The error contains `cannot protect protected paths` and names each path that could not be protected with Incus's reason. This also covers the protected paths in the git common dir of a linked worktree workspace. An invalid entry (empty, absolute or outside the workspace) or a read-only workspace gives a warning instead, and entries naming the same path (`.vscode`, `./.vscode/`) are protected once.
 
 An absent entry of `protected_paths` or `additional_protected_paths` is created only when its name is one of these:
 

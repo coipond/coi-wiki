@@ -408,6 +408,8 @@ context = "/home/user/myproject/.coi/profiles/rust-dev/CONTEXT.md"
 [container]
 image = "coi-rust"
 persistent = true
+[container.build]
+script = "/home/user/myproject/.coi/profiles/rust-dev/build.sh"
 
 [environment]
 RUST_BACKTRACE = "1"
