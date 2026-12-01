@@ -234,7 +234,7 @@ agents = ["claude", "goose"]   # omit this key to install the default set (claud
 coi build --force
 ```
 
-The build installs goose v1.57.0 from its release tarball and checks the tarball's sha256 first.
+The build installs the pinned goose release from its release tarball and checks the tarball's sha256 first.
 
 **Configuration:**
 
@@ -246,12 +246,17 @@ The build installs goose v1.57.0 from its release tarball and checks the tarball
 - Context injection: coi writes the [sandbox context](Sandbox-Context) as a coi-managed block into `~/.config/goose/.goosehints`, which goose loads as global hints. Your own hints in that file are kept.
 - Session storage: goose's data dir (`~/.local/share/goose/`, with its SQLite session database) and state dir (`~/.local/state/goose/`) are mounted from per-workspace host dirs under `~/.coi/tool-data/goose/<workspace-hash>/`, so sessions survive ephemeral containers.
 - A saved goose session (`~/.coi/sessions-goose/`) leaves out `tls` and `roaming_node_key`, the private keys of `goose serve`, which coi does not run.
+- Not supported: coi runs only `goose session`, `goose run`, and `goose session list` (to find the session to resume). It does not run goose Desktop (the build installs only the `goose` CLI), `goose serve`, `goose acp`, `goose gateway`, or `goose schedule`. `goose update` is not supported either: the build installs the pinned release.
 - Resume: `coi shell --resume` needs a saved goose session for the workspace (see [`--resume` Flag](Container-Lifecycle-and-Sessions#--resume-flag)). coi then looks up the workspace's latest goose session and runs `goose session --resume --session-id <id>`; when it finds none, it starts a new goose session.
 - Headless runs: `coi run --prompt` runs `goose run --quiet --instructions -` with the prompt on stdin (see [Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt)).
 
+**Authentication:** with the image default `GOOSE_DISABLE_KEYRING: true`, goose in the container reads provider API keys from env vars and from `~/.config/goose/secrets.yaml`. Keys that goose on the host keeps in the OS keyring do not reach the container. Put them in the host `secrets.yaml`, which coi copies (goose writes that file only when its keyring is disabled), or pass them as env vars with `forward_env` (see [Passing API Keys](#passing-api-keys)).
+
+**Note:** on every start, goose fetches its model catalog from `https://models.dev/api.json` in the background, and goose has no setting to turn this off. A failed fetch only logs a warning, so in [allowlist mode](Network-Isolation#allowlist-mode) you do not have to add `models.dev` to `allowed_domains`.
+
 ## Passing API Keys
 
-For opencode, pi, and other tools that require API keys:
+For opencode, pi, goose, and other tools that require API keys:
 
 ```toml
 # Via forward_env in config (~/.coi/config.toml)
@@ -262,6 +267,7 @@ forward_env = ["ANTHROPIC_API_KEY"]
 ```bash
 # Via host config file (copied into container automatically)
 # ~/.config/opencode/opencode.json (and tui.json; opencode2 gets cli.json instead of tui.json) on host is copied and merged with the permission setting
+# ~/.config/goose/secrets.yaml on host is copied for goose
 ```
 
 ## Tool Selection
