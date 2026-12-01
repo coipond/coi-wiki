@@ -14,9 +14,9 @@ Blocks local networks, allows internet:
 coi shell  # Default behavior
 ```
 
-- Blocks: RFC1918 private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) and 100.64.0.0/10 (RFC 6598 shared address space: CGNAT, and Tailscale, Headscale or NetBird tailnets; to reach one peer, see [Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability))
-- Blocks: Cloud metadata endpoints (169.254.0.0/16)
-- Allows: All public internet (npm, pypi, GitHub, APIs, etc.)
+- Blocks by default: RFC1918 private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) and 100.64.0.0/10 (RFC 6598 shared address space: CGNAT, and Tailscale, Headscale or NetBird tailnets; to reach one peer, see [Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability)). `allow_local_network_access = true` accepts them instead (only on the `allowed_ports` if set); `block_private_networks = false` lets them through like the internet
+- Blocks by default: Cloud metadata endpoints (169.254.0.0/16); `block_metadata_endpoint = false` lets them through. For these settings, see the [Full Config Reference](Configuration#full-config-reference)
+- Allows: All public internet (npm, pypi, GitHub, APIs, etc.), only on the [`allowed_ports`](#egress-port-allowlist-allowed_ports) if set
 - Blocks: Services on the host itself, except DHCP, ping and DNS to the gateway, unless `allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services))
 - IPv6 egress blocked host-side, at the container's veth, to every destination including the host (plus disabled inside the container as root-reversible defense-in-depth), so it cannot bypass the IPv4 firewall rules
 - A container's rules are installed (and replaced, e.g. when attaching to a running container) as one atomic firewall transaction, so it is never left briefly unfiltered
