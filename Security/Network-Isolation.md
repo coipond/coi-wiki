@@ -104,6 +104,7 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 - Subdomains must be listed explicitly (`github.com` ≠ `api.github.com`)
 - Domains behind CDNs may have many IPs that change frequently
 - DNS failures use cached IPs from previous successful resolution
+- **goose**: add the API host of the provider in your goose config to `allowed_domains`. You do not need `models.dev`: goose fetches its model catalog there on every start, but a failed fetch only logs a warning (see [goose](Supported-Tools#goose)).
 
 ## Egress Hardening: DNS Pinning and Port Scoping
 
