@@ -360,13 +360,13 @@ coi profile info hardened           # summary of its settings (full list below)
 | `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
 | `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
 
-**Network:** only these hosts are reachable, plus the API hosts of the tool the session runs (also a tool set in the profile's `[tool]`); all DNS egress is blocked:
+**Network:** only these hosts are reachable, plus the API hosts of the session's tool (`[tool] name`, from your config or the profile); all DNS egress is blocked:
 
 - Package registries: `rubygems.org`, `index.rubygems.org`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`
 - GitHub: `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `raw.githubusercontent.com`
 - Tool API hosts: `api.anthropic.com` and `platform.claude.com` for Claude Code; `api.openai.com`, `auth.openai.com` and `chatgpt.com` for Codex. opencode, opencode2, pi, omp and goose talk to a provider you choose, so none are added for them.
 
-To reach other hosts (for example your model provider for opencode, pi, omp or goose), create a profile with `inherits = "hardened"` and `[network] allowed_domains`. Your list replaces the default one, so name the default hosts too; `coi profile info hardened` shows them. The tool API hosts are still added. A workspace `.coi/config.toml` cannot change the network mode or the host list that a `--profile` given on the command line sets, also with `-w` from another directory. With `--profile default`, which copies your config, the workspace's network applies, as when coi starts inside the workspace.
+To reach other hosts (for example your model provider for opencode, pi, omp or goose), create a profile with `inherits = "hardened"` and `[network] allowed_domains`. Your list replaces the default one, so name the default hosts too; `coi profile info hardened` shows them. The tool API hosts are still added. A cloned repo's `.coi/config.toml` cannot change this network (see [Use a Profile](#use-a-profile)).
 
 It overrides only the keys it sets (a global `mode = "open"` still becomes `allowlist` under `--profile hardened`); every other key keeps the value from your config files (see Limitations below). It ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/hardened/` or `.coi/profiles/hardened/`).
 
@@ -452,7 +452,7 @@ The summary is not complete. It leaves out, among others, `[env_commands]`, `[pr
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. An explicitly selected profile's `[container]` and `[network]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for). With `--profile default`, which copies your config, the workspace's `[network]` applies.
+Profile settings are merged into the running config. An explicitly selected profile's `[container]` and `[network]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for). This also holds when you name the workspace with `-w` and start coi from another directory. Exception: the `default` profile is a copy of your own config, so with `--profile default` the workspace's `[network]` applies.
 
 ### Create a Profile
 

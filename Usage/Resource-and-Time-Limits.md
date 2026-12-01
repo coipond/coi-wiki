@@ -82,6 +82,8 @@ Because Incus only enforces a root-disk quota on quota-capable storage pools —
 
 coi does not convert `/tmp` to tmpfs on its own — set `tmpfs_size` only if you specifically want a fast RAM-backed `/tmp` and understand it draws from container memory. Large build operations can fill a RAM-backed `/tmp` and cause tool freezes; see [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task). To bound `/tmp` without moving it to RAM, prefer `size`.
 
+Both `size` and `tmpfs_size` apply identically whether the container is launched via `coi shell` or `coi run`.
+
 ### `/tmp` Cleanup (`tmp_max_age`, `tmp_max_size`)
 
 Two limits remove old files from `/tmp`:
@@ -89,9 +91,7 @@ Two limits remove old files from `/tmp`:
 - `tmp_max_age` (default `"7d"`) removes files in `/tmp` not used for that long. The value is a whole number and one unit (`s`, `m`, `min`, `h`, `d`, `w`), e.g. `"12h"` or `"30d"`.
 - `tmp_max_size` (default `"4GiB"`, checked every 15 minutes) removes the least recently used files once `/tmp` holds more than that, until it holds under half of it. Files used in the last hour are kept.
 
-`"0"` turns a limit off. Both can be set in a [profile](Profiles) and are applied at each session start; an invalid value gives a warning (`Failed to set /tmp cleanup limits`). The age limit is checked daily. On an image built with the one-hour `/tmp` cleanup (files unused for an hour removed, checked every 15 minutes), coi sets the age limit too, but it is checked every 15 minutes, and the size limit does not run; `coi build --force` rebuilds the image with both. The [sandbox context](Sandbox-Context) names each limit that is not `"0"`, so the agent keeps files it needs later out of `/tmp`. With a RAM-backed `/tmp` smaller than `tmp_max_size`, the tmpfs fills up first.
-
-Both `size` and `tmpfs_size` apply identically whether the container is launched via `coi shell` or `coi run`.
+`"0"` turns a limit off. Both can be set in a [profile](Profiles) and are applied at each session start; an invalid value gives a warning (`Failed to set /tmp cleanup limits`). The age limit is checked daily. To check your image, run `systemctl status coi-tmp-cleanup.timer` in the container. If the unit is not found, the image has no size limit and checks the age limit every 15 minutes; rebuild it with `coi build --force` to get both as described here. The [sandbox context](Sandbox-Context) names each limit that is not `"0"`, so the agent keeps files it needs later out of `/tmp`. With a RAM-backed `/tmp` smaller than `tmp_max_size`, the tmpfs fills up first.
 
 ### Runtime Limits
 
