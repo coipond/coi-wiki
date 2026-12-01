@@ -104,7 +104,7 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 - Subdomains must be listed explicitly (`github.com` ≠ `api.github.com`)
 - Domains behind CDNs may have many IPs that change frequently
 - DNS failures use cached IPs from previous successful resolution
-- **goose**: add the API host of your goose provider to `allowed_domains` in your coi config. That is the provider's default host, unless your goose config or an env var sets another one. For a provider on another machine in a private range (such as an Ollama server on your LAN), use a `[[network.hosts]]` entry instead (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). `models.dev` does not need an `allowed_domains` entry (see [goose](Supported-Tools#goose)).
+- **goose**: add the API host of your goose provider to `allowed_domains` in your coi config. That is the provider's default host, unless your goose config or an env var sets another one. For a provider on another machine in a private range (such as an Ollama server on your LAN), use a `[[network.hosts]]` entry instead (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). For a provider on the coi host itself, list the host address with its port (see [Container Access to Host Services](#container-access-to-host-services)). `models.dev` does not need an `allowed_domains` entry (see [goose](Supported-Tools#goose)).
 
 ## Egress Hardening: DNS Pinning and Port Scoping
 
