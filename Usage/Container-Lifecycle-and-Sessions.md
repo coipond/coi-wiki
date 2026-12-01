@@ -18,6 +18,7 @@ Understanding how containers and sessions work in Coi.
    - If coi cannot reach Incus at cleanup, it leaves the container untouched and does not save the session data; when Incus is back, use `coi attach` or `coi shell --resume`
    - If saving the session data fails (for example the host disk is full), a stopped non-persistent container is still deleted by default, and the conversation since the last saved copy is lost; the message names why the save failed. With `[container] keep_on_failed_save = true` (config or profile), coi keeps the stopped container instead and prints how to save it later (fix the cause, then `coi shell --resume=<session-id>` with the session id it prints) or remove it (`coi kill <container>` or `coi clean`). A kept container uses disk until it is removed.
    - If persistent mode is enabled (`[container] persistent = true` in config or profile, as of v0.10.0 — previously the `--persistent` flag): container is kept for reuse
+   - If `coi shell` fails or is interrupted (Ctrl+C) after it created the container but before setup finished, no cleanup runs: the container is left (running or stopped), its session data is not saved, and its protected paths keep the [host-side immutable bits](Security-Best-Practices#host-side-immutable-protection) if coi already set them. Automatic slot allocation counts the leftover container as a used slot (see [Slot Allocation](#slot-allocation) for when a stopped container is restarted instead). To remove it and clear the bits: [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
    - Cleanup is protected by `sync.Once` to prevent race conditions between signal handlers and deferred cleanup
 
 4. **Docker/Compose support**: Session containers automatically get Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod/setxattr`) applied before the container starts, so Docker and Docker Compose work out of the box inside sessions, unless Docker support is disabled via `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false`, or the built-in `hardened` profile.
@@ -223,9 +224,11 @@ The hash is stable — the same workspace always gets the same prefix.
 
 Slots are allocated automatically when you run `coi shell`:
 
-- If no container exists for this workspace, slot 1 is created
-- If slot 1 is already running, slot 2 is created
-- If slots 1 and 2 are running, slot 3 is created
+- coi restarts a stopped container when `[container] persistent` allows it:
+  - `persistent = true`: the stopped container on the lowest slot
+  - `persistent` not set: the stopped container on the lowest slot that is marked persistent (by [`coi persist`](#coi-persist) or a persistent launch)
+  - `persistent = false`: no container is restarted
+- Otherwise coi creates the lowest slot that has no container (running or stopped): slot 1 when the workspace has no container, slot 2 when slot 1 has one, slot 3 when slots 1 and 2 have one
 
 By default slots are allocated automatically — each `coi shell` in a new terminal picks the next available number. You can also pin a specific slot with `--slot N` (`0` means auto-allocate). coi uses slot N unless its container is running, also when N is above 10. If it is running, coi takes the next slot up to 10 that has no container (running or stopped), else the lowest such slot from 1, and prints `Slot N is occupied, using slot M instead`. It fails only when all 10 slots have a container (`all 10 slots are in use`). Automatic allocation also stays within slots 1–10. [Port publishing](Port-Publishing#how-allocation-works) works only on slots 1–10.
 

@@ -406,6 +406,17 @@ coi health
 
 **What to do:** Coi stops waiting as soon as the container is no longer running and quotes the first errors from its start log (`lxc.log`) — read those first. See the full log with `incus info --show-log <container>`. Common causes are a missing mount source (a path in `[[mounts]]` or a protected path that was deleted) and an idmap/shift problem on the mounted filesystem (`coi health` checks both).
 
+## Leftover Container After a Failed or Interrupted Launch
+
+**Symptom:** A `coi shell` launch failed or was interrupted (Ctrl+C) after it created the container but before setup finished. `coi list` still shows that container, and on the host its protected paths (for example `.git/hooks`) cannot be changed or deleted.
+
+**Cause:** `coi shell` runs cleanup only for a launch whose container setup finished. After a failed or interrupted setup, the container stays, and so do the host-side immutable bits on its protected paths if coi already set them (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
+
+**What to do:**
+
+1. Delete the leftover container: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped, together with every other stopped Coi container.
+2. Run `coi clean`. It clears the immutable bits of containers that no longer exist, using the records in `~/.coi/immutable-locks/`. When it finds stopped Coi containers, it first asks before it deletes them; if you answer no, it stops before it clears the bits.
+
 ## Incus Is Not Available
 
 **Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3` (see [Exit Codes](Container-Operations#exit-codes)).
