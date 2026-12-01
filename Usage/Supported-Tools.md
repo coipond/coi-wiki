@@ -109,7 +109,9 @@ OpenCode v2, installed as `opencode2` next to `opencode` (v1).
 name = "opencode2"
 ```
 
-**In the default image** since 0.16: `coi build` installs the newest stable 2.x release from the npm registry, and 2.1.0 when that lookup or download fails or the newest release is older than 2.0.30, the first version that reads `instructions` (coi's sandbox context).
+**In the default image** since 0.16: `coi build` installs the newest 2.x release with mise from OpenCode's GitHub releases (`aqua:anomalyco/opencode`), and 2.4.3 when that install fails. `opencode2` runs the newest installed 2.x, as a process named `opencode2`. An image built before this change has OpenCode v2 unpacked by hand, so `opencode2 upgrade` fails there with "Could not detect the installation method": rebuild with `coi build --force`.
+
+**Upgrading:** in the container, `opencode2 upgrade` installs the newest 2.x with mise, and `opencode2 upgrade <version>` that 2.x version; both remove the other installed versions. opencode2 has its own mise data dir (`~/.local/share/coi/opencode2-mise`) and is not in the global mise config: its binary is also called `opencode`, and a shim for it on `PATH` would shadow OpenCode v1.
 
 opencode2 launches like [opencode](#opencode): same flags and the same config dir (`~/.config/opencode/`). The differences:
 
