@@ -55,7 +55,7 @@ The monitoring system detects multiple threat categories:
 | Large file writes | Write amount or write rate exceeds the same thresholds as reads (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
 | Suspicious processes | Known attack tool patterns (socat, ncat, etc.) | HIGH | Alert/Pause |
 | Suspicious ports | Open connections, checked each poll interval against the [same port list as nftables](#network-level-threats-nftables), except on a network inside the container (see the note on nested networks below) | HIGH; CRITICAL for 4444 and 5555 | Pause; Kill for 4444 and 5555 |
-| Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted and allowlist mode, or to an address outside the allowlist in allowlist mode, unless the firewall allows that address on that port or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | HIGH | Pause |
+| Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted and allowlist mode, or to an address outside the allowlist in allowlist mode, unless the firewall allows that address on that port or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | WARNING when the firewall rejects it; HIGH for a burst of rejected attempts or a connection the firewall lets through (see the note on rejected attempts below) | Alert; Pause for HIGH |
 
 **Note:** The process-level monitor checks the TCP and UDP connections (IPv4 and IPv6) of every process in the container, also of a process with a network namespace other than the container's, such as a nested Docker container or an `unshare -n` process. It finds these processes in the container's cgroup. When it cannot list the container's processes or read their network namespaces, it checks only the connections in the container's own network namespace; a process whose network namespace it cannot read is skipped. When it cannot read the container's own connections, it checks only the host's connections from the container's IP address, so connections in other network namespaces are not checked; with no known container IP address, no connection is checked.
 
@@ -94,7 +94,8 @@ The monitoring system detects multiple threat categories:
 
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
-| Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` mode | HIGH | Pause |
+| Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` mode | WARNING when the firewall rejects it; HIGH for a burst or a connection the firewall lets through | Alert; Pause for HIGH |
+| Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a connection the firewall lets through | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
 | Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL | Kill |
 | DNS anomalies | More than `dns_query_threshold` queries/min, or queries to a non-gateway, non-allowlisted resolver | WARNING | Alert |
@@ -106,6 +107,8 @@ The monitoring system detects multiple threat categories:
 **Note:** In restricted and allowlist mode, a private address the firewall deliberately allows on that port - a [`[[network.hosts]]`](Static-Host-Entries#security-monitoring) entry on its `ports` (also one added at runtime with `coi hosts add`), a LAN resolver pinned with `dns_servers`, or the LAN under `allow_local_network_access` - is not reported as private network access. The check reads the container's live firewall rules, so another port on the same host is still flagged. The suspicious-port check is exempted only for a host and port you permitted explicitly: a `[[network.hosts]]` entry with that port in `ports` (or `coi hosts add ... --ports`), or, in allowlist mode, an `allowed_domains` entry with that port as a `:ports` suffix, such as `"203.0.113.5:8080"`. The exemption holds in both monitors. A host permitted without `ports`, another port on that host, and any other host on one of the C2/backdoor ports above are still flagged.
 
 **Note:** The nftables monitor excludes the Incus bridge gateway IP from its private network check.
+
+**Note:** In restricted and allowlist mode, a connection attempt to a private address or to an address outside the allowlist that the firewall rejects is a WARNING in both monitors: it is audited and alerted, and does not pause the container. Its description says it was rejected by the firewall. An attempt is a UDP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A connection the firewall lets through, such as a TCP connection past its handshake, stays HIGH. The metadata-endpoint and suspicious-port checks are not affected.
 
 ## Threat Levels
 
@@ -249,6 +252,10 @@ reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class:
 # File I/O thresholds
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained
+
+# Firewall-rejected connection attempts (restricted and allowlist mode)
+rejected_burst_threshold = 10     # Distinct rejected destinations that make a HIGH (one alone: WARNING)
+rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds)
 
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring

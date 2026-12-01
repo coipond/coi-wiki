@@ -407,6 +407,8 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # process_count_threshold = 0      # Max processes before a fork-bomb alert (0 = disabled)
 # process_spawn_rate_threshold = 0 # Max processes spawned per poll interval before an alert (0 = disabled)
 # audit_log_retention_days = 30
+# rejected_burst_threshold = 10   # Distinct firewall-rejected destinations that make a HIGH (one alone: WARNING)
+# rejected_burst_window_sec = 60  # Window for rejected_burst_threshold (seconds)
 
 [monitoring.nft]
 # enabled = false                  # Enable nftables network monitoring
