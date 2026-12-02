@@ -29,13 +29,13 @@ Understanding how containers and sessions work in Coi.
 
 - **Workspace**, **Mounts** (read-only or read-write), **Protected** (read-only paths) and **Masked** (hidden paths, only when any)
 - **Network** (the mode and what it lets through, for example `host services allowed (allow_host_access)`) and **Ports** (only when any are published)
-- **Sockets** (forwarded host sockets, including the SSH agent)
+- **Sockets** (host sockets attached to the container, including the SSH agent)
 - **Env** (environment variables by name, never their values)
 - **Tool config** and **Credentials** (files copied from the host, only when any)
 - **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
 - **Limits** (resource limits, only when any are set)
 
-An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts and protections are read back from the container's devices, so a reused container's leftover mounts are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so. `coi run` does not print this block.
+An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
 
 ### JSON Output: `--json`
 
@@ -72,7 +72,7 @@ Empty and unset values:
 - An empty list is `[]`, except in `network`, where an unset value can be `null`. `workspace` is `null` when the container has no workspace device, and `max_duration` is left out when no maximum is set.
 - In `network`, a setting the mode does not enforce is `null`. For example: `lan`, `host_access`, `allowed_ports` and each host's `ports` in `open` mode, `allowed_domains` outside `allowlist` mode, `dns_servers` outside `restricted` mode. `allowed_ports`, `dns_servers` and a host's `ports` are also `null` when none are set.
 
-`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
+`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for; `sockets` then lists the sockets this session forwarded. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
 
 ## What Gets Preserved
 
@@ -147,7 +147,10 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 - Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
-- Device is replaced on persistent container re-entry
+- When a session reuses a container (a persistent one, one named with `--container`, or a running one resumed with `--resume`, also while another session runs in it), coi removes the SSH agent's proxy device (`ssh-agent`) and each `[[sockets]]` proxy device that the config does not ask for
+- A `[[sockets]]` entry that coi ignores as untrusted (from a project config or project profile without `coi trust` or `COI_TRUST_ALL=1`, see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml)) counts as not asked for
+- A proxy device the config asks for is kept when unchanged, replaced when changed, and removed when its host socket is missing, not accessible, or not a Unix socket
+- If coi cannot list the container's devices or remove one, it prints a warning and the device stays attached
 
 ## Environment Variable Forwarding
 
