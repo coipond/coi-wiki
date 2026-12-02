@@ -544,6 +544,8 @@ readonly = true
 
 Do not mount the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
+> **Note:** With `persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning. To attach it, recreate the container: [`coi kill <container>`](Container-Operations#kill-containers), then `coi shell`.
+
 ### Per-Mount UID/GID Shifting
 
 By default Coi decides UID/GID shifting once per session and applies the same decision to the workspace and every configured mount, so files usually appear owned by the container's `code` user. On some setups a mount can instead show up owned by `nobody:nogroup` (UID 65534) — readable and executable, but not writable by `code`. This happens when the mount is attached without idmap shifting, e.g. a writable directory a downstream tool expects to write into:
