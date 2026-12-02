@@ -24,6 +24,8 @@ max = ""                 # Combined I/O limit (overrides read/write)
 priority = 0             # Disk priority: 1-10; 0 = unset (Incus default)
 size = ""                # Rootfs quota: "" (unlimited) or "20GiB" (needs a btrfs/zfs/lvm pool)
 tmpfs_size = ""          # /tmp size: "" (disk-backed, unlimited) or "4GiB" (RAM-backed, opt-in)
+tmp_max_age = "7d"       # Remove /tmp files unused this long ("12h", "30d"); "0" = off
+tmp_max_size = "4GiB"    # Above this, remove the least recently used /tmp files; "0" = off
 
 [limits.runtime]
 max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)
@@ -81,6 +83,15 @@ Because Incus only enforces a root-disk quota on quota-capable storage pools —
 coi does not convert `/tmp` to tmpfs on its own — set `tmpfs_size` only if you specifically want a fast RAM-backed `/tmp` and understand it draws from container memory. Large build operations can fill a RAM-backed `/tmp` and cause tool freezes; see [Troubleshooting - Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task). To bound `/tmp` without moving it to RAM, prefer `size`.
 
 Both `size` and `tmpfs_size` apply identically whether the container is launched via `coi shell` or `coi run`.
+
+### `/tmp` Cleanup (`tmp_max_age`, `tmp_max_size`)
+
+Two limits remove old files from `/tmp`:
+
+- `tmp_max_age` (default `"7d"`) removes files in `/tmp` not used for that long. The value is a whole number and one unit (`s`, `m`, `min`, `h`, `d`, `w`), e.g. `"12h"` or `"30d"`.
+- `tmp_max_size` (default `"4GiB"`, checked every 15 minutes) removes the least recently used files once `/tmp` holds more than that, until it holds under half of it. Files used in the last hour are kept.
+
+`"0"` turns a limit off. Both can be set in a [profile](Profiles) and are applied at each session start; an invalid value gives a warning (`Failed to set /tmp cleanup limits`). The age limit is checked daily. To check your image, run `systemctl status coi-tmp-cleanup.timer` in the container. If the unit is not found, the image has no size limit and checks the age limit every 15 minutes; rebuild it with `coi build --force` to get both as described here. A persistent container keeps the image it was created from: after the rebuild, run `coi shutdown <container>` and start a new session to recreate it from the new image (see [Running a Different AI Tool in the Same Container](Container-Lifecycle-and-Sessions#running-a-different-ai-tool-in-the-same-container-v012) for what is kept and lost). The [sandbox context](Sandbox-Context) names each limit that is not `"0"`, so the agent keeps files it needs later out of `/tmp`. With a RAM-backed `/tmp` smaller than `tmp_max_size`, the tmpfs fills up first.
 
 ### Runtime Limits
 

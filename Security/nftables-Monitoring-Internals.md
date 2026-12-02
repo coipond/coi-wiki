@@ -190,10 +190,12 @@ NetworkEvent{
 3. JournalReader streams log (via go-systemd)
 4. LogReader parses NFT_* entries → NetworkEvent
 5. NetworkDetector analyzes event:
-   - IsPrivateNetworkIP(dst) → HIGH (not in open mode)
+   - IsPrivateNetworkIP(dst) → HIGH (not in open mode; WARNING when the
+     firewall rejects the attempt, HIGH again for a burst of them)
    - dst == 169.254.169.254 → CRITICAL
    - isSuspiciousPort(dpt) → CRITICAL
-   - inAllowlist(dst) → HIGH (if violated)
+   - inAllowlist(dst) → HIGH (if violated; WARNING when the firewall
+     rejects the attempt, HIGH again for a burst of them)
    - analyzeDNSQuery() → WARNING (anomalies)
 6. ThreatEvent → Responder → pause/kill + AuditLog
 ```

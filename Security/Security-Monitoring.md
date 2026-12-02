@@ -55,8 +55,8 @@ The monitoring system detects multiple threat categories:
 | Large file writes | Write amount or write rate exceeds the same thresholds as reads (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
 | Suspicious process execution | Each new process, checked when it starts: its program name and command line against compiled-in patterns (such as `xmrig`, `gawk` with `/inet/tcp/`, `zsh` with `ztcp`, `node` with `child_process` and `net`), and against GTFOBins patterns and the Sigma rules of level high or critical once [`coi update patterns`](Updating-Coi) has downloaded them | HIGH; CRITICAL for a Sigma rule of level critical | Pause; Kill for CRITICAL |
 | Auth log events | Lines in the container's `/var/log/auth.log`, `/var/log/syslog` and `/var/log/audit/audit.log`. HIGH: a refused sudo command, sudo by a user not in sudoers, a failed `su`, an auditd authentication or command failure. WARNING: a failed SSH password, an SSH login with an unknown user, a PAM authentication failure, a root session opened, an auditd login or account failure | HIGH or WARNING | Pause for HIGH; Alert for WARNING |
-| Suspicious ports | Open connections, checked each poll interval against the [same port list as nftables](#network-level-threats-nftables), except on a network inside the container (see the note on nested networks below) | HIGH; CRITICAL for 4444 and 5555 | Pause; Kill for 4444 and 5555 |
-| Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted and allowlist mode, or to an address outside the allowlist in allowlist mode, unless the firewall allows that address on that port or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | HIGH | Pause |
+| Suspicious ports | Open connections, checked each poll interval against the [same port list as nftables](#network-level-threats-nftables), except on a network inside the container (see the note on nested networks below) | HIGH; CRITICAL for 4444 and 5555; WARNING when the firewall rejects it, except 4444 and 5555 (see the note on rejected attempts below) | Pause; Kill for 4444 and 5555; Alert for WARNING |
+| Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted and allowlist mode, or to an address outside the allowlist in allowlist mode, unless the firewall allows that address on that port or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | WARNING when the firewall rejects it; HIGH for a burst of rejected attempts or a TCP connection past its handshake (see the note on rejected attempts below) | Alert; Pause for HIGH |
 
 **Note:** The process-level monitor checks the TCP and UDP connections (IPv4 and IPv6) of every process in the container, also of a process with a network namespace other than the container's, such as a nested Docker container or an `unshare -n` process. It finds these processes in the container's cgroup. When it cannot list the container's processes or read their network namespaces, it checks only the connections in the container's own network namespace; a process whose network namespace it cannot read is skipped. When it cannot read the container's own connections, it checks only the host's connections from the container's IP address, so connections in other network namespaces are not checked; with no known container IP address, no connection is checked.
 
@@ -97,7 +97,8 @@ The monitoring system detects multiple threat categories:
 
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
-| Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` mode | HIGH | Pause |
+| Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` mode | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
+| Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
 | Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL | Kill |
 | DNS anomalies | More than `dns_query_threshold` queries/min, or queries to a non-gateway, non-allowlisted resolver | WARNING | Alert |
@@ -109,6 +110,8 @@ The monitoring system detects multiple threat categories:
 **Note:** In restricted and allowlist mode, a private address the firewall deliberately allows on that port - a [`[[network.hosts]]`](Static-Host-Entries#security-monitoring) entry on its `ports` (also one added at runtime with `coi hosts add`), a LAN resolver pinned with `dns_servers`, or the LAN under `allow_local_network_access` - is not reported as private network access. The check reads the container's live firewall rules, so another port on the same host is still flagged. The suspicious-port check is exempted only for a host and port you permitted explicitly: a `[[network.hosts]]` entry with that port in `ports` (or `coi hosts add ... --ports`), or, in allowlist mode, an `allowed_domains` entry with that port as a `:ports` suffix, such as `"203.0.113.5:8080"`. The exemption holds in both monitors. A host permitted without `ports`, another port on that host, and any other host on one of the C2/backdoor ports above are still flagged.
 
 **Note:** The nftables monitor excludes the Incus bridge gateway IP from its private network check.
+
+**Note:** In restricted and allowlist mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private-address and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
 
 ## Threat Levels
 
@@ -272,6 +275,10 @@ reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class:
 # File I/O thresholds
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
+
+# Firewall-rejected connection attempts (restricted and allowlist mode)
+rejected_burst_threshold = 10     # Distinct rejected destinations that make a HIGH (one alone: WARNING)
+rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds)
 
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring

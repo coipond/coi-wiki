@@ -101,7 +101,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[network]` | section | Network isolation (`mode`, `allowed_domains`, …). From a project profile, isolation-weakening values (`mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true`) and `hosts`, `dns_servers`, `allowed_ports` are ignored |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
-| `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size` |
+| `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size`, `/tmp` cleanup `tmp_max_age` and `tmp_max_size` |
 | `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
 | `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
 | `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |
@@ -350,7 +350,7 @@ coi profile info hardened           # summary of its settings (full list below)
 
 | Setting | Value | Why |
 |---|---|---|
-| `network.mode` | `allowlist` (+ block private nets & metadata endpoint) | no exfil path / SSRF |
+| `network.mode` | `allowlist` (+ block private nets & metadata endpoint), with the hosts below | no exfil path / SSRF |
 | `security.secret_paths` | `.env`, `*.pem`, `*.key`, `*.p12`, `id_rsa`, `id_ed25519`, `*.tfvars`, `*.tfstate`, `.npmrc`, `.netrc`, `.git-credentials`, `credentials.json`, `service_account.json`, `kubeconfig`, `database.yml`, `secrets/**` | mask repo-local secrets from the agent |
 | `security.host_immutable` | `true` | lock host-side protection of protected paths |
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
@@ -359,6 +359,14 @@ coi profile info hardened           # summary of its settings (full list below)
 | `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
 | `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
 | `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
+
+**Network:** only these hosts are reachable, plus the API hosts of the session's tool (`[tool] name`, from your config or the profile); all DNS egress is blocked:
+
+- Package registries: `rubygems.org`, `index.rubygems.org`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`
+- GitHub: `github.com`, `codeload.github.com`, `objects.githubusercontent.com`, `raw.githubusercontent.com`
+- Tool API hosts: `api.anthropic.com` and `platform.claude.com` for Claude Code; `api.openai.com`, `auth.openai.com` and `chatgpt.com` for Codex. opencode, opencode2, pi, omp and goose talk to a provider you choose, so none are added for them.
+
+To reach other hosts (for example your model provider for opencode, pi, omp or goose), create a profile with `inherits = "hardened"` and `[network] allowed_domains`. Your list replaces the default one, so name the default hosts too; `coi profile info hardened` shows them. The tool API hosts are still added. A cloned repo's `.coi/config.toml` cannot change this network (see [Use a Profile](#use-a-profile)).
 
 It overrides only the keys it sets (a global `mode = "open"` still becomes `allowlist` under `--profile hardened`); every other key keeps the value from your config files (see Limitations below). It ships built-in (no setup), and can be overridden by a same-named disk profile (`~/.coi/profiles/hardened/` or `.coi/profiles/hardened/`).
 
@@ -400,6 +408,8 @@ context = "/home/user/myproject/.coi/profiles/rust-dev/CONTEXT.md"
 [container]
 image = "coi-rust"
 persistent = true
+[container.build]
+script = "/home/user/myproject/.coi/profiles/rust-dev/build.sh"
 
 [environment]
 RUST_BACKTRACE = "1"
@@ -442,7 +452,7 @@ The summary is not complete. It leaves out, among others, `[env_commands]`, `[pr
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. An explicitly selected profile's `[container]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for).
+Profile settings are merged into the running config. An explicitly selected profile's `[container]` and `[network]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for). This also holds when you name the workspace with `-w` and start coi from another directory. Exception: the `default` profile is a copy of your own config, so with `--profile default` the workspace's `[network]` applies.
 
 ### Create a Profile
 
