@@ -29,7 +29,7 @@ Understanding how containers and sessions work in Coi.
 
 - **Workspace**, **Mounts** (read-only or read-write), **Protected** (read-only paths) and **Masked** (hidden paths, only when any)
 - **Network** (the mode and what it lets through, for example `host services allowed (allow_host_access)`) and **Ports** (only when any are published)
-- **Sockets** (host sockets forwarded into the container, including the SSH agent; listed from the socket devices attached to the container)
+- **Sockets** (host sockets attached to the container, including the SSH agent)
 - **Env** (environment variables by name, never their values)
 - **Tool config** and **Credentials** (files copied from the host, only when any)
 - **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
@@ -147,7 +147,9 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 - Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
-- When a session reuses an existing container (a persistent one, one named with `--container`, or a running one it joins), coi removes the `ssh-agent` device and each `[[sockets]]` device that this session does not request, and a requested one whose host socket is missing, not accessible, or not a Unix socket. It keeps a requested device that is unchanged and replaces one that changed. If coi cannot list the container's devices or remove one, it prints a warning and those devices stay attached
+- When a session reuses a container (a persistent one, one named with `--container`, or a running one resumed with `--resume`, also while another session runs in it), coi removes the SSH agent's proxy device (`ssh-agent`) and each `[[sockets]]` proxy device that the config does not ask for
+- A proxy device the config asks for is kept when unchanged, replaced when changed, and removed when its host socket is missing, not accessible, or not a Unix socket
+- If coi cannot list the container's devices or remove one, it prints a warning and the device stays attached
 
 ## Environment Variable Forwarding
 
