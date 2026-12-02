@@ -53,7 +53,8 @@ The monitoring system detects multiple threat categories:
 | Environment scanning | Command lines that read the environment (`env`, `printenv`, `/proc/*/environ`, language-specific env access patterns) or run grep/awk/sed with secret-related words (`token`, `key`, `password`, ...) | WARNING | Alert |
 | Large file reads | Read amount or read rate exceeds a threshold (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
 | Large file writes | Write amount or write rate exceeds the same thresholds as reads (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
-| Suspicious processes | Known attack tool patterns (socat, ncat, etc.) | HIGH | Alert/Pause |
+| Suspicious process execution | Each new process, checked when it starts: its program name and command line against compiled-in patterns (such as `xmrig`, `gawk` with `/inet/tcp/`, `zsh` with `ztcp`, `node` with `child_process` and `net`), and against GTFOBins patterns and the Sigma rules of level high or critical once [`coi update patterns`](Updating-Coi) has downloaded them | HIGH; CRITICAL for a Sigma rule of level critical | Pause; Kill for CRITICAL |
+| Auth log events | Lines in the container's `/var/log/auth.log`, `/var/log/syslog` and `/var/log/audit/audit.log`. HIGH: a refused sudo command, sudo by a user not in sudoers, a failed `su`, an auditd authentication or command failure. WARNING: a failed SSH password, an SSH login with an unknown user, a PAM authentication failure, a root session opened, an auditd login or account failure | HIGH or WARNING | Pause for HIGH; Alert for WARNING |
 | Suspicious ports | Open connections, checked each poll interval against the [same port list as nftables](#network-level-threats-nftables), except on a network inside the container (see the note on nested networks below) | HIGH; CRITICAL for 4444 and 5555 | Pause; Kill for 4444 and 5555 |
 | Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted and allowlist mode, or to an address outside the allowlist in allowlist mode, unless the firewall allows that address on that port or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | HIGH | Pause |
 
@@ -74,6 +75,8 @@ The monitoring system detects multiple threat categories:
 | /tmp exhaustion | /tmp usage exceeds 80% | WARNING | Alert |
 
 **Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices.
+
+**Note:** `file_read_rate_mb_per_sec = 0` does not turn the read and write rate check off: coi treats 0 as unset and keeps the value from a lower-priority config file, or the default of 10 MB/s if none sets one. A negative value in `~/.coi/config.toml` or the project's `.coi/config.toml` turns the rate check off; a profile's `config.toml` rejects a negative value (the schema accepts only 0 or more).
 
 ### Sensitive File Access
 
@@ -122,8 +125,8 @@ The system responds based on threat severity:
 
 1. **Log**: Record the event for later review
 2. **Alert**: Display warning to user in real-time
-3. **Pause**: Suspend the container (user can resume or kill)
-4. **Kill**: Terminate the container immediately
+3. **Pause**: Suspend the container (user can resume it with `coi unfreeze` or kill it)
+4. **Kill**: Delete the container immediately (`incus delete --force`), also a persistent one: everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive
 
 ### Unfreezing Paused Containers
 
@@ -147,9 +150,9 @@ coi unfreeze
 ### Preserving a Killed Container for Forensics (`forensics_on_kill`)
 
 An auto-kill fires exactly when the container's state is most worth
-investigating — but by default the killed (ephemeral) container is deleted, so
-only the audit log survives. Set `forensics_on_kill = true` to keep the
-evidence:
+investigating — but by default the killed container is deleted, persistent or
+not, so only the audit log, the workspace and other host directories mounted
+into it survive. Set `forensics_on_kill = true` to keep the evidence:
 
 ```toml
 [monitoring]
@@ -183,8 +186,9 @@ Reverse-shell detection splits interpreter patterns into two classes:
 
 - **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `/dev/tcp/`, `/dev/udp/`, an
   interactive shell (`bash -i` / `sh -i`), and socket keywords like
-  `socket.socket` / `fsockopen`. These are never benign and always fire at
-  CRITICAL, regardless of the setting below.
+  `socket.socket` / `fsockopen`. These always fire at CRITICAL, regardless of
+  the setting below, most of them also when they are only text in another
+  program's arguments (see below).
 - **Interpreter one-liners** — `python -c`, `python3 -c`, `perl -e`, `ruby -e`,
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
@@ -197,14 +201,31 @@ Reverse-shell detection splits interpreter patterns into two classes:
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
 
-- installing or mentioning tools (`apt-get install socat`, `rg -i powershell docs/`);
-- searching code or docs for the patterns themselves (`grep -rn /dev/tcp/ docs`,
+- installing or mentioning tools without a network indicator on the same command
+  line (`apt-get install socat`, `rg -i powershell docs/`);
+- searching code or docs for `/dev/tcp/`, or for `exec:` without `socat` or a
+  socat address on the same command line (`grep -rn /dev/tcp/ docs`,
   `rg "exec:"`), or `/dev/tcp` text inside another program's arguments
   (`git commit -m`, `sed`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;
 - `rsync -e ssh`, `ssh -i key host`, `./setup.sh -i`, `perl -MIO::File`;
 - writing a Kubernetes manifest whose probes contain `exec:` and `tcpSocket:`.
+
+`/dev/tcp/` and `/dev/udp/` are exempt as text in another program's arguments,
+and so is `EXEC:`, unless the same command line also names `socat` or has a
+socat address such as `tcp:host:port` (`rg "socat.*exec:" docs/` is flagged).
+The other unambiguous patterns, such as `bash -i`, `nc -e`,
+`socket.socket` and `fsockopen`, match anywhere in a command line, also as text
+in another program's arguments. A running `grep -rn "bash -i" docs/`,
+`rg fsockopen src/` or `git commit -m "detect nc -e"` is a CRITICAL reverse
+shell when the monitor's poll sees it, and kills the container when
+`auto_kill_on_critical` is on. The same holds for `socat` or `powershell` on a
+command line that also has a network indicator, as in
+`git commit -m "add socat tcp example"`, and for `perl -MIO::Socket`, as in
+`grep -rn "perl -MIO::Socket" docs/`. `reverse_shell_one_liners` does not
+change this; with monitoring on, only `auto_kill_on_critical = false` prevents
+the kill.
 
 `reverse_shell_one_liners` controls the severity of the one-liner class:
 
@@ -248,7 +269,7 @@ reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class:
 
 # File I/O thresholds
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
-file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained
+file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
 
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring
@@ -363,7 +384,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
-3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds)
+3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset
 
 4. **Use network isolation together** - Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
 
