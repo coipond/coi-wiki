@@ -65,7 +65,7 @@ Coi copies these files rather than bind-mounting live config directories. This m
 
 ### Network Isolation
 
-Network access is controlled by host-side nftables rules in the FORWARD chain (and an input chain for traffic to the host itself), applied per container IP address. Three modes are available:
+Network access is controlled by host-side nftables rules in Coi's own tables. The filter rules in the `ip coi` table (a forward-hook chain, plus an input chain for traffic to the host itself) are scoped by container IP address. In restricted and allowlist modes, an ingress chain in the `netdev coi` table, bound to the container's host-side veth, also drops all IPv6 from the container. From the moment the container starts until the mode's rules are in place, a temporary boot block on the same veth drops all traffic from the container except DHCP broadcasts. See [nftables Setup](nftables-Setup#key-points). Three modes are available:
 
 **`restricted` (default)** - Internet access is allowed, but all RFC1918 private network ranges and 100.64.0.0/10 (CGNAT, tailnets) are blocked. The container can reach public services but cannot reach your internal network, databases, CI systems, or other machines on your subnet. Cloud metadata endpoints (169.254.169.254) are also blocked. Connections to known C2/backdoor ports are flagged by security monitoring when it is enabled.
 
@@ -140,8 +140,9 @@ Host machine
 │   ├── Filesystem watcher
 │   └── Network watcher → ~/.coi/audit/<name>.jsonl
 │
-└── nftables (Coi-managed rules in the host FORWARD and input chains)
-    └── rules applied per container IP
+└── nftables (Coi's own tables)
+    ├── ip coi: filter rules applied per container IP
+    └── netdev coi: IPv6 drop and boot block on the container's host-side veth
 ```
 
 ## What Coi Does Not Protect Against
