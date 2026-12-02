@@ -211,8 +211,10 @@ for example:
 - `rsync -e ssh`, `ssh -i key host`, `./setup.sh -i`, `perl -MIO::File`;
 - writing a Kubernetes manifest whose probes contain `exec:` and `tcpSocket:`.
 
-`/dev/tcp/`, `/dev/udp/` and `EXEC:` are exempt as text in another program's
-arguments. The other unambiguous patterns, such as `bash -i`, `nc -e`,
+`/dev/tcp/` and `/dev/udp/` are exempt as text in another program's arguments,
+and so is `EXEC:`, unless the same command line also names `socat` or has a
+socat address such as `tcp:host:port` (`rg "socat.*exec:" docs/` is flagged).
+The other unambiguous patterns, such as `bash -i`, `nc -e`,
 `socket.socket` and `fsockopen`, match anywhere in a command line, also as text
 in another program's arguments. A running `grep -rn "bash -i" docs/`,
 `rg fsockopen src/` or `git commit -m "detect nc -e"` is a CRITICAL reverse
