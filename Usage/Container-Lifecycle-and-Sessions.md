@@ -29,13 +29,13 @@ Understanding how containers and sessions work in Coi.
 
 - **Workspace**, **Mounts** (read-only or read-write), **Protected** (read-only paths) and **Masked** (hidden paths, only when any)
 - **Network** (the mode and what it lets through, for example `host services allowed (allow_host_access)`) and **Ports** (only when any are published)
-- **Sockets** (forwarded host sockets, including the SSH agent)
+- **Sockets** (host sockets forwarded into the container, including the SSH agent; listed from the socket devices attached to the container)
 - **Env** (environment variables by name, never their values)
 - **Tool config** and **Credentials** (files copied from the host, only when any)
 - **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
 - **Limits** (resource limits, only when any are set)
 
-An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts and protections are read back from the container's devices, so a reused container's leftover mounts are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so. `coi run` does not print this block.
+An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
 
 ### JSON Output: `--json`
 
@@ -72,7 +72,7 @@ Empty and unset values:
 - An empty list is `[]`, except in `network`, where an unset value can be `null`. `workspace` is `null` when the container has no workspace device, and `max_duration` is left out when no maximum is set.
 - In `network`, a setting the mode does not enforce is `null`. For example: `lan`, `host_access`, `allowed_ports` and each host's `ports` in `open` mode, `allowed_domains` outside `allowlist` mode, `dns_servers` outside `restricted` mode. `allowed_ports`, `dns_servers` and a host's `ports` are also `null` when none are set.
 
-`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
+`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for; `sockets` then lists the sockets this session forwarded. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
 
 ## What Gets Preserved
 
@@ -147,7 +147,7 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 - Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
-- Device is replaced on persistent container re-entry
+- When a session reuses an existing container (a persistent one, one named with `--container`, or a running one it joins), coi removes the `ssh-agent` device and each `[[sockets]]` device that this session does not forward, and replaces the ones it forwards. If coi cannot list the container's devices, it prints a warning and removes none
 
 ## Environment Variable Forwarding
 
