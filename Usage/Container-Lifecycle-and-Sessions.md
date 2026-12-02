@@ -18,6 +18,7 @@ Understanding how containers and sessions work in Coi.
    - If coi cannot reach Incus at cleanup, it leaves the container untouched and does not save the session data; when Incus is back, use `coi attach` or `coi shell --resume`
    - If saving the session data fails (for example the host disk is full), a stopped non-persistent container is still deleted by default, and the conversation since the last saved copy is lost; the message names why the save failed. With `[container] keep_on_failed_save = true` (config or profile), coi keeps the stopped container instead and prints how to save it later (fix the cause, then `coi shell --resume=<session-id>` with the session id it prints) or remove it (`coi kill <container>` or `coi clean`). A kept container uses disk until it is removed.
    - If persistent mode is enabled (`[container] persistent = true` in config or profile, as of v0.10.0 — previously the `--persistent` flag): container is kept for reuse
+   - If `coi shell` fails or is interrupted (Ctrl+C) after it created the container but before setup finished, no cleanup runs: the container is left (running or stopped), its session data is not saved, and its protected paths keep the [host-side immutable bits](Security-Best-Practices#host-side-immutable-protection) if coi already set them. Automatic slot allocation counts the leftover container as a used slot (see [Slot Allocation](#slot-allocation) for when a stopped container is restarted instead). To remove it and clear the bits: [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
    - Cleanup is protected by `sync.Once` to prevent race conditions between signal handlers and deferred cleanup
 
 4. **Docker/Compose support**: Session containers automatically get Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod/setxattr`) applied before the container starts, so Docker and Docker Compose work out of the box inside sessions, unless Docker support is disabled via `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false`, or the built-in `hardened` profile.
@@ -28,13 +29,13 @@ Understanding how containers and sessions work in Coi.
 
 - **Workspace**, **Mounts** (read-only or read-write), **Protected** (read-only paths) and **Masked** (hidden paths, only when any)
 - **Network** (the mode and what it lets through, for example `host services allowed (allow_host_access)`) and **Ports** (only when any are published)
-- **Sockets** (forwarded host sockets, including the SSH agent)
+- **Sockets** (host sockets attached to the container, including the SSH agent)
 - **Env** (environment variables by name, never their values)
 - **Tool config** and **Credentials** (files copied from the host, only when any)
 - **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
 - **Limits** (resource limits, only when any are set)
 
-An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts and protections are read back from the container's devices, so a reused container's leftover mounts are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so. `coi run` does not print this block.
+An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
 
 ### JSON Output: `--json`
 
@@ -71,7 +72,7 @@ Empty and unset values:
 - An empty list is `[]`, except in `network`, where an unset value can be `null`. `workspace` is `null` when the container has no workspace device, and `max_duration` is left out when no maximum is set.
 - In `network`, a setting the mode does not enforce is `null`. For example: `lan`, `host_access`, `allowed_ports` and each host's `ports` in `open` mode, `allowed_domains` outside `allowlist` mode, `dns_servers` outside `restricted` mode. `allowed_ports`, `dns_servers` and a host's `ports` are also `null` when none are set.
 
-`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
+`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for; `sockets` then lists the sockets this session forwarded. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
 
 ## What Gets Preserved
 
@@ -103,7 +104,7 @@ Keeps the entire container with all modifications:
 - Set it in the project's `./.coi/config.toml`, your user config, or a profile — there is no CLI flag (as of v0.10.0)
 - On `--resume`, an explicitly configured `persistent` wins over the resumed session's saved mode, so config can convert a session's persistence; when unset, the saved mode is inherited
 - A stopped persistent container gets the current `[limits]` when `coi shell` or `coi run` starts it again; a running one keeps its limits (see [When Limits Apply](Resource-and-Time-Limits#when-limits-apply))
-- With `[tool] memory = "fresh"`, each new `coi shell` session in the reused container starts without the tool's earlier conversation history and memory; installed packages, files and settings stay. coi removes the tool's memory files in the container (claude and codex; for goose only its memory extension's memories, goose's sessions stay); the saved sessions on the host are kept. `coi run` keeps the tool's memory. `--resume` brings back the resumed session's memory. A session still running in the container is attached to as it is, and so is a container named with `--container`.
+- With `[tool] memory = "fresh"`, each new `coi shell` session in the reused container starts without the tool's earlier conversation history and memory; installed packages, files and settings stay. coi removes the tool's memory files in the container (claude and codex; for goose only its memory extension's memories, goose's sessions stay); the saved sessions on the host are kept. `coi run` keeps the tool's memory. `--resume` brings back the resumed session's memory. A session still running in the container is attached to as it is, and so is a container named with `--container`. When coi removed the memory, the built-in sandbox context tells the agent so; with a custom `context_file` from trusted-scope config the agent is not told (see [Sandbox Context File](Sandbox-Context)).
 
 ### `coi persist`
 
@@ -146,7 +147,10 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 - Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
-- Device is replaced on persistent container re-entry
+- When a session reuses a container (a persistent one, one named with `--container`, or a running one resumed with `--resume`, also while another session runs in it), coi removes the SSH agent's proxy device (`ssh-agent`) and each `[[sockets]]` proxy device that the config does not ask for
+- A `[[sockets]]` entry that coi ignores as untrusted (from a project config or project profile without `coi trust` or `COI_TRUST_ALL=1`, see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml)) counts as not asked for
+- A proxy device the config asks for is kept when unchanged, replaced when changed, and removed when its host socket is missing, not accessible, or not a Unix socket
+- If coi cannot list the container's devices or remove one, it prints a warning and the device stays attached
 
 ## Environment Variable Forwarding
 
@@ -182,6 +186,14 @@ NODE_ENV = "development"
 
 **Note:** In a session without sudo (`[security] passwordless_sudo = false`), `close` and `poweroff` print `no sudo in this session; exit the tool or run 'coi shutdown' on the host` and exit with status 1. If they fail with a sudo error instead, the image was built without this check: rebuild it with `coi build --force` to get the check and the fast exit detection (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update), and [Base Image](Image-Management#base-image) for profile images). A persistent container keeps its image until it is recreated (see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container-v012)), and `coi shutdown` deletes it: see the note under [Long-Running Project](#long-running-project-persistent-mode).
 
+When `coi shell` in persistent mode reuses its container, running or stopped, or `coi run` in persistent mode restarts it, coi compares the image the container was created from with the image its alias names now. When the alias was rebuilt since (for example with `coi build --force`), coi warns:
+
+```text
+Warning: container <name> runs an older build of image <alias> (the image was rebuilt after the container was created); to use the new image, run 'coi shutdown <name>', then start again to recreate it
+```
+
+There is no warning for a container entered with `--container`, for a session with `[container] persistent = false` (even when it resumes, with `--resume`, a running container marked persistent), for a container without `user.coi.image` (the Incus config key in which coi records the alias when it creates the container), or when the alias no longer exists. `coi list` marks every container whose alias was rebuilt, also those that get no warning (see [List Containers](Container-Operations#list-containers)). To recreate the container, see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container-v012).
+
 ### From Outside (Host)
 
 - `coi shutdown <name>` → graceful stop, then delete (60s grace window by default); see [Shut Down Containers](Container-Operations#shut-down-containers)
@@ -215,9 +227,11 @@ The hash is stable — the same workspace always gets the same prefix.
 
 Slots are allocated automatically when you run `coi shell`:
 
-- If no container exists for this workspace, slot 1 is created
-- If slot 1 is already running, slot 2 is created
-- If slots 1 and 2 are running, slot 3 is created
+- coi restarts a stopped container when `[container] persistent` allows it:
+  - `persistent = true`: the stopped container on the lowest slot
+  - `persistent` not set: the stopped container on the lowest slot that is marked persistent (by [`coi persist`](#coi-persist) or a persistent launch)
+  - `persistent = false`: no container is restarted
+- Otherwise coi creates the lowest slot that has no container (running or stopped): slot 1 when the workspace has no container, slot 2 when slot 1 has one, slot 3 when slots 1 and 2 have one
 
 By default slots are allocated automatically — each `coi shell` in a new terminal picks the next available number. You can also pin a specific slot with `--slot N` (`0` means auto-allocate). coi uses slot N unless its container is running, also when N is above 10. If it is running, coi takes the next slot up to 10 that has no container (running or stopped), else the lowest such slot from 1, and prints `Slot N is occupied, using slot M instead`. It fails only when all 10 slots have a container (`all 10 slots are in use`). Automatic allocation also stays within slots 1–10. [Port publishing](Port-Publishing#how-allocation-works) works only on slots 1–10.
 

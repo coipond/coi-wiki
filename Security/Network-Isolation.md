@@ -14,9 +14,10 @@ Blocks local networks, allows internet:
 coi shell  # Default behavior
 ```
 
-- Blocks: RFC1918 private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) and 100.64.0.0/10 (RFC 6598 shared address space: CGNAT, and Tailscale, Headscale or NetBird tailnets; to reach one peer, see [Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability))
-- Blocks: Cloud metadata endpoints (169.254.0.0/16)
-- Allows: All public internet (npm, pypi, GitHub, APIs, etc.)
+- Blocks by default: RFC1918 private networks (10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) and 100.64.0.0/10 (RFC 6598 shared address space: CGNAT, and Tailscale, Headscale or NetBird tailnets; to reach one peer, see [Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability)). `allow_local_network_access = true` accepts them instead (only on the `allowed_ports` if set); `block_private_networks = false` treats them as public internet traffic, so the limits on the Allows line below apply. A [pinned resolver](#dns-resolver-pinning-dns_servers) there stays reachable on port 53
+- Blocks by default: Cloud metadata endpoints (169.254.0.0/16); `block_metadata_endpoint = false` treats them as public internet traffic, so the limits on the Allows line below apply
+- A project `./.coi/config.toml` or project profile cannot make these three changes: Coi ignores them with a warning. For the settings, see the [Full Config Reference](Configuration#full-config-reference)
+- Allows: All public internet (npm, pypi, GitHub, APIs, etc.), only on the [`allowed_ports`](#egress-port-allowlist-allowed_ports) if set, and port 53 only to the [`dns_servers`](#dns-resolver-pinning-dns_servers) if set
 - Blocks: Services on the host itself, except DHCP, ping and DNS to the gateway, unless `allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services))
 - IPv6 egress blocked host-side, at the container's veth, to every destination including the host (plus disabled inside the container as root-reversible defense-in-depth), so it cannot bypass the IPv4 firewall rules
 - A container's rules are installed (and replaced, e.g. when attaching to a running container) as one atomic firewall transaction, so it is never left briefly unfiltered
@@ -33,7 +34,7 @@ mode = "allowlist"
 
 - Requires configuration with `allowed_domains` list
 - **TTL-aware DNS refresh**: Domain IPs are re-resolved based on actual DNS TTL values, not a fixed interval. Domains with short TTLs (e.g., CDNs, cloud services) refresh more frequently, preventing allowed domains from becoming unreachable when their IPs rotate. The `refresh_interval_minutes` config acts as a maximum cap; the actual interval is the minimum TTL across all resolved domains (with a 60-second floor to prevent excessive queries)
-- Blocks private networks (RFC1918 and 100.64.0.0/10) and 169.254.0.0/16 (cloud metadata) by default, even when an allowlisted name resolves there; a private [`[[network.hosts]]`](Static-Host-Entries) entry is still reachable on its ports. With `allow_local_network_access = true`, the private networks are accepted instead (only on the `allowed_ports` if set), and 169.254.0.0/16 stays rejected unless `block_metadata_endpoint = false`, which makes an allowlisted address there, or an allowlisted name that resolves there, reachable. `block_private_networks` has no effect in this mode, and `block_metadata_endpoint = false` has an effect only together with `allow_local_network_access = true`
+- Blocks private networks (RFC1918 and 100.64.0.0/10) and 169.254.0.0/16 (cloud metadata) by default, even when an allowlisted name resolves there; a private [`[[network.hosts]]`](Static-Host-Entries) entry is still reachable on its ports. With `allow_local_network_access = true`, the private networks are accepted instead (only on the `allowed_ports` if set; the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports, see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)), and 169.254.0.0/16 stays rejected unless `block_metadata_endpoint = false`, which makes an allowlisted address there, or an allowlisted name that resolves there, reachable. `block_private_networks` has no effect in this mode, and `block_metadata_endpoint = false` has an effect only together with `allow_local_network_access = true`
 - A literal IP or CIDR `allowed_domains` entry that these rules block gets a warning naming the entry when coi applies the rules (`coi shell`, `coi run`, `coi container launch`, `coi container start`): an entry in RFC1918 or 100.64.0.0/10 without `allow_local_network_access`, and an entry in 169.254.0.0/16 unless `allow_local_network_access = true` and `block_metadata_endpoint = false`. No warning for an address of the host itself (the host input chain lets it through, see [Container Access to Host Services](#container-access-to-host-services)) or for an address whose ports a private `[[network.hosts]]` entry opens. Hostnames are not checked
 - Blocks services on the host itself, except DHCP and ping to the gateway, unless `allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services))
 - IP caching for DNS failure resilience
@@ -103,6 +104,7 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 - Subdomains must be listed explicitly (`github.com` ≠ `api.github.com`)
 - Domains behind CDNs may have many IPs that change frequently
 - DNS failures use cached IPs from previous successful resolution
+- **goose**: add the API host of your goose provider to `allowed_domains` in your coi config. That is the provider's default host, unless your goose config or an env var sets another one. For a provider on another machine in a private range (such as an Ollama server on your LAN), use a `[[network.hosts]]` entry instead (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). For a provider on the host itself, see [Container Access to Host Services](#container-access-to-host-services). `models.dev` does not need an `allowed_domains` entry (see [goose](Supported-Tools#goose)).
 
 ## Egress Hardening: DNS Pinning and Port Scoping
 
@@ -135,7 +137,7 @@ mode          = "restricted"
 allowed_ports = [80, 443]   # web only; blocks SSH (22), DB ports, IoT panels, ...
 ```
 
-This turns "installed a malicious package that now scans the LAN" into a far smaller problem: even reachable hosts are reachable only on the ports they legitimately need. The cap applies to the LAN too - even with `allow_local_network_access = true`, the local network is reachable only on these ports, so enabling local access does not silently reopen SSH/DB ports. Bridge-provided DNS is unaffected; add `53` if the container resolves via an off-box resolver.
+This turns "installed a malicious package that now scans the LAN" into a far smaller problem: even reachable hosts are reachable only on the ports they legitimately need. The cap applies to the LAN too - even with `allow_local_network_access = true`, the local network is reachable only on these ports (in allowlist mode, the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports, see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)), so enabling local access does not silently reopen SSH/DB ports. Bridge-provided DNS is unaffected; add `53` if the container resolves via an off-box resolver.
 
 ### Per-Destination Ports (`allowed_domains` with `:ports`)
 
@@ -154,7 +156,9 @@ allowed_domains = [
 ]
 ```
 
-Each destination is then reachable only on its own ports. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup. A port suffix does not open a private address: an entry in a private range stays blocked as described in [Allowlist Mode](#allowlist-mode).
+Each destination is then reachable only on its own ports. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
+
+A port suffix does not open a private address: an entry in a private range stays blocked as described in [Allowlist Mode](#allowlist-mode). With `allow_local_network_access = true`, a suffix on an RFC1918 or 100.64.0.0/10 entry does not limit it either: local access accepts those ranges on every port, or on the global `allowed_ports` if set, and the entry's own ports are reachable as well; port 53 stays blocked in every case. To reach one LAN service only on its ports, keep local access off and use a `[[network.hosts]]` entry with `ports` (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). A 169.254.0.0/16 entry keeps its ports: when it is reachable (`allow_local_network_access = true` and `block_metadata_endpoint = false`), only its own ports are open. An entry that names an address of the host itself is the exception: the host opens it on its ports, within the limits in [Container Access to Host Services](#container-access-to-host-services).
 
 > **Note:** With [Security Monitoring](Security-Monitoring) enabled, connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) are flagged even when the firewall allows them, so avoid those ports for allowlisted services. An `allowed_domains` entry with a port suffix is the exception, for an address (such as `"203.0.113.5:8080"`) and for a hostname (such as `"ci.example.com:8080"`): that destination on those ports is not flagged (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables)).
 
@@ -246,7 +250,7 @@ For development environments where you want machines on your local network to ac
 allow_local_network_access = true  # Allow all RFC1918 and 100.64.0.0/10, not just gateway
 ```
 
-> **Warning:** When `allow_local_network_access = true`, private network traffic (RFC1918 and 100.64.0.0/10) is allowed in restricted and allowlist mode, only on the `allowed_ports` if you set them (see [Egress Port Allowlist](#egress-port-allowlist-allowed_ports)). DNS (port 53) stays blocked in allowlist mode; in restricted mode with `dns_servers` set, it goes only to the pinned resolvers. A compromised AI tool can reach any machine on your local network, including internal services, NAS devices, and other development machines, and every tailnet peer (Tailscale, Headscale, NetBird) or CGNAT address in 100.64.0.0/10, wherever it is. Only enable this in fully trusted environments where cross-machine access is genuinely required.
+> **Warning:** When `allow_local_network_access = true`, private network traffic (RFC1918 and 100.64.0.0/10) is allowed in restricted and allowlist mode, only on the `allowed_ports` if you set them (see [Egress Port Allowlist](#egress-port-allowlist-allowed_ports)); in allowlist mode, the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports. DNS (port 53) stays blocked in allowlist mode; in restricted mode with `dns_servers` set, it goes only to the pinned resolvers. A compromised AI tool can reach any machine on your local network, including internal services, NAS devices, and other development machines, and every tailnet peer (Tailscale, Headscale, NetBird) or CGNAT address in 100.64.0.0/10, wherever it is. Only enable this in fully trusted environments where cross-machine access is genuinely required.
 
 **Default behavior:** Only the host (gateway IP) can access container services. Other machines on your local network cannot, even if they are on the same subnet.
 
@@ -278,7 +282,7 @@ Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`
 
 3. **Do not add DNS servers to the allowlist** - allowlist mode resolves names on the host and blocks container DNS, so public resolvers like `8.8.8.8` and `1.1.1.1` are unnecessary.
 
-4. **Do not use `allow_local_network_access = true` without understanding the risk** - This opens all RFC1918 ranges and 100.64.0.0/10 (only on the `allowed_ports`, if set). It is appropriate when running services on other machines in your network that the AI needs to reach, but it removes the lateral movement protection.
+4. **Do not use `allow_local_network_access = true` without understanding the risk** - This opens all RFC1918 ranges and 100.64.0.0/10 (only on the `allowed_ports`, if set; in allowlist mode, the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports). It is appropriate when running services on other machines in your network that the AI needs to reach, but it removes the lateral movement protection.
 
 5. **Combine with security monitoring** - Network isolation is a preventive control; [Security Monitoring](Security-Monitoring) is a detective control. Use both together. Monitoring logs network events even in open mode.
 
