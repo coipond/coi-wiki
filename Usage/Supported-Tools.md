@@ -325,9 +325,9 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 - This is a cross-cutting setting that applies to whichever tool is active
 - Effort level settings (for Claude) are always injected regardless of permission mode
 - Empty or omitted value defaults to `"bypass"` for backward compatibility
-- Any other value in a [config file](Configuration#configuration-hierarchy) (`~/.coi/config.toml`, `.coi/config.toml` or the file `$COI_CONFIG` points at; for example `"Interactive"`, wrong case) is not rejected: Coi prints a warning on stderr and runs the tool as `bypass`:
+- A config file (`~/.coi/config.toml`, `.coi/config.toml` or the file `$COI_CONFIG` points at, see [Configuration Hierarchy](Configuration#configuration-hierarchy)) does not reject any other value, for example `"Interactive"` (wrong case). Coi prints this warning on stderr and runs the tool as `bypass`:
   `Warning: [tool] permission_mode = "Interactive" is not valid (valid: "bypass", "interactive"); using "bypass"`.
-  In a [profile](Profiles), such a value fails schema validation, and commands that read that profile stop with an error: `coi shell` or `coi run` with that profile (`--profile <name>` or `[defaults] profile`), and `coi build`, `coi clean` and `coi profile`, which read all profiles. `coi health` also reads all profiles, but on this error it runs with the default config.
+  In a [profile](Profiles), such a value fails schema validation. [Directory Structure](Profiles#directory-structure) lists which commands then fail.
 - **Auto mode under `interactive`:** for Claude, Coi writes the Claude Code managed-settings policy (`disableAutoMode`) only under `bypass`. That policy is the highest-precedence tier, un-overridable by any user setting, and it strips auto mode from the in-session Shift+Tab cycle. So `interactive` is a genuinely interactive session: you get manual approval prompts by default and can opt into auto mode yourself. Under `bypass` the policy suppresses Claude's startup auto-mode prompt.
 
 ## Keeping Tools Up to Date and Wrapping Them
