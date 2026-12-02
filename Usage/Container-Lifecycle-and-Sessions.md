@@ -147,7 +147,7 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 - Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
-- When a session reuses an existing container (a persistent one, one named with `--container`, or a running one it joins), coi removes the `ssh-agent` device and each `[[sockets]]` device that this session does not request, and a requested one whose host socket is missing or is not a Unix socket. It keeps a requested device that is unchanged and replaces one that changed. If coi cannot list the container's devices or remove one, it prints a warning and those devices stay attached
+- When a session reuses an existing container (a persistent one, one named with `--container`, or a running one it joins), coi removes the `ssh-agent` device and each `[[sockets]]` device that this session does not request, and a requested one whose host socket is missing, not accessible, or not a Unix socket. It keeps a requested device that is unchanged and replaces one that changed. If coi cannot list the container's devices or remove one, it prints a warning and those devices stay attached
 
 ## Environment Variable Forwarding
 
