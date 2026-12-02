@@ -203,7 +203,8 @@ for example:
 
 - installing or mentioning tools without a network indicator on the same command
   line (`apt-get install socat`, `rg -i powershell docs/`);
-- searching code or docs for `/dev/tcp/` or `exec:` (`grep -rn /dev/tcp/ docs`,
+- searching code or docs for `/dev/tcp/`, or for `exec:` without `socat` or a
+  socat address on the same command line (`grep -rn /dev/tcp/ docs`,
   `rg "exec:"`), or `/dev/tcp` text inside another program's arguments
   (`git commit -m`, `sed`);
 - waiting for a local service, e.g.
