@@ -327,7 +327,7 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 - Empty or omitted value defaults to `"bypass"` for backward compatibility
 - Any other value in a [config file](Configuration#configuration-hierarchy) (`~/.coi/config.toml`, `.coi/config.toml` or the file `$COI_CONFIG` points at; for example `"Interactive"`, wrong case) is not rejected: Coi prints a warning on stderr and runs the tool as `bypass`:
   `Warning: [tool] permission_mode = "Interactive" is not valid (valid: "bypass", "interactive"); using "bypass"`.
-  In a [profile](Profiles), such a value fails schema validation, and every command that reads that profile stops with an error, such as `coi shell` or `coi run` with that profile (`--profile <name>` or `[defaults] profile`), and `coi build`, `coi clean`, `coi profile` and `coi validate`, which read all profiles.
+  In a [profile](Profiles), such a value fails schema validation, and commands that read that profile stop with an error: `coi shell` or `coi run` with that profile (`--profile <name>` or `[defaults] profile`), and `coi build`, `coi clean` and `coi profile`, which read all profiles. `coi health` also reads all profiles, but on this error it runs with the default config.
 - **Auto mode under `interactive`:** for Claude, Coi writes the Claude Code managed-settings policy (`disableAutoMode`) only under `bypass`. That policy is the highest-precedence tier, un-overridable by any user setting, and it strips auto mode from the in-session Shift+Tab cycle. So `interactive` is a genuinely interactive session: you get manual approval prompts by default and can opt into auto mode yourself. Under `bypass` the policy suppresses Claude's startup auto-mode prompt.
 
 ## Keeping Tools Up to Date and Wrapping Them
