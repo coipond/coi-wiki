@@ -283,7 +283,7 @@ Coi provides opt-in mechanisms to selectively share host resources with containe
 
 In addition to path protection, Coi provides [network isolation](Network-Isolation) to prevent data exfiltration:
 
-- **Restricted mode** (default): Blocks access to private networks (RFC1918, 100.64.0.0/10)
+- **Restricted mode** (default): Blocks access to private networks (RFC1918, 100.64.0.0/10) and the cloud metadata range (169.254.0.0/16) by default; settings change this (see [Restricted Mode](Network-Isolation#restricted-mode-default))
 - **Allowlist mode**: Only allows access to specific domains
 - **Open mode**: No restrictions except the cloud metadata endpoint, blocked by default only when nftables plus passwordless sudo for `nft` are available and `use_sudo` is not `false`; otherwise it is reachable and coi warns (use only for trusted projects)
 
