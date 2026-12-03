@@ -61,7 +61,7 @@ A tailnet peer (Tailscale, Headscale, NetBird) or a CGNAT address is in `100.64.
 
 Metadata / link-local addresses (`169.254.0.0/16`, the cloud metadata endpoint) are refused in both enforcing modes regardless of `allow_local_network_access` — pointing a name there is a credential-theft SSRF vector.
 
-An address of the host itself (the bridge gateway or another host address) is the exception to the table: in restricted and allowlist mode (without `allow_host_access`) the host opens it only on the entry's `ports` (else the global `allowed_ports`), whatever its class. With neither, the host stays closed to it and Coi prints a warning; a private address in allowlist mode is refused instead, as for any LAN host. In allowlist mode such an entry may not include port 53 or 853. See [Container Access to Host Services](Network-Isolation#container-access-to-host-services).
+An address of the host itself (the bridge gateway or another host address) is the exception to the table: in restricted and allowlist mode (without `allow_host_access`) the host opens it only on the entry's `ports` (else the global `allowed_ports`), whatever its class. With neither, the host stays closed to it and Coi prints a warning; a private address in allowlist mode is refused instead, as for any LAN host. In allowlist mode such an entry is refused if its port scope (its `ports`, else the global `allowed_ports`) includes 53 or 853. See [Container Access to Host Services](Network-Isolation#container-access-to-host-services).
 
 ## Security Monitoring
 
