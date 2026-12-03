@@ -388,7 +388,7 @@ The preset replaces `[network] allowed_domains` with its own list. Some lists ke
 In allowlist mode these global settings make network setup fail:
 
 - `[network] dns_servers`: `network.dns_servers is not compatible with allowlist mode`.
-- A `[[network.hosts]]` entry that allowlist mode refuses ([Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability)). For example, with its port scope being its `ports`, else the global `allowed_ports`: a host address whose scope includes 53 or 853, or, with `allow_local_network_access` off (the default), a private address whose scope is empty or includes 53 or 853.
+- A `[[network.hosts]]` entry that allowlist mode refuses ([Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability)). For example: a host address whose port scope (its `ports`, else the global `allowed_ports`) includes 53 or 853. With `allow_local_network_access` off (the default), also a private address whose port scope is empty or includes 53 or 853.
 
 ### Show Profile Details
 
