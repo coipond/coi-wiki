@@ -210,7 +210,7 @@ always stay CRITICAL. See [Security Monitoring → Interpreter one-liner policy]
 
 **Cause:** Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) were not being set on session containers. This was a race condition where `incus launch` started the container before the configuration was applied.
 
-**Fix:** This was fixed in Coi. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are applied before the container starts when Docker support is on (the default; for the settings that turn it off, see [How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). Update to the latest version of Coi.
+**Fix:** Coi launches the container in three steps: `incus init` → configure flags → `incus start`. The Docker support flags are applied before the container starts when Docker support is on (the default; for the settings that turn it off, see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
 
 ## "missing or unsuitable terminal" Under kitty (and foot/rio/contour/st)
 
@@ -543,7 +543,7 @@ systemctl is-enabled udisks2.service
 **What to do:**
 
 - **Chrome / Chromium:** run with `--no-sandbox`; the container is the sandbox. Playwright's headless default needs no change.
-- **Podman / Buildah:** run them with `sudo` (not available with `[security] passwordless_sudo = false`), or use Docker, which works unchanged when Docker support is on (see [How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
+- **Podman / Buildah:** run them with `sudo` (not available with `[security] passwordless_sudo = false`), or use Docker, which works unchanged when Docker support is on (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
 - **Flatpak:** install the tool another way (apt, mise, a release binary).
 - **Snaps:** the image has no snapd ([Image Management - No snapd in the Image](Image-Management#no-snapd-in-the-image)); install the tool another way.
 
