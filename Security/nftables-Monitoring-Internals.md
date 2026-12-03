@@ -34,7 +34,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **CRITICAL Level:**
 
 - **Metadata endpoint access** - `169.254.169.254` (cloud provider metadata)
-- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports), except a private address in restricted and allowlist mode that the firewall does not allow on that port: the private network check runs first and rates it as private network access
+- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports), except, in restricted and allowlist mode, a private address that the firewall does not allow on that port: the private network check runs first and rates it as private network access
 
 **HIGH Level:**
 
