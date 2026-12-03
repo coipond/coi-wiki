@@ -318,11 +318,11 @@ itself or from a resume. A profile that came only from `[defaults] profile` is n
 the entry keeps its earlier saved profile (or none), so a later change of `[defaults] profile`
 applies to every alias that has no saved profile. This also holds for `coi shell --resume` of
 a session whose profile came only from the default: its session metadata records this
-(`profile_from_default`). A saved session with no such record still saves its profile into
-the alias.
+(`profile_from_default`). The resume of a saved session with no such record still saves its
+profile into the alias, also one that came from `[defaults] profile`.
 
-An alias entry that already holds the default profile as its saved profile keeps it. To replace
-it, run `coi shell <alias> --profile <name>` once, or remove its `"profile"` field from
+An alias entry that such a resume saved from `[defaults] profile` keeps that profile. To
+replace it, run `coi shell <alias> --profile <name>` once, or remove its `"profile"` field from
 `~/.coi/aliases.json`.
 
 **Trusted scope only.** Honored only from trusted config (`~/.coi/config.toml` or
