@@ -34,7 +34,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **CRITICAL Level:**
 
 - **Metadata endpoint access** - `169.254.169.254` (cloud provider metadata)
-- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports)
+- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports), except, in restricted and allowlist mode, a private address that the firewall does not allow on that port: the private network check runs first and rates it as private network access
 
 **HIGH Level:**
 
@@ -189,7 +189,7 @@ NetworkEvent{
 2. Kernel log entry → journald
 3. JournalReader streams log (via go-systemd)
 4. LogReader parses NFT_* entries → NetworkEvent
-5. NetworkDetector analyzes event:
+5. NetworkDetector analyzes event (the first check that matches decides):
    - IsPrivateNetworkIP(dst) → HIGH (not in open mode; WARNING when the
      firewall rejects the attempt, HIGH again for a burst of them)
    - dst == 169.254.169.254 → CRITICAL
