@@ -58,10 +58,10 @@ Always validate with `visudo` first: a syntax error in `/etc/sudoers.d` disables
 
 ## Bridge Forwarding Rules at Launch
 
-Coi checks that the host's FORWARD chain lets the traffic of the container's network through, so the container can get an IP over DHCP. Which network it checks depends on whether the container exists yet:
+Coi checks that the host's FORWARD chain lets the traffic of the container's network through, so the container can get an IP over DHCP. It checks two networks:
 
-- **Before the container exists** (`coi build`, and `coi shell` or `coi run` before they launch one): the bridge of the default Incus profile, which a new container gets.
-- **Once the container exists**, in restricted or allowlist mode (`coi shell` and `coi run` when they set up its network, `coi container launch`, `coi container start`): the network the container's `eth0` is attached to, so a reused container on another network is covered too. Only a bridged `eth0` has such a network: for a macvlan, ipvlan, routed or physical `eth0`, Coi adds no rules and prints a `could not ensure bridge forwarding rules` warning.
+- **The bridge of the default Incus profile**, which a new container gets: before `coi build` starts its build container, and when `coi shell` or `coi run` starts, also when it then reuses an existing container.
+- **The network the container's `eth0` is attached to**, once the container exists, in restricted or allowlist mode (`coi shell` and `coi run` when they set up its network, `coi container launch`, `coi container start`), so a reused container on another network is covered too. This is the `network` of the `eth0` device, or, for a `bridged` NIC without one, its `parent`. An `eth0` with no `network` whose `nictype` is not `bridged` (for example macvlan, ipvlan, routed or physical) has no such network: Coi adds no rules for it and prints a `could not ensure bridge forwarding rules` warning.
 
 Coi checks each network once per command. What it does depends on what sudo allows:
 

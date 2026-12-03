@@ -291,12 +291,14 @@ Delete only a veth that you know a Coi container left: other tools (CNI plugins,
 ```text
 Warning: could not ensure bridge forwarding rules: the FORWARD chain drops <bridge>'s traffic and coi cannot add rules: ...
 Warning: could not ensure bridge forwarding rules: could not inspect the FORWARD chain for <bridge>, no rules added: ...
+Warning: could not ensure bridge forwarding rules: could not determine bridge name: no eth0 network found for container <name>
 ```
 
-**Cause:** Coi could not run `iptables` through sudo (for example, only the `coi-nft` rule is in place), so Coi cannot add its `coi-bridge-forward` rules (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)):
+**Cause:** Coi cannot add its `coi-bridge-forward` rules (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)). For the first two warnings, Coi could not run `iptables` through sudo (for example, only the `coi-nft` rule is in place):
 
 - **"the FORWARD chain drops"**: Coi read the chain through `nft`, and it drops the bridge's traffic. The container may not get an IP.
 - **"could not inspect the FORWARD chain"**: Coi could not read the chain (for example, iptables is the legacy variant, which `nft` does not show). Coi does not know whether the traffic is dropped.
+- **"no eth0 network found"**: the container's `eth0` has no `network` and is not a `bridged` NIC (for example macvlan, ipvlan, routed or physical), so Coi has no network to add rules for. The fixes below do not apply to it.
 
 **Fix:** do one of these:
 
