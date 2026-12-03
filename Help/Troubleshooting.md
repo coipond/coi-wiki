@@ -543,7 +543,7 @@ systemctl is-enabled udisks2.service
 **What to do:**
 
 - **Chrome / Chromium:** run with `--no-sandbox`; the container is the sandbox. Playwright's headless default needs no change.
-- **Podman / Buildah:** run them with `sudo`, or use Docker, which works unchanged.
+- **Podman / Buildah:** run them with `sudo` (not available with `[security] passwordless_sudo = false`), or use Docker, which works unchanged when Docker support is on (see [How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
 - **Flatpak:** install the tool another way (apt, mise, a release binary).
 - **Snaps:** the image has no snapd ([Image Management - No snapd in the Image](Image-Management#no-snapd-in-the-image)); install the tool another way.
 
