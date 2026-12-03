@@ -156,7 +156,7 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Common triggers:**
 
 - Reverse shell patterns detected (an interactive `bash -i`, a shell opening a `/dev/tcp/` connection to another machine, `nc` with suspicious flags)
-- Reverse shell pattern text in another program's arguments: patterns such as `bash -i`, `nc -e`, `socket.socket` and `fsockopen` match anywhere in a command line unless a letter, digit, `_`, `.` or `-` comes right before them, so a running `grep -rn "bash -i" docs/` is CRITICAL too (see [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners))
+- Reverse shell pattern text in another program's arguments, such as a running `grep -rn "bash -i" docs/` (see [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners))
 - Metadata endpoint access (169.254.169.254) - cloud credential theft attempt
 - Connection to a suspicious port, seen by nftables monitoring (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables))
 - Connection to port 4444 or 5555, seen by process-level monitoring
@@ -201,8 +201,7 @@ reverse_shell_one_liners = "warn"   # audit interpreter one-liners; "off" to ign
 ```
 
 The unambiguous patterns (`nc -e`, `socat EXEC:`, `/dev/tcp/`, `bash -i`, ...)
-always stay CRITICAL: `reverse_shell_one_liners` does not change them, and with
-monitoring on, only `auto_kill_on_critical = false` prevents the kill. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
+always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` prevents the kill. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
 
 **Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised.
 
