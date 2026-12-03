@@ -10,7 +10,7 @@ Recommended patterns for getting the most out of Coi safely and efficiently, dra
 |----------|-----------------|
 | Code review, refactoring, writing tests | Ephemeral (default) |
 | Installing language runtimes or build tools | Persistent (`[container] persistent = true`) |
-| One session shared by several checkouts, or a workspace you plan to move | Persistent + `[container] session_name` ([Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name--v0111)) |
+| One session shared by several checkouts, or a workspace you plan to move | Persistent + `[container] session_name` ([Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name)) |
 | Long-running overnight tasks | Persistent |
 | Untrusted or unfamiliar codebase | Ephemeral — malicious container state is discarded on exit |
 | Parallel feature work | Ephemeral multi-slot (each slot isolated, same workspace) |

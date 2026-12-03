@@ -17,7 +17,7 @@ Understanding how containers and sessions work in Coi.
    - If persistent mode is NOT enabled: the container is deleted after saving only if it was stopped (`close` / `sudo poweroff`); after `exit` or a detach it is left running (reconnect with `coi attach`, stop with `coi shutdown`)
    - If coi cannot reach Incus at cleanup, it leaves the container untouched and does not save the session data; when Incus is back, use `coi attach` or `coi shell --resume`
    - If saving the session data fails (for example the host disk is full), a stopped non-persistent container is still deleted by default, and the conversation since the last saved copy is lost; the message names why the save failed. With `[container] keep_on_failed_save = true` (config or profile), coi keeps the stopped container instead and prints how to save it later (fix the cause, then `coi shell --resume=<session-id>` with the session id it prints) or remove it (`coi kill <container>` or `coi clean`). A kept container uses disk until it is removed.
-   - If persistent mode is enabled (`[container] persistent = true` in config or profile, as of v0.10.0 — previously the `--persistent` flag): container is kept for reuse
+   - If persistent mode is enabled (`[container] persistent = true` in config or profile): container is kept for reuse
    - If `coi shell` fails or is interrupted (Ctrl+C) after it created the container but before setup finished, no cleanup runs: the container is left (running or stopped), its session data is not saved, and its protected paths keep the [host-side immutable bits](Security-Best-Practices#host-side-immutable-protection) if coi already set them. Automatic slot allocation counts the leftover container as a used slot (see [Slot Allocation](#slot-allocation) for when a stopped container is restarted instead). To remove it and clear the bits: [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
    - Cleanup is protected by `sync.Once` to prevent race conditions between signal handlers and deferred cleanup
 
@@ -93,7 +93,7 @@ Restores the AI tool conversation in a fresh container:
 - **Profile auto-restore**: The profile used when the session was originally created is automatically restored - no need to pass `--profile` again. Two sources win over it: an explicit `--profile` on resume, and the profile saved for a container alias when you resume through `coi shell <alias>`. See the [profile precedence table](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile).
 - **Two forms**: `coi shell --resume` alone resumes the latest saved session of the workspace; `coi shell --resume=<id>` resumes the session `<id>` (`coi list --all` lists the saved session IDs, see [Container Operations](Container-Operations)). `--continue` is an alias of `--resume` and takes the same two forms.
 - **`--resume` and `--continue` together**: a session ID wins over a flag without one, in either order, so `coi shell --resume=<id> --continue` resumes `<id>`. When both flags name different IDs, `--resume` wins. coi prints a warning on stderr naming the session it resumes and the flag it ignores, for example `Warning: resuming session <id> from --resume; ignoring bare --continue`; the same ID in both flags prints none. If the session does not exist, coi fails with `session '<id>' not found` and prints no warning.
-- **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature) — unless `session_name` is set: named sessions find their saved sessions by NAME from any workspace location (see [Named Sessions](#named-sessions-session_name--v0111))
+- **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature) — unless `session_name` is set: named sessions find their saved sessions by NAME from any workspace location (see [Named Sessions](#named-sessions-session_name))
 
 ### Persistent Mode (`[container] persistent = true`)
 
@@ -101,7 +101,7 @@ Keeps the entire container with all modifications:
 
 - Use when you have installed tools, built artifacts, or modified the environment
 - `coi attach` reconnects to the same container with everything intact
-- Set it in the project's `./.coi/config.toml`, your user config, or a profile — there is no CLI flag (as of v0.10.0)
+- Set it in the project's `./.coi/config.toml`, your user config, or a profile — there is no CLI flag
 - On `--resume`, an explicitly configured `persistent` wins over the resumed session's saved mode, so config can convert a session's persistence; when unset, the saved mode is inherited
 - A stopped persistent container gets the current `[limits]` when `coi shell` or `coi run` starts it again; a running one keeps its limits (see [When Limits Apply](Resource-and-Time-Limits#when-limits-apply))
 - With `[tool] memory = "fresh"`, each new `coi shell` session in the reused container starts without the tool's earlier conversation history and memory; installed packages, files and settings stay. coi removes the tool's memory files in the container (claude and codex; for goose only its memory extension's memories, goose's sessions stay); the saved sessions on the host are kept. `coi run` keeps the tool's memory. `--resume` brings back the resumed session's memory. A session still running in the container is attached to as it is, and so is a container named with `--container`. When coi removed the memory, the built-in sandbox context tells the agent so; with a custom `context_file` from trusted-scope config the agent is not told (see [Sandbox Context File](Sandbox-Context)).
@@ -184,7 +184,7 @@ NODE_ENV = "development"
 - `Ctrl+b d` → detaches from tmux, container stays running
 - `close` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept in persistent mode). Coi tells `exit` from `close` immediately on leaving the session; if the image's `close` and `poweroff` commands do not mark the shutdown request, it needs a short extra check (~1.5 s). The `close` command is a safe alias for `poweroff` that only exists inside Coi containers, preventing accidental host shutdowns if typed outside the container.
 
-**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `close` and `poweroff` print `no sudo in this session; exit the tool or run 'coi shutdown' on the host` and exit with status 1. If they fail with a sudo error instead, the image was built without this check: rebuild it with `coi build --force` to get the check and the fast exit detection (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update), and [Base Image](Image-Management#base-image) for profile images). A persistent container keeps its image until it is recreated (see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container-v012)), and `coi shutdown` deletes it: see the note under [Long-Running Project](#long-running-project-persistent-mode).
+**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `close` and `poweroff` print `no sudo in this session; exit the tool or run 'coi shutdown' on the host` and exit with status 1. If they fail with a sudo error instead, the image was built without this check: rebuild it with `coi build --force` to get the check and the fast exit detection (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update), and [Base Image](Image-Management#base-image) for profile images). A persistent container keeps its image until it is recreated (see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container)), and `coi shutdown` deletes it: see the note under [Long-Running Project](#long-running-project-persistent-mode).
 
 When `coi shell` in persistent mode reuses its container, running or stopped, or `coi run` in persistent mode restarts it, coi compares the image the container was created from with the image its alias names now. When the alias was rebuilt since (for example with `coi build --force`), coi warns:
 
@@ -192,15 +192,15 @@ When `coi shell` in persistent mode reuses its container, running or stopped, or
 Warning: container <name> runs an older build of image <alias> (the image was rebuilt after the container was created); to use the new image, run 'coi shutdown <name>', then start again to recreate it
 ```
 
-There is no warning for a container entered with `--container`, for a session with `[container] persistent = false` (even when it resumes, with `--resume`, a running container marked persistent), for a container without `user.coi.image` (the Incus config key in which coi records the alias when it creates the container), or when the alias no longer exists. `coi list` marks every container whose alias was rebuilt, also those that get no warning (see [List Containers](Container-Operations#list-containers)). To recreate the container, see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container-v012).
+There is no warning for a container entered with `--container`, for a session with `[container] persistent = false` (even when it resumes, with `--resume`, a running container marked persistent), for a container without `user.coi.image` (the Incus config key in which coi records the alias when it creates the container), or when the alias no longer exists. `coi list` marks every container whose alias was rebuilt, also those that get no warning (see [List Containers](Container-Operations#list-containers)). To recreate the container, see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container).
 
 ### From Outside (Host)
 
 - `coi shutdown <name>` → graceful stop, then delete (60s grace window by default); see [Shut Down Containers](Container-Operations#shut-down-containers)
-- The grace window is config, not a flag (as of v0.10.0): `[container] shutdown_timeout = 30`
+- The grace window is config, not a flag: `[container] shutdown_timeout = 30`
 - `coi shutdown --all` → graceful stop all containers (with confirmation)
 - `coi shutdown --all --force` → graceful stop all without confirmation
-- `coi close` → accepted alias for `coi shutdown` (as of v0.11.0), identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it. Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
+- `coi close` → accepted alias for `coi shutdown`, identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it. Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
 - `coi kill <name>` → force stop and delete immediately
 - `coi kill --all` → force stop and delete all containers (with confirmation)
 - `coi kill --all --force` → force stop all without confirmation
@@ -275,8 +275,8 @@ Slots start at 1, so `-0` is never a slot suffix: `app-0` is always read as a wh
 
 ```bash
 coi list              # shows all slots with their names and status
-coi list --running    # only slots whose container is Running (as of v0.10.0;
-                      # also --stopped, or --status <any Incus state>)
+coi list --running    # only slots whose container is Running (also --stopped,
+                      # or --status <any Incus state>)
 coi shutdown --all    # gracefully shut down all running slots
 coi kill myproject-2  # force-stop a specific slot by alias
 coi attach --slot 2   # attach to slot 2 of the current workspace
@@ -368,9 +368,9 @@ Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user
 
 `coi shell <alias>` always uses the alias's workspace. If `-w` names another directory (compared as an absolute path), coi ignores it and prints `Warning: alias '<alias>' uses workspace <dir>; ignoring -w <dir>` on stderr.
 
-An alias can also keep a saved profile in `~/.coi/aliases.json`. `coi shell --profile <name>` saves `<name>` for the alias, and a later `coi shell <alias>` without `--profile` uses it. `coi run` keeps the saved profile. A profile that came only from `[defaults] profile` is not saved into the alias, so a change of the default reaches every alias without a saved profile. The exception is the resume of a session saved by an older coi: it still saves its profile. See [Selecting the Profile a Bare `coi` Uses](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile) for the precedence and how to reset an entry saved by an older coi.
+An alias can also keep a saved profile in `~/.coi/aliases.json`. `coi shell --profile <name>` saves `<name>` for the alias, and a later `coi shell <alias>` without `--profile` uses it. `coi run` keeps the saved profile. A profile that came only from `[defaults] profile` is not saved into the alias, so a change of the default reaches every alias without a saved profile. The exception is the resume of a saved session with no `profile_from_default` record in its session metadata: it still saves its profile. See [Selecting the Profile a Bare `coi` Uses](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile) for the precedence and how to reset an alias entry that already holds the default profile as its saved profile.
 
-## Named Sessions (`session_name`) — v0.11.1
+## Named Sessions (`session_name`)
 
 By default a session's identity — its container name, slot and port allocation, and the saved-session store `--resume`/`--continue` searches — is keyed on a hash of the workspace's absolute path. Setting `[container] session_name` (typically in a profile, paired with `persistent = true`) keys all of that on the name instead, so the same session continues from any workspace location: a moved checkout, or several checkouts sharing one session.
 
@@ -390,7 +390,7 @@ Notes:
 - If the name-carrying profile is selected via `--profile` or an alias (rather than `[defaults] profile`), repeat that flag on operational commands (`coi attach`/`monitor`/`snapshot`) so they resolve the same identity.
 - An explicit `coi shell --container <name>` bypasses both the running-workspace refusal and the workspace remount: naming a container means "enter it as it is", with its existing mounts.
 
-### Running a Different AI Tool in the Same Container (v0.12)
+### Running a Different AI Tool in the Same Container
 
 Because a named session's identity is a hash of workspace + `session_name` — not the tool — two profiles that share one `session_name` (with `persistent = true`) resolve to the same container. Each profile sets its own `[tool] name`, so you can re-enter one persistent box under a different assistant while keeping its code, installed packages, and running services:
 
@@ -426,7 +426,7 @@ There is no `--tool` flag — the tool is chosen entirely by which profile you l
 
 **Credentials are seeded on first switch (#708).** The first time a newly-selected tool runs in a reused container, coi seeds that tool's CLI config and credentials into it, so the tool you just switched to is authenticated even though it was never used in this container before. coi does not re-copy the original tool's config, and it never touches conversation history — history is per-tool, so each assistant keeps its own transcripts across switches.
 
-Limitations (by design in v0.11.1):
+Limitations (by design):
 
 - Two truly concurrent launches of one name from different workspaces can race the workspace remount.
 - Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
