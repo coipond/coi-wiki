@@ -174,8 +174,6 @@ coi build --force
 - Session storage: redirected to `.omp-sessions/` in the workspace (via `PI_CODING_AGENT_SESSION_DIR`; `OMP_SESSION_DIR` is set to the same path) so sessions survive ephemeral container recreation and `coi shell --resume` continues them — the same mechanism `pi` uses
 - Context injection: the sandbox context is linked to `~/.omp/agent/APPEND_SYSTEM.md` (appended to omp's system prompt, like pi's `APPEND_SYSTEM.md`)
 
-**Note:** the session-dir and system-prompt mechanisms are modeled on `pi`'s and should be validated against the omp version you run.
-
 ### Codex CLI
 
 OpenAI's coding agent, [Codex CLI](https://learn.chatgpt.com/docs/codex/cli).

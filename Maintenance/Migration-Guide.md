@@ -2,6 +2,43 @@
 
 This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
+# Upgrading to 0.17
+
+0.17.0 tightens network isolation and the security monitor, reuses persistent containers by default and builds the image from Ubuntu 26.04 LTS. The image changes reach only images built with 0.17.0.
+
+```bash
+coi update          # get the 0.17.0 binary
+coi version         # confirm 0.17.0
+coi build --force   # rebuild the image (Ubuntu 26.04, no snapd)
+```
+
+## Breaking: Network Isolation
+
+- **`open` mode blocks the cloud metadata endpoint** - 169.254.0.0/16 is rejected by default. Set `block_metadata_endpoint = false` to reach it. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
+- **`restricted` and `allowlist` modes block Tailscale and CGNAT addresses** - `100.64.0.0/10` is treated as a private network. To reach a peer, use `[[network.hosts]]` or `allow_local_network_access = true`. See [Static Host Entries - Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability).
+
+## Breaking: Security Monitor
+
+- **LAN connections are flagged in `restricted` mode**, as they already were in `allowlist` mode. Destinations the firewall allows are not flagged. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **LAN connections are no longer flagged in `open` mode** - use `restricted` or `allowlist` mode to have them detected. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **I/O alerts count workspace I/O where possible** - installing packages or pulling images no longer counts as a large workspace read. Where coi cannot tell the two apart, the alert says "container I/O". See [Security Monitoring - Filesystem Threats](Security-Monitoring#filesystem-threats).
+
+## Breaking: Containers and the Image
+
+- **Persistent containers are reused when config does not say otherwise** - a container made persistent (for example with `coi persist`) is restarted and kept instead of being replaced. Set `[container] persistent = false` for the old behavior. See [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation).
+- **Restarting a persistent container applies the current `[limits]`** - limits set by hand with `incus config` are replaced. Move them into `[limits]`. See [Resource and Time Limits - When Limits Apply](Resource-and-Time-Limits#when-limits-apply).
+- **`coi build` uses Ubuntu 26.04 LTS** - an existing image keeps its base until rebuilt. To stay on 24.04, set `[container.build] base = "ubuntu:24.04"`. See [Image Management - Base Image](Image-Management#base-image).
+- **The image no longer includes snapd** - takes effect after `coi build --force`. See [Image Management - No snapd in the Image](Image-Management#no-snapd-in-the-image).
+
+## Breaking: Commands and Config
+
+- **`coi kill`, `coi shutdown` and `coi attach` reject ambiguous arguments** - for example `--slot` or `--all <name>`, which were ignored or acted on every container. To target a slot, use `<alias>-<N>` or the container name. See [Container Operations - Kill Containers](Container-Operations#kill-containers).
+- **An alias ending in `-<N>` means the alias** - `app-2` is no longer read as slot 2 of `app` when an alias with that full name exists. See [Container Lifecycle and Sessions - Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots).
+- **`coi run` passes everything after the command to the command** - put coi flags before the command. See [Container Operations - Running Sessions Non-Interactively](Container-Operations#running-sessions-non-interactively-coi-run).
+- **`coi clean --orphans` only removes network interfaces coi created** - remove older leftovers with `sudo ip link delete <veth>`. See [Troubleshooting - Leftover Veth Interfaces Not Removed](Troubleshooting#leftover-veth-interfaces-not-removed).
+- **`coi file pull` refuses symlinks on every Incus version** - pull the target path instead. See [File Transfer - Pull Files from Container](File-Transfer#pull-files-from-container).
+- **An invalid `[ports]` section in a config file is an error** - config files get the same checks as profiles. See [Port Publishing - Troubleshooting](Port-Publishing#troubleshooting).
+
 # Upgrading to 0.16
 
 0.16.0 changes the default image: it installs OpenCode v2 (`opencode2`) instead of OpenCode v1 (`opencode`). This reaches only images built with 0.16.0.

@@ -17,6 +17,10 @@ The security monitoring daemon provides:
 
 Monitoring (and the `max_duration` runtime limit) runs for as long as the container does — including `coi shell --background`, a detached tmux session, or leaving the agent with the container still running. A small supervisor process keeps it going after `coi shell` returns and stops when the container stops; `coi shell` prints a `[supervisor]` line saying what is covered and where it logs (`~/.coi/logs/<container>.stderr.log`).
 
+### Containers in a Non-Default Incus Project
+
+With `[incus] project` set to a project other than `default`, the monitor finds the container's processes and resource use in the `<project>_<name>` cgroup that Incus creates for it. A container with the same name in the `default` project is not watched in its place.
+
 ## Enabling Security Monitoring
 
 Security monitoring has two subsystems. `[monitoring] enabled` is the master switch; nftables network monitoring additionally needs `[monitoring.nft] enabled`:

@@ -573,7 +573,7 @@ coi schema profile
 coi schema profile > profile.schema.json
 ```
 
-The self-contained schema (all `$defs` bundled inline) is produced by `coi schema profile`; the source files live under [`schema/`](https://github.com/coipond/coi/tree/master/schema) but are incomplete without the bundling step. It covers all field types, enum values (`network.mode`, `tool.permission_mode`, `tool.claude.effort_level`, `timezone.mode`), required fields on mount and socket entries, and rejects unknown keys.
+The self-contained schema (all `$defs` bundled inline) is produced by `coi schema profile`; the source files live under [`schema/`](https://github.com/coipond/coi/tree/master/schema) but are incomplete without the bundling step. It covers all field types, enum values (`network.mode`, `tool.permission_mode`, `tool.memory`, `tool.claude.effort_level`, `tool.codex.reasoning_effort`, `container.stale_base_check`, `limits.memory.enforce`, `monitoring.reverse_shell_one_liners`, `timezone.mode`), required fields on mount and socket entries, and rejects unknown keys.
 
 Any JSON Schema 2020-12 validator can use it — for example the Ruby [`json_schemer`](https://github.com/davishmcclurg/json_schemer) gem or the Python [`jsonschema`](https://python-jsonschema.readthedocs.io/) package.
 
