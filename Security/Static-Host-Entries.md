@@ -22,7 +22,7 @@ An entry may carry its own `ports` to scope the firewall reachability of that on
 ```toml
 [[network.hosts]]
 ip        = "192.168.1.50"
-hostnames = ["redmine.susanoo.pl"]
+hostnames = ["git.internal.example"]
 ports     = [443]                  # reachable ONLY on 443
 ```
 
@@ -41,11 +41,11 @@ allowed_domains = ["github.com", "api.anthropic.com"]
 
 [[network.hosts]]
 ip        = "10.50.0.100"
-hostnames = ["redmine.susanoo.pl"]
+hostnames = ["git.internal.example"]
 ports     = [443]                  # required for a LAN host in allowlist mode
 ```
 
-The container reaches `redmine.susanoo.pl:443` and nothing else on that machine or the rest of the LAN, and you manage no firewall rules yourself. The name resolves from `/etc/hosts`, as every allowlisted name does: allowlist mode blocks all DNS from the container, so the LAN host's DNS ports are refused (`53`, and `853` for DNS-over-TLS) even if it is also your resolver. The host itself still resolves names normally.
+The container reaches `git.internal.example:443` and nothing else on that machine or the rest of the LAN, and you manage no firewall rules yourself. The name resolves from `/etc/hosts`, as every allowlisted name does: allowlist mode blocks all DNS from the container, so the LAN host's DNS ports are refused (`53`, and `853` for DNS-over-TLS) even if it is also your resolver. The host itself still resolves names normally.
 
 ## Mode-Aware Reachability
 
