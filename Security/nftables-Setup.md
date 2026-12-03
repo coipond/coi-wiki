@@ -54,14 +54,19 @@ Always validate with `visudo` first: a syntax error in `/etc/sudoers.d` disables
 - Allowlist mode: Block all DNS, allow gateway DHCP only, block RFC1918, 100.64.0.0/10 and 169.254.0.0/16 (except the ports of private `[[network.hosts]]` entries; with `allow_local_network_access`: allow RFC1918 and 100.64.0.0/10 instead, on `allowed_ports` if set, and block 169.254.0.0/16 unless `block_metadata_endpoint = false`), allow the allowlisted IPs on their ports, block all else
 - Open mode: block 169.254.0.0/16 unless `block_metadata_endpoint = false`, allow all else
 - Traffic to the host itself (restricted and allowlist mode, unless `allow_host_access` is set): allow replies, DHCP, ping and (restricted mode only) DNS to the gateway, allow the ports of `[[network.hosts]]` and `allowed_domains` entries that name a host address, block all else; see [Container Access to Host Services](Network-Isolation#container-access-to-host-services)
-- In open mode, if `nft` is unavailable and the host's FORWARD policy is DROP, Coi falls back to iptables bridge rules so container traffic can still be forwarded (restricted/allowlist always require nft)
+- In open mode, if `nft` is unavailable and the host's FORWARD policy is DROP, Coi falls back to iptables rules for the network the container's `eth0` is attached to, so container traffic can still be forwarded (restricted/allowlist always require nft)
 
 ## Bridge Forwarding Rules at Launch
 
-Before `coi shell`, `coi run` or `coi build` starts a container, and in restricted or allowlist mode after `coi container launch` or `coi container start` starts one, Coi checks that the host's FORWARD chain lets the Incus bridge's traffic through, so the container can get an IP over DHCP. It does this once per command. What it does depends on what sudo allows:
+Coi checks that the host's FORWARD chain lets the traffic of the container's network through, so the container can get an IP over DHCP. It checks two networks:
 
-- **sudo allows `iptables`:** Coi reads the chain with `iptables -S FORWARD` and adds its two `coi-bridge-forward` ACCEPT rules (traffic in from and out to the bridge) when they are missing. It adds them even when the chain accepts the traffic now, so a DROP policy set later (for example by Docker or ufw) does not cut containers off. It then prints a line that starts with `Added iptables FORWARD rules for <bridge>`.
-- **sudo refuses `iptables`** (for example, only the `coi-nft` rule is in place), and iptables is the nf_tables variant or not installed: Coi reads the chain with `nft list chain ip filter FORWARD` and adds no rules. If the chain accepts the bridge's traffic, or there is no such chain, Coi changes nothing and prints nothing. If the chain drops the traffic, Coi prints one warning.
+- **The bridge of the default Incus profile**, which a new container gets: before `coi build` starts its build container, and when `coi shell` or `coi run` starts, also when it then reuses an existing container.
+- **The network the container's `eth0` is attached to**, once the container exists, in restricted or allowlist mode (`coi shell` and `coi run` when they set up its network, `coi container launch`, `coi container start`), so a reused container on another network is covered too. This is the `network` of the `eth0` device, or, for a `bridged` NIC without one, its `parent`. An `eth0` with no `network` whose `nictype` is not `bridged` (for example macvlan, ipvlan, routed or physical) has no such network: Coi adds no rules for it and prints a `could not ensure bridge forwarding rules` warning.
+
+Coi checks each network once per command. What it does depends on what sudo allows:
+
+- **sudo allows `iptables`:** Coi reads the chain with `iptables -S FORWARD` and adds its two `coi-bridge-forward` ACCEPT rules (traffic in from and out to that network) when they are missing. It adds them even when the chain accepts the traffic now, so a DROP policy set later (for example by Docker or ufw) does not cut containers off. It then prints a line that starts with `Added iptables FORWARD rules for <bridge>`.
+- **sudo refuses `iptables`** (for example, only the `coi-nft` rule is in place), and iptables is the nf_tables variant or not installed: Coi reads the chain with `nft list chain ip filter FORWARD` and adds no rules. If the chain accepts that network's traffic, or there is no such chain, Coi changes nothing and prints nothing. If the chain drops the traffic, Coi prints one warning.
 - **sudo refuses `iptables` and iptables is the legacy variant**, or Coi cannot read the chain: Coi prints one warning that it could not inspect the FORWARD chain, and adds no rules.
 - **`[network] use_sudo = false`:** Coi runs no sudo for this check and changes nothing.
 
