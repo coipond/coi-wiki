@@ -15,7 +15,7 @@ Common sources of large `/tmp` usage:
 - Docker builds - layer staging and build context tarballs
 - `sort`, `grep`, `awk` on large datasets - write temp files to `/tmp` by default
 
-**Why the `/tmp` cleanup does not prevent it:** By default the age limit removes only files not used for 7 days, so it does not remove the files a running build writes. The size limit checks `/tmp` only every 15 minutes and keeps files used in the last hour, and with a tmpfs smaller than `tmp_max_size` the tmpfs fills up first. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory. See [`/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
+**Why the `/tmp` cleanup does not prevent it:** By default `tmp_max_age` removes only files not used for 7 days, so it does not remove the files a running build writes. `tmp_max_size` checks `/tmp` only every 15 minutes and keeps files used in the last hour, and with a tmpfs smaller than `tmp_max_size` the tmpfs fills up first. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory. See [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
 
 **Diagnosis:** From your host while the agent is running:
 
