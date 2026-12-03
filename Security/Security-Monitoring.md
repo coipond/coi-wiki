@@ -205,10 +205,8 @@ Reverse-shell detection splits interpreter patterns into two classes:
   flagged **only when the command also carries a real network indicator** (a
   `socket`/`tcp`/`udp` keyword, an IP address, or a `host:port` endpoint — local
   addresses such as `127.0.0.1` or `localhost` don't count). A colon alone is
-  not an indicator; an agent's one-liners nearly always contain one (a `PATH`, a
-  dict literal like `{"k": v}`, a URL, a timestamp). A bare
-  `python3 -c "print(2+2)"`, or any one-liner with a colon but no network
-  indicator, is **not** flagged as a one-liner.
+  not an indicator, although an agent's one-liners nearly always contain a colon
+  (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp).
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
