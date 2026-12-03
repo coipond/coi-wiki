@@ -204,11 +204,11 @@ Reverse-shell detection splits interpreter patterns into two classes:
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
   `socket`/`tcp`/`udp` keyword, an IP address, or a `host:port` endpoint — local
-  addresses such as `127.0.0.1` or `localhost` don't count). A bare
-  `python3 -c "print(2+2)"` — or any one-liner whose text merely contains a colon
-  (a `PATH`, a dict literal like `{"k": v}`, a URL without a port, a timestamp),
-  as an agent's one-liners nearly always do — is **not** a threat and is left
-  alone.
+  addresses such as `127.0.0.1` or `localhost` don't count). A colon alone is
+  not an indicator; an agent's one-liners nearly always contain one (a `PATH`, a
+  dict literal like `{"k": v}`, a URL, a timestamp). A bare
+  `python3 -c "print(2+2)"`, or any one-liner with a colon but no network
+  indicator, is **not** flagged as a one-liner.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
