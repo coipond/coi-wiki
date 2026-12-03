@@ -91,7 +91,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `forward_env` | string[] | Host env vars to forward into the container. **Trusted-scope only** — ignored in a project profile |
 | `[env_commands]` | map | Env vars minted from host commands at session start (`VAR = "~/bin/mint.sh"`). **Trusted-scope only** — stripped from an untrusted project profile |
 | `env_command_timeout` | string | Profile-root duration bounding each `[env_commands]` invocation (e.g. `"5s"`; default `30s`). **Trusted-scope only**. Echoed by `coi profile info` |
-| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name--v0111), `shutdown_timeout`, `ready_timeout`, `docker` (default `true`), `stale_base_check` (`"warn"` default, `"error"`, `"off"`), `keep_on_failed_save` (default `false`)). `session_name` and `docker = true` are **trusted-scope only** — stripped from a project profile |
+| `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name), `shutdown_timeout`, `ready_timeout`, `docker` (default `true`), `stale_base_check` (`"warn"` default, `"error"`, `"off"`), `keep_on_failed_save` (default `false`)). `session_name` and `docker = true` are **trusted-scope only** — stripped from a project profile |
 | `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode2/pi, `cloud_init` — default `false`) |
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`, `pre_launch`, `memory` (`"keep"` default, `"fresh"`)). `context_file`, `context_json_file` and `pre_launch` are **trusted-scope only** — stripped (with a warning) from a project profile, since they read host files into the container or run commands at every session start |
@@ -318,11 +318,12 @@ itself or from a resume. A profile that came only from `[defaults] profile` is n
 the entry keeps its earlier saved profile (or none), so a later change of `[defaults] profile`
 applies to every alias that has no saved profile. This also holds for `coi shell --resume` of
 a session whose profile came only from the default: its session metadata records this
-(`profile_from_default`). A session saved by an older coi has no such record, and its resume
-still saves its profile into the alias.
+(`profile_from_default`). The resume of a saved session with no such record, without
+`--profile` and for an alias with no saved profile, still saves the session's profile into
+the alias, also one that came from `[defaults] profile`.
 
-An alias entry that an older coi already saved with the default profile keeps it. To replace
-it, run `coi shell <alias> --profile <name>` once, or remove its `"profile"` field from
+An alias entry that such a resume saved from `[defaults] profile` keeps that profile. To
+replace it, run `coi shell <alias> --profile <name>` once, or remove its `"profile"` field from
 `~/.coi/aliases.json`.
 
 **Trusted scope only.** Honored only from trusted config (`~/.coi/config.toml` or
