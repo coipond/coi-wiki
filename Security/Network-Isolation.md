@@ -212,7 +212,7 @@ mode            = "allowlist"
 allowed_domains = ["github.com", "192.168.1.10:5432"]   # 192.168.1.10 is an address of this host
 ```
 
-In either mode it can be a `[[network.hosts]]` entry with `ports` (see [Static Host Entries](Static-Host-Entries)). An entry with no ports uses the global `allowed_ports`; with neither, the address stays closed and Coi prints a warning. In allowlist mode with `allow_local_network_access` off (the default), a private `[[network.hosts]]` address with neither is refused at setup with an explanation instead. In allowlist mode these entries never open ports 53 and 853 on the host. An `allowed_domains` name that resolves to a host address also stays closed, and Coi prints a warning: list the address itself.
+In either mode it can be a `[[network.hosts]]` entry with `ports` (see [Static Host Entries](Static-Host-Entries)). An entry with no ports uses the global `allowed_ports`; with neither, the address stays closed and Coi prints a warning. In allowlist mode with `allow_local_network_access` off (the default), a private `[[network.hosts]]` address with neither is refused at setup with an explanation instead. In allowlist mode a `[[network.hosts]]` entry whose ports (or, without them, the global `allowed_ports`) include 53 or 853 is refused at setup. An `allowed_domains` entry opens its ports (or, without them, the global `allowed_ports`) except 53 and 853; if no port is left, the address stays closed and Coi prints a warning. An `allowed_domains` name that resolves to a host address also stays closed, and Coi prints a warning: list the address itself.
 
 To let the container reach every service on the host, set `allow_host_access` in trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`):
 
