@@ -206,8 +206,9 @@ Reverse-shell detection splits interpreter patterns into two classes:
   `socket`/`tcp`/`udp` keyword, an IP address, or a `host:port` endpoint — local
   addresses such as `127.0.0.1` or `localhost` don't count). A bare
   `python3 -c "print(2+2)"` — or any one-liner whose text merely contains a colon
-  (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp), as an agent's
-  one-liners nearly always do — is **not** a threat and is left alone.
+  (a `PATH`, a dict literal like `{"k": v}`, a URL without a port, a timestamp),
+  as an agent's one-liners nearly always do — is **not** a threat and is left
+  alone.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
