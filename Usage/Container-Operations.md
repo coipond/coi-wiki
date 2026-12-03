@@ -286,7 +286,7 @@ coi container launch coi-default my-container -s fastpool
 
 `-s, --storage` names the Incus storage pool for the new container; empty means the default pool. Coi checks that the pool exists before it creates anything and fails with a `storage pool "<name>" does not exist` error that shows how to create it.
 
-**Note:** Coi uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. This guarantees Docker and Docker Compose work correctly inside session containers.
+**Note:** Coi uses a three-step launch sequence (`incus init` → configure → `incus start`) to ensure Docker support flags and other configuration are applied before the container starts. When Docker support is on (the default) and the image has Docker installed (`coi-default` and images built on it), this guarantees Docker and Docker Compose work correctly inside session containers. `[container] docker = false`, `[security] reduce_kernel_surface` (or `reduce_kernel_surface_strict`), `[security] passwordless_sudo = false` and the built-in `hardened` profile turn Docker support off, and coi does not set the flags (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
 
 ### Start/Stop/Delete
 
