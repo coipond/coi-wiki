@@ -210,7 +210,7 @@ always stay CRITICAL. See [Security Monitoring → Interpreter one-liner policy]
 
 **Cause:** Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) were not being set on session containers. This was a race condition where `incus launch` started the container before the configuration was applied.
 
-**Fix:** This was fixed in Coi. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are always applied before the container starts. Update to the latest version of Coi.
+**Fix:** This was fixed in Coi. The container launch now uses a three-step sequence: `incus init` → configure flags → `incus start`, ensuring Docker support flags are applied before the container starts when Docker support is on (the default; for the settings that turn it off, see [How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). Update to the latest version of Coi.
 
 ## "missing or unsuitable terminal" Under kitty (and foot/rio/contour/st)
 
