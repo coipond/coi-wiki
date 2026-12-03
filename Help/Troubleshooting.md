@@ -15,7 +15,7 @@ Common sources of large `/tmp` usage:
 - Docker builds - layer staging and build context tarballs
 - `sort`, `grep`, `awk` on large datasets - write temp files to `/tmp` by default
 
-**Why Linux does not auto-clean it:** Ubuntu's `systemd-tmpfiles-clean.timer` runs daily and only removes files older than 10 days. Nothing in a normal session ever ages out. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory.
+**Why the `/tmp` cleanup does not prevent it:** By default the age limit removes only files not used for 7 days, so files from the current session stay. The size limit checks `/tmp` only every 15 minutes and keeps files used in the last hour, and with a tmpfs smaller than `tmp_max_size` the tmpfs fills up first. There is no back-pressure mechanism - the kernel does not evict files when space runs low the way it pages out memory. See [`/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
 
 **Diagnosis:** From your host while the agent is running:
 
