@@ -89,7 +89,7 @@ A per-tool [profile](Profiles) is the ergonomic equivalent of the removed `--too
 | Config location | `~/.claude/` directory | `~/.config/opencode/opencode.json` |
 | Permission bypass | Auto-injected into settings.json | Auto-injected `"permission": {"*": "allow"}` and the `--auto` flag |
 
-**Not in the default image** (since 0.16) - the image installs [opencode2](#opencode2-opencode-v2) by default. To keep opencode (v1), add it to the agent set and rebuild:
+**Not in the default image** - the image installs [opencode2](#opencode2-opencode-v2) by default. To keep opencode (v1), add it to the agent set and rebuild:
 
 ```toml
 [container.build]
