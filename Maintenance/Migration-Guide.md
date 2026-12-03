@@ -19,7 +19,7 @@ coi build --force   # rebuild the image (default base Ubuntu 26.04, no snapd)
 
 ## Breaking: Security Monitor
 
-- **LAN connections are flagged in `restricted` mode**, as they already were in `allowlist` mode. Destinations the firewall allows are not flagged. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **LAN connections are flagged in `restricted` mode** - as they already were in `allowlist` mode. Destinations the firewall allows are not flagged. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
 - **LAN connections are no longer flagged in `open` mode** - use `restricted` or `allowlist` mode to have them detected. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
 - **I/O alerts count workspace I/O where possible** - installing packages or pulling images no longer counts as a large workspace read. Where coi cannot tell the two apart, the alert says "container I/O". See [Security Monitoring - Filesystem Threats](Security-Monitoring#filesystem-threats).
 
@@ -32,7 +32,7 @@ coi build --force   # rebuild the image (default base Ubuntu 26.04, no snapd)
 
 ## Breaking: Commands and Config
 
-- **`coi kill`, `coi shutdown` and `coi attach` reject ambiguous arguments** - for example `--slot` or `--all <name>`, which were ignored or acted on every container. To target a slot, use `<alias>-<N>` or the container name. See [Container Operations - Kill Containers](Container-Operations#kill-containers).
+- **`coi kill`, `coi shutdown` and `coi attach` reject arguments they used to ignore** - each of these exits `2` before it touches a container: `coi kill --slot` and `coi shutdown --slot` (the flag was ignored), `coi kill --all <name>` and `coi shutdown --all <name>` (the names were ignored and every container was killed or shut down), and `coi attach <name> --slot N` (the name was ignored). To target a slot, use `<alias>-<N>` or the container name. See [Container Operations - Kill Containers](Container-Operations#kill-containers).
 - **An alias ending in `-<N>` means the alias** - `app-2` is no longer read as slot 2 of `app` when an alias with that full name exists. See [Container Lifecycle and Sessions - Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots).
 - **`coi run` passes everything after the command to the command** - put coi flags before the command. See [Container Operations - Running Sessions Non-Interactively](Container-Operations#running-sessions-non-interactively-coi-run).
 - **`coi clean --orphans` only removes network interfaces coi created** - remove older leftovers with `sudo ip link delete <veth>`. See [Troubleshooting - Leftover Veth Interfaces Not Removed](Troubleshooting#leftover-veth-interfaces-not-removed).

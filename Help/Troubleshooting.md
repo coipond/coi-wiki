@@ -298,7 +298,7 @@ Warning: could not ensure bridge forwarding rules: could not determine bridge na
 
 - **"the FORWARD chain drops"**: Coi read the chain through `nft`, and it drops the bridge's traffic. The container may not get an IP.
 - **"could not inspect the FORWARD chain"**: Coi could not read the chain (for example, iptables is the legacy variant, which `nft` does not show). Coi does not know whether the traffic is dropped.
-- **"no eth0 network found"**: the container's `eth0` has no `network` and is not a `bridged` NIC (for example macvlan, ipvlan, routed or physical), so Coi has no network to add rules for. The fixes below do not apply to it.
+- **"no eth0 network found"**: the container's `eth0` has no `network` and is not a `bridged` NIC (for example macvlan, ipvlan, routed or physical), so Coi has no network to add rules for. Coi adds no rules and the command continues; whether the container gets network access then depends on how that NIC is set up in Incus, not on Coi's rules. The fixes below do not apply to this warning.
 
 **Fix:** do one of these:
 
