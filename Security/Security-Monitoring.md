@@ -204,10 +204,9 @@ Reverse-shell detection splits interpreter patterns into two classes:
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
   `socket`/`tcp`/`udp` keyword, an IP address, or a `host:port` endpoint — local
-  addresses such as `127.0.0.1` or `localhost` don't count). A bare
-  `python3 -c "print(2+2)"` — or any one-liner whose text merely contains a colon
-  (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp) — is **not** a
-  threat and is left alone.
+  addresses such as `127.0.0.1` or `localhost` don't count). A colon alone is
+  not an indicator, although an agent's one-liners nearly always contain a colon
+  (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp).
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
@@ -258,12 +257,6 @@ the noisy one-liner class to `warn` while keeping the unambiguous patterns at
 CRITICAL — rather than turning `auto_kill_on_critical` off entirely. A downgrade
 never affects the unambiguous class: a one-liner that *also* contains an
 unambiguous indicator (e.g. `python3 -c '...socket.socket()...'`) stays CRITICAL.
-
-> Historically the detector treated a bare `:` in a command as a "network
-> indicator," which made agent-run `python -c` / `perl -e` / `ruby -e` / `php -r`
-> commands kill-on-sight in headless runs (they nearly always contain a colon via
-> `PATH`, dict literals, or URLs). That is fixed: a colon alone is no longer an
-> indicator.
 
 ## Configuration
 
