@@ -58,8 +58,7 @@ When the security monitor pauses a container, the runtime limit stops it, `coi c
 ### JSON Output: `--json`
 
 Every command that offers `--format text|json` also accepts `--json` as a
-convenience alias for `--format json` (matching the `--json` that `coi top` and
-`coi monitor` already had). `--format` remains the canonical selector; when both
+convenience alias for `--format json`. `--format` is the canonical selector; when both
 are given, `--json` wins over `--format text`.
 
 ```bash
