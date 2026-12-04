@@ -162,9 +162,9 @@ A port suffix does not open a private address: an entry in a private range stays
 
 > **Note:** With [Security Monitoring](Security-Monitoring) enabled, connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) are flagged even when the firewall allows them, so avoid those ports for allowlisted services. An `allowed_domains` entry with a port suffix is the exception, for an address (such as `"203.0.113.5:8080"`) and for a hostname (such as `"ci.example.com:8080"`): that destination on those ports is not flagged (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables)).
 
-### The "Internet Open, LAN Only redmine:443" Recipe
+### The "Internet Open, LAN Only `git.internal.example:443`" Recipe
 
-Combined with per-host `ports` on `[[network.hosts]]` (see [Static Host Entries](Static-Host-Entries)), restricted mode can express "all internet open, and on the LAN reach only `redmine.susanoo.pl:443`, resolved by my Pi-hole":
+Combined with per-host `ports` on `[[network.hosts]]` (see [Static Host Entries](Static-Host-Entries)), restricted mode can express "all internet open, and on the LAN reach only `git.internal.example:443`, resolved by my Pi-hole":
 
 ```toml
 [network]
@@ -173,11 +173,11 @@ dns_servers = ["192.168.1.2"]
 
 [[network.hosts]]
 ip        = "192.168.1.50"
-hostnames = ["redmine.susanoo.pl"]
+hostnames = ["git.internal.example"]
 ports     = [443]
 ```
 
-The allowlist-mode version - "only GitHub and Anthropic on the internet, and on the LAN only `redmine.susanoo.pl:443`" - needs no `dns_servers` (allowlist mode resolves names on the host and blocks DNS from the container), and `ports` is required for the LAN host:
+The allowlist-mode version - "only GitHub and Anthropic on the internet, and on the LAN only `git.internal.example:443`" - needs no `dns_servers` (allowlist mode resolves names on the host and blocks DNS from the container), and `ports` is required for the LAN host:
 
 ```toml
 [network]
@@ -186,7 +186,7 @@ allowed_domains = ["github.com", "api.github.com", "api.anthropic.com"]
 
 [[network.hosts]]
 ip        = "192.168.1.50"
-hostnames = ["redmine.susanoo.pl"]
+hostnames = ["git.internal.example"]
 ports     = [443]
 ```
 
