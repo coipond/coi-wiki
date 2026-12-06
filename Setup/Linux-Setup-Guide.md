@@ -17,7 +17,7 @@ coi build
 coi shell
 ```
 
-The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests use btrfs). The sections below cover manual setup for cases where the script cannot auto-detect your environment.
+The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests use btrfs). It checks the downloaded binary against the release `checksums.txt` and stops without installing on a mismatch or a missing checksum. The sections below cover manual setup for cases where the script cannot auto-detect your environment.
 
 ## Arch Linux / CachyOS / Manjaro
 
@@ -190,7 +190,7 @@ sudo systemctl reload NetworkManager
 
 Ubuntu and Debian are the primary target for Coi. The install script handles everything automatically.
 
-Ubuntu ships Incus 6.0.x in its main repository, which is below Coi's required minimum of 6.1: `coi shell`/`coi run`/`coi build` refuse to start on it. Install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) (7.5+ recommended). Separately, since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — Coi converts the container to `raw.idmap` and retries automatically on every start path.
+Ubuntu ships Incus 6.0.x in its main repository, which is below Coi's required minimum of 6.1: `coi shell`/`coi run`/`coi build` refuse to start on it. Install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) (7.6+ recommended). On Incus older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run. Separately, since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — Coi converts the container to `raw.idmap` and retries automatically on every start path.
 
 ```bash
 # After adding the Zabbly repository (see https://github.com/zabbly/incus):
