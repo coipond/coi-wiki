@@ -29,6 +29,17 @@ This installs the `coi` binary. It does not set up shell completions; see [Shell
 coi --version
 ```
 
+### Verify a Downloaded Release
+
+Every asset of a [release](https://github.com/coipond/coi/releases), `checksums.txt` included, has a GitHub build provenance attestation. It proves the file was built from the coi repository by its release workflow, which a checksum from the same release page cannot. To check a binary you downloaded by hand, with the [GitHub CLI](https://cli.github.com/):
+
+```bash
+gh attestation verify coi-linux-amd64 --repo coipond/coi --signer-workflow coipond/coi/.github/workflows/release.yml
+gh attestation verify checksums.txt --repo coipond/coi --signer-workflow coipond/coi/.github/workflows/release.yml
+```
+
+The command exits non-zero when the file has no valid attestation from that workflow. Releases published before attestations were added have none, so the check fails for them.
+
 ## Step 2: Build the Container Image
 
 Coi needs a base container image before it can start sessions. This is a one-time step that downloads and configures the Ubuntu base image with your AI tool and Coi's monitoring components:
