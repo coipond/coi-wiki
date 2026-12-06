@@ -9,11 +9,11 @@ Add to your `~/.coi/config.toml`:
 ```toml
 [limits.cpu]
 count = "2"              # CPU cores: "2", "0-3", "0,1,3" or "" (unlimited)
-allowance = "50%"        # CPU time: "50%", "25ms/100ms" or "" (unlimited)
+allowance = "50%"        # CPU weight "50%" (default; "100%" = Incus default) or time slice "25ms/100ms"
 priority = 0             # CPU priority: 1-10 (higher = more priority); 0 = unset (Incus default 10)
 
 [limits.memory]
-limit = "2GiB"           # Memory: "512MiB", "2GiB", "50%" or "" (unlimited)
+limit = "2GiB"           # Memory: "512MiB", "2GiB", "50%"; default "80%", "100%" = no limit
 enforce = "soft"         # Enforcement: "hard" or "soft"
 swap = "true"            # Swap: "true", "false", or size like "1GiB"
 
@@ -29,7 +29,7 @@ tmp_max_size = "4GiB"    # Above this, remove the least recently used /tmp files
 
 [limits.runtime]
 max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)
-max_processes = 0        # Max processes: 100 or 0 (unlimited)
+max_processes = 10000    # Max processes: default 10000; 0 = no limit
 auto_stop = true         # Auto-stop when max_duration reached
 stop_graceful = true     # Graceful (true) vs force (false) stop
 ```
@@ -43,16 +43,16 @@ All limits are configured via config files or [profiles](Profiles). There are no
 
 `count` sets how many CPU cores the container can use. `"2"` means two cores total; `"0-3"` pins to specific cores; `"0,1,3"` uses three non-contiguous cores.
 
-`allowance` sets how much of the allocated cores the container can consume. `"50%"` means the container gets half of each assigned core's time. `"25ms/100ms"` is the equivalent expressed as a CFS quota: 25ms of CPU time per 100ms period. An allowance of `""` means no throttling.
+`allowance` sets the container's share of CPU time. A percentage is a relative CPU weight, not a cap. With the default `"50%"` (half the Incus default weight), the container may use every CPU while the host is idle, and gets the smaller share when host processes need CPU. `"100%"` is the Incus default weight. `"25ms/100ms"` is a CFS quota: 25ms of CPU time per 100ms period. An empty value keeps the value of the layer below (see [Precedence](#precedence)), so it does not lift the default: set `"100%"`.
 
 `priority` (1-10) is a relative weight used when multiple containers compete for CPU. Higher values win more CPU time under contention. `0` (unset) leaves the Incus default of 10, the maximum, so setting a lower value deprioritizes this container relative to others.
 
 ### Memory Limits
 
-`limit` caps memory use (e.g., `"2GiB"`). How strictly depends on `enforce`:
+`limit` caps memory use (e.g., `"2GiB"`). The default is `"80%"` of host memory; `"100%"` means no limit. An empty value keeps the value of the layer below, so it does not lift the default. How strictly the limit holds depends on `enforce`:
 
 - With `enforce = "hard"`: the container can never exceed the limit; the kernel OOM-kills the process that pushed it over. The container keeps running but the killed process is gone.
-- With `enforce = "soft"` (default): the container may exceed `limit` while the host has free memory; the limit is enforced only when the host comes under memory pressure.
+- With `enforce = "soft"` (default): above `limit` the container is throttled and its memory is reclaimed; it is not killed.
 
 `swap` controls whether the container's processes can use swap space:
 
@@ -97,7 +97,7 @@ Two limits remove old files from `/tmp`:
 
 `max_duration` stops the container after the specified time has elapsed since session start. Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
 
-`max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. `0` means unlimited. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
+`max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. The default is `10000`; `0` means no limit. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
 
 ## Profile-Specific Limits
 
@@ -149,15 +149,15 @@ Limits are applied with this precedence (highest to lowest):
 2. `$COI_CONFIG` file (if set)
 3. Project config (`[limits]` section)
 4. User config (`~/.coi/config.toml`, `[limits]` section)
-5. Unlimited (Incus defaults)
+5. Built-in defaults: `[limits.cpu] allowance = "50%"`, `[limits.memory] limit = "80%"` with `enforce = "soft"`, `[limits.runtime] max_processes = 10000`
 
 ## When Limits Apply
 
-coi applies `[limits]` when it creates a container. A [persistent](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) container also gets the current limits each time `coi shell` or `coi run` starts it again after it was stopped:
+coi applies `[limits]` when it creates a container. A [persistent](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) container also gets the current limits, built-in defaults included, each time `coi shell` or `coi run` starts it again after it was stopped:
 
 - Before the start, coi sets the Incus config key of each field in the table below to the current config value, and removes the key when the value is now empty or `0`. It logs the keys it changed: `Applied resource limit changes from the current config: <keys>`.
 - After the start, a changed `tmpfs_size` remounts `/tmp` with the new size. A removed `tmpfs_size` removes the RAM-backed tmpfs, so `/tmp` is disk-backed again. If the new size is smaller than what `/tmp` holds, the remount fails with a warning (`Failed to set /tmp size`); the next start of the container mounts the new size.
-- `coi shell --container <name>` uses the container as it is and does not change its limits.
+- `coi container start <name>` and `coi shell --container <name>` use the container as it is and do not change its limits.
 
 | Config field | Incus key (as named in coi's messages) |
 |--------------|----------------------------------------|

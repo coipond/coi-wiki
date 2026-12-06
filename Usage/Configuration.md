@@ -323,11 +323,11 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [limits.cpu]
 count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
-allowance = ""       # "50%", "25ms/100ms" or "" for unlimited
+allowance = "50%"    # relative CPU weight "50%" or time slice "25ms/100ms"; "100%" = Incus default weight
 priority = 0         # 0-10
 
 [limits.memory]
-limit = ""           # "512MiB", "2GiB", "50%" or "" for unlimited
+limit = "80%"        # "512MiB", "2GiB", "80%" of host memory; "100%" = no limit
 enforce = "soft"     # "hard" or "soft"
 swap = "true"        # "true", "false", or size like "1GiB"
 
@@ -343,7 +343,7 @@ tmp_max_size = "4GiB" # Above this, remove the least recently used /tmp files; "
 
 [limits.runtime]
 max_duration = ""    # "2h", "30m" or "" for unlimited
-max_processes = 0    # 0 for unlimited
+max_processes = 10000 # processes and threads; 0 = no limit
 auto_stop = true
 stop_graceful = true
 
