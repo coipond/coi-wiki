@@ -104,8 +104,8 @@ With `--json`, it emits a `command` (argv) and a tool-derived `env`:
   claude and codex commands reference the prompt from a staged file, so arbitrary
   prompt text (quotes, newlines, `$()`, a leading `-`) cannot corrupt the command:
   claude reads the file on stdin through a `<` redirect (as in the example above),
-  codex gets `-- "$(cat …/<id>.prompt)"`. Run the command through a shell (e.g. `bash -c "<command>"`) so the redirect and
-  substitution apply. The opencode, opencode2, pi, omp and goose commands carry no
+  codex gets `-- "$(cat …/<id>.prompt)"`. Run the command through a shell (e.g.
+  `bash -c "<command>"`) so the redirect and substitution apply. The opencode, opencode2, pi, omp and goose commands carry no
   prompt, and neither does codex with a prompt of 128 KiB or more: see
   [Prompt Delivery for Tools That Cannot Embed It](#prompt-delivery-for-tools-that-cannot-embed-it).
 - **`env`** — tool-derived environment only. Per tool:
