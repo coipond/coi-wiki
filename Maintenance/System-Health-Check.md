@@ -145,6 +145,7 @@ JSON output (`--format json`) includes detailed fields: `seccomp`, `apparmor`, `
 Coi enforces minimum versions for critical dependencies:
 
 - **Incus >= 6.1** - Required for UID mapping support. `coi health` warns; `coi shell`/`coi run`/`coi build` fail with an actionable error and a link to install from the Zabbly repository.
+- **Incus 7.6+** - Recommended, because older Incus lacks security fixes. `coi health` adds a note to the Incus check, which stays OK; `coi shell`/`coi run`/`coi build` print a warning on stderr but do not block.
 - **nftables >= 0.9.0** - Required for network monitoring features. `coi health` warns if below minimum.
 - **Kernel >= 5.15** - Recommended for security features. `coi health` and CLI commands warn on stderr but do not block.
 

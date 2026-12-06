@@ -190,7 +190,7 @@ sudo systemctl reload NetworkManager
 
 Ubuntu and Debian are the primary target for Coi. The install script handles everything automatically.
 
-Ubuntu ships Incus 6.0.x in its main repository, which is below Coi's required minimum of 6.1: `coi shell`/`coi run`/`coi build` refuse to start on it. Install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) (7.6+ recommended). On Incus older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run. Separately, since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — Coi converts the container to `raw.idmap` and retries automatically on every start path.
+Ubuntu ships Incus 6.0.x in its main repository, which is below Coi's required minimum of 6.1: `coi shell`/`coi run`/`coi build` refuse to start on it. Install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) (7.6+ recommended). On Incus 6.1 or newer but older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run. Separately, since v0.11.1 a start failing with `idmapping abilities are required but aren't supported on system` no longer aborts — Coi converts the container to `raw.idmap` and retries automatically on every start path.
 
 ```bash
 # After adding the Zabbly repository (see https://github.com/zabbly/incus):
