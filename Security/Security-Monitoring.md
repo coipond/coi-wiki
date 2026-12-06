@@ -292,10 +292,12 @@ The monitoring system includes automatic threat deduplication with a 30-second w
 
 ## Audit Logs & `coi audit`
 
-All security events are written to a structured JSON Lines audit log
-(`~/.coi/audit/<container-name>.jsonl`) and can be streamed live with `coi audit`.
-This is the forensic record of what the monitor detected — it persists after the
-container is gone and is queryable with `jq`/`grep`.
+Threat events are written to a structured JSON Lines audit log
+(`~/.coi/audit/<container-name>.jsonl`), next to the policy decisions coi records
+when it sets up the container, and can be read with `coi audit`.
+This is the forensic record of what coi decided at setup and what the monitor
+detected — it persists after the container is gone and is queryable with
+`jq`/`grep`.
 
 ➡️ See the dedicated [Audit Log](Audit-Log) page for the on-disk format, the full
 field reference, and the `coi audit` command (dump/follow modes, event sources,
