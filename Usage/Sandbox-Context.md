@@ -27,13 +27,13 @@ By default, Coi also injects the sandbox context into each tool's native context
 
 This means these tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
 
-For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line. If the file has no other content, it contains only the managed block.
+For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line.
 
-With the built-in template, some parts of the managed block change between slots or runs:
+With the built-in template, some parts of the managed block change between [slots](Container-Lifecycle-and-Sessions#slot-system) or runs:
 
 - The container name. A name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
 - The timezone (see [`[timezone]`](Configuration)).
-- The note on the Mode line after `[tool] memory = "fresh"` removed the tool's memory in a reused container.
+- The note in the Container mode entry after `[tool] memory = "fresh"` removed the tool's memory in a reused container.
 - The names of the forwarded environment variables, when any are forwarded.
 - The "Published Ports" section, when ports are published.
 
