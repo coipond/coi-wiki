@@ -94,17 +94,19 @@ With `--json`, it emits a `command` (argv) and a tool-derived `env`:
 ```json
 {
   "command": ["claude","--verbose","--permission-mode","bypassPermissions",
-              "--session-id","<id>","\"$(cat /home/code/.coi/runs/<id>.prompt)\""],
+              "--session-id","<id>","</home/code/.coi/runs/<id>.prompt"],
   "env": { "ANTHROPIC_MODEL": "opus", "CLAUDE_CODE_EFFORT_LEVEL": "high" }
 }
 ```
 
 - **`command`** — the exact argv to run in the container, built from the profile's
   tool, so it is correct for any tool (claude/codex/opencode/opencode2/pi/omp/goose). The
-  claude and codex commands embed the prompt via a staged-file `"$(cat …)"`
-  reference, so arbitrary prompt text (quotes, newlines, `$()`) cannot corrupt the
-  command. Run them through a shell (e.g. `bash -c "<command>"`) so the substitution
-  expands. The opencode, opencode2, pi, omp and goose commands carry no prompt: see
+  prompt is staged as a file and referenced from the command, so arbitrary prompt
+  text (quotes, newlines, `$()`, a leading `-`) cannot corrupt the command: claude
+  reads it on stdin (`<file`), codex gets it after `--` as `-- "$(cat <file>)"`.
+  Run the command through a shell (e.g. `bash -c "<command>"`) so the redirect and
+  substitution apply. The opencode, opencode2, pi, omp and goose commands carry no
+  prompt, and neither does codex with a prompt of 128 KiB or more: see
   [Prompt Delivery for Tools That Cannot Embed It](#prompt-delivery-for-tools-that-cannot-embed-it).
 - **`env`** — tool-derived environment only. Per tool:
   claude: `ANTHROPIC_MODEL` and `CLAUDE_CODE_EFFORT_LEVEL`, when the profile sets
@@ -117,10 +119,11 @@ With `--json`, it emits a `command` (argv) and a tool-derived `env`:
 
 ### Prompt Delivery for Tools That Cannot Embed It
 
-Tools that cannot put the initial prompt in argv (e.g. opencode) get a `prompt`
-field instead — the in-container path to the staged prompt file — so the
-orchestrator delivers it out-of-band after launch (e.g. `tmux load-buffer <path>`
-+ `paste-buffer`, or [`coi tmux send`](Tmux-Automation)).
+Tools that cannot carry the initial prompt in their `command` (e.g. opencode, or
+codex with a prompt of 128 KiB or more) get a `prompt` field instead — the
+in-container path to the staged prompt file — so the orchestrator delivers it
+out-of-band after launch (e.g. `tmux load-buffer <path>` + `paste-buffer`, or
+[`coi tmux send`](Tmux-Automation)).
 
 ## Flags
 
@@ -162,7 +165,7 @@ coi tool spec --container <ctr> \
     --resume-id <prior-run-id> \
     --prompt-file <host-prompt> --json
 # → { "command": ["claude","--verbose","--permission-mode","bypassPermissions",
-#                 "--resume","<prior-run-id>","\"$(cat …/<new-run-id>.prompt)\""],
+#                 "--resume","<prior-run-id>","<…/<new-run-id>.prompt"],
 #     "env": { "ANTHROPIC_MODEL": "opus" } }
 ```
 
