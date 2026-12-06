@@ -36,7 +36,7 @@ A policy record has the threat-event fields (see [Audit Log Field Reference](#au
 |-------|-------------|-------------|-------------|
 | `trust_gate` | Each untrusted mount, socket, credential or port the trust gate drops; each untrusted mount a reused container keeps | `refused` (dropped), `applied` (kept) | `<host path> -> <container path>`, or the port |
 | `untrusted_config` | Each setting refused from an untrusted project config or profile | `refused` | The setting, e.g. `network.mode=open` |
-| `protected_path` | Each protected path mounted read-only (`applied`), or not mounted (`refused`, with the reason). This includes the paths of a worktree's git common dir | `applied` or `refused` | The path, relative to the workspace; a git common-dir path is absolute |
+| `protected_path` | Each protected path mounted read-only (`applied`), or not mounted because it goes through a gitdir indirection or a symlink, is invalid, or its placeholder cannot be created (`refused`, with the reason). This includes the paths of a worktree's git common dir. A path that does not exist in the workspace gets no record; a mount that fails for another reason stops the setup with no record | `applied` or `refused` | The path, relative to the workspace; a git common-dir path is absolute |
 | `network_policy` | The network policy applied | `applied` | The network mode |
 
 `evidence.policy.source` is the untrusted config file that set the resource (`trust_gate` and `untrusted_config`). `evidence.policy.network` (`network_policy` only) holds the policy the firewall rules enforce, not the raw config values: `mode`, `allowed_domains`, `allowed_ports`, `allow_local_network_access`, `allow_host_access`, `block_private_networks` and `block_metadata_endpoint`.
