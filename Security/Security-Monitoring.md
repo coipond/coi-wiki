@@ -9,7 +9,7 @@ When enabled, the security monitoring daemon provides:
 - **Real-time threat detection** for reverse shells, data exfiltration, and credential scanning
 - **Automated response** based on threat severity (log → alert → pause → kill)
 - **Persistent audit logging** in JSON Lines format
-- **nftables-based network monitoring** for kernel-level packet visibility
+- **nftables-based network monitoring** for kernel-level packet visibility (also needs `[monitoring.nft] enabled = true`)
 - **Large file I/O detection** to catch data packaging/exfiltration attempts
 - **Disk space monitoring** to prevent /tmp exhaustion
 
