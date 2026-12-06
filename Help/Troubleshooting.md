@@ -410,9 +410,9 @@ coi health
 
 ## Leftover Container After a Failed or Interrupted Launch
 
-**Symptom:** A `coi shell` launch failed without a signal after it created the container but before setup finished. `coi list` still shows that container, and on the host its protected paths (for example `.git/hooks`) cannot be changed or deleted.
+**Symptom:** A `coi shell` launch failed without a signal after it created the container but before setup finished. `coi list` still shows that container, and on the host its protected paths (for example `.git/hooks`) cannot be changed or deleted. An interrupted launch can leave its container too: it then printed `Warning: could not check container ...`, `Warning: Failed to delete container` or `Warning: Failed to stop container`.
 
-**Cause:** `coi shell` runs cleanup only for a launch whose container setup finished; a launch that a Ctrl+C or `SIGTERM` interrupts undoes its container start instead (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). After a setup that failed without a signal, the container stays, and so do the host-side immutable bits on its protected paths if coi already set them (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
+**Cause:** `coi shell` runs cleanup only for a launch whose container setup finished; a launch that a Ctrl+C or `SIGTERM` interrupts undoes its container start instead (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). When that undo cannot check, delete or stop the container, the container stays; coi has already cleared its immutable bits. After a setup that failed without a signal, the container stays, and so do the host-side immutable bits on its protected paths if coi already set them (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
 
 **What to do:**
 

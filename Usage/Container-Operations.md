@@ -165,8 +165,8 @@ stopped_older_than = "7d"    # a Go duration ("36h") or whole days ("7d")
 - `coi clean` then deletes only the stopped containers whose Incus `last_used_at` is older than the value. Incus sets `last_used_at` when a container starts, not when it stops, so the age counts from the last start, or from the creation of a container that never started.
 - A profile's value applies with `--profile`, else from the [`[defaults] profile`](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile), of which `coi clean` takes only the `[clean]` section.
 - The setting is trusted-scope only: in a project's `.coi/config.toml` or `.coi/profiles` coi ignores it and prints a `WARNING`.
-- An invalid value makes `coi clean` fail with a config error, exit code `5`.
-- Running and frozen containers are never deleted.
+- An invalid value makes `coi clean` fail, except `coi clean --sessions`, which does not read it. From the config or the `[defaults] profile` it is a config error, exit code `5`; from a profile given with `--profile`, exit code `1`.
+- Running and frozen containers are never in the list of stopped containers.
 
 ### Session Info
 

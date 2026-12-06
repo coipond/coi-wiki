@@ -562,7 +562,7 @@ When `coi shell` or `coi run` creates a container with mounts, coi records the d
 container <container>: mount source now resolves to a different directory than when it was added: device <device> (<source> resolves to <new path>, was <recorded path>); point the path back, or re-create the container (coi kill <container>, then launch again)
 ```
 
-With `--container` and with `coi container start`, the error ends with `remove the device (incus config device remove <container> <device>)` instead of re-creating the container. For a running container it starts with `stop it (coi container stop <container>), then`. A container without the `user.coi.mount_sources` key is not checked.
+With `--container` and with `coi container start`, the error ends with `remove the device (incus config device remove <container> <device>)` instead of re-creating the container. For a running container the remedy after `; ` starts with `stop it (coi container stop <container>), then`. A container without the `user.coi.mount_sources` key is not checked.
 
 ### Per-Mount UID/GID Shifting
 
