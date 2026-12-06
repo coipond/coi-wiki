@@ -99,6 +99,7 @@ Any section from the full config is valid in a project config:
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
 | `[security]` | Add-only protections (`additional_protected_paths`, `secret_paths`) — everything that removes or replaces protection (`protected_paths`, `writable_paths`, `disable_protection`, `host_immutable`) and `reduce_kernel_surface`/`reduce_kernel_surface_strict`/`passwordless_sudo` are **trusted-scope config only** (ignored from project config) |
 | `[monitoring]` | Security monitoring settings |
+| `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
 
 ## Full Config Reference
@@ -397,6 +398,11 @@ writable_hooks = false  # Allow container to write .git/hooks
 mode = "host"              # "host" (inherit from host, default), "fixed", or "utc"
 # name = "Europe/Warsaw"   # IANA timezone name, only used when mode = "fixed"
 
+[clean]
+# stopped_older_than = "7d"  # coi clean deletes only stopped containers whose last start
+#                             # (Incus last_used_at) is older; unset (default) = all stopped.
+#                             # Trusted scope only (see Clean Up in Container Operations)
+
 [monitoring]
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
@@ -549,6 +555,14 @@ readonly = true
 Do not mount the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
 > **Note:** With `[container] persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning for it. To attach it, recreate the container: delete it with [`coi shutdown <container>`](Container-Operations#shut-down-containers), then run `coi shell`. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)). A mount from an untrusted project `./.coi/config.toml` that points outside the workspace is the exception: Coi attaches it only after `coi trust` (or with `COI_TRUST_ALL=1`), in a new container too, and a reused container prints a warning with the number of such untrusted mounts.
+
+When `coi shell` or `coi run` creates a container with mounts, coi records the directory each mount's `host` path resolves to (symlinks followed) in the container's `user.coi.mount_sources` key. Before `coi shell`, `coi run` or `coi container start` starts that container again, and before `coi shell` attaches to it while it runs, coi resolves each recorded mount's source again. When one now resolves to a different directory, for example because a symlink in the path points elsewhere, coi refuses to start or attach:
+
+```text
+container <container>: mount source now resolves to a different directory than when it was added: device <device> (<source> resolves to <new path>, was <recorded path>); point the path back, or re-create the container (coi kill <container>, then launch again)
+```
+
+With `--container` and with `coi container start`, the error ends with `remove the device (incus config device remove <container> <device>)` instead of re-creating the container. For a running container it starts with `stop it (coi container stop <container>), then`. A container without the `user.coi.mount_sources` key is not checked.
 
 ### Per-Mount UID/GID Shifting
 

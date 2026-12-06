@@ -410,13 +410,13 @@ coi health
 
 ## Leftover Container After a Failed or Interrupted Launch
 
-**Symptom:** A `coi shell` launch failed or was interrupted (Ctrl+C) after it created the container but before setup finished. `coi list` still shows that container, and on the host its protected paths (for example `.git/hooks`) cannot be changed or deleted.
+**Symptom:** A `coi shell` launch failed without a signal after it created the container but before setup finished. `coi list` still shows that container, and on the host its protected paths (for example `.git/hooks`) cannot be changed or deleted.
 
-**Cause:** `coi shell` runs cleanup only for a launch whose container setup finished. After a failed or interrupted setup, the container stays, and so do the host-side immutable bits on its protected paths if coi already set them (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
+**Cause:** `coi shell` runs cleanup only for a launch whose container setup finished; a launch that a Ctrl+C or `SIGTERM` interrupts undoes its container start instead (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). After a setup that failed without a signal, the container stays, and so do the host-side immutable bits on its protected paths if coi already set them (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
 
 **What to do:**
 
-1. Delete the leftover container: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped, together with every other stopped Coi container.
+1. Delete the leftover container: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped, together with every other stopped Coi container (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
 2. Run `coi clean`. It clears the immutable bits of containers that no longer exist, using the records in `~/.coi/immutable-locks/`. When it finds stopped Coi containers, it first asks before it deletes them; if you answer no, it stops before it clears the bits.
 
 ## Incus Is Not Available
