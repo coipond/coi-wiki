@@ -172,7 +172,7 @@ NODE_ENV = "development"
 
 - Values are read from the host at session start - never stored in config files
 - Trusted-scope only: `forward_env` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
-- Forwarded variables are passed securely via `tmux new-session -e` and `tmux set-environment` instead of being inlined as `export KEY=VAL` in the command string - secrets do not appear in `ps` output and propagate to new tmux windows/panes
+- Forwarded variables are passed via `tmux new-session -e` and `tmux set-environment` instead of being inlined as `export KEY=VAL` in the command string. Coi writes these tmux commands to a temporary file in the container that only the user the AI tool runs as can read (mode 0600), runs them from that file and then removes it, so no forwarded value appears in the command line of any process in the container, tmux included. The values propagate to new tmux windows/panes
 - Missing variables produce a warning but do not fail the session
 - Config values from different levels are merged (deduplicated)
 - Profile-level `environment` vars are also applied
