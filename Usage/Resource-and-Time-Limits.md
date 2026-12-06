@@ -43,7 +43,7 @@ All limits are configured via config files or [profiles](Profiles). There are no
 
 `count` sets how many CPU cores the container can use. `"2"` means two cores total; `"0-3"` pins to specific cores; `"0,1,3"` uses three non-contiguous cores.
 
-`allowance` sets the container's share of CPU time. A percentage is a relative CPU weight, not a cap. With the default `"50%"` (half the Incus default weight), the container may use every CPU while the host is idle, and gets the smaller share when host processes need CPU. `"100%"` is the Incus default weight. `"25ms/100ms"` is a CFS quota: 25ms of CPU time per 100ms period. An empty value keeps the value of the layer below (see [Precedence](#precedence)), so it does not lift the default: set `"100%"`.
+`allowance` sets the container's share of CPU time. A percentage is a relative CPU weight, not a cap. With the default `"50%"` (half the Incus default weight), the container may use all the CPUs `count` gives it (every CPU when `count` is unset) while the host is idle, and gets the smaller share when host processes need CPU. `"100%"` is the Incus default weight. `"25ms/100ms"` is a CFS quota: 25ms of CPU time per 100ms period. An empty value keeps the value of the layer below (see [Precedence](#precedence)), so it does not lift the default: set `"100%"`.
 
 `priority` (1-10) is a relative weight used when multiple containers compete for CPU. Higher values win more CPU time under contention. `0` (unset) leaves the Incus default of 10, the maximum, so setting a lower value deprioritizes this container relative to others.
 
@@ -149,7 +149,7 @@ Limits are applied with this precedence (highest to lowest):
 2. `$COI_CONFIG` file (if set)
 3. Project config (`[limits]` section)
 4. User config (`~/.coi/config.toml`, `[limits]` section)
-5. Built-in defaults: `[limits.cpu] allowance = "50%"`, `[limits.memory] limit = "80%"` with `enforce = "soft"`, `[limits.runtime] max_processes = 10000`
+5. Built-in defaults (embedded `profiles/default/config.toml`), for example `[limits.cpu] allowance = "50%"`, `[limits.memory] limit = "80%"` with `enforce = "soft"`, `[limits.runtime] max_processes = 10000`
 
 ## When Limits Apply
 
