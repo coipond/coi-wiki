@@ -289,7 +289,7 @@ In addition to path protection, Coi provides [network isolation](Network-Isolati
 
 ## Real-Time Security Monitoring
 
-In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring) that:
+In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring). It is off by default; once enabled, it:
 
 - **Detects threats in real-time**: Reverse shells, credential scanning, data exfiltration
 - **Responds automatically**: Pause or kill containers based on threat severity
