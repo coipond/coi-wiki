@@ -31,10 +31,16 @@ coi --version
 
 ### Verify a Downloaded Release
 
-Every asset of a [release](https://github.com/coipond/coi/releases), `checksums.txt` included, has a GitHub build provenance attestation. It proves the file was built from the coi repository by its release workflow, which a checksum from the same release page cannot. To check a binary you downloaded by hand, with the [GitHub CLI](https://cli.github.com/):
+Every asset of a [release](https://github.com/coipond/coi/releases), `checksums.txt` included, has a GitHub build provenance attestation. It proves the file was built from the coi repository by its release workflow, which a checksum from the same release page cannot. To check a binary you downloaded by hand (`coi-linux-amd64` or `coi-linux-arm64`), use the [GitHub CLI](https://cli.github.com/), logged in with `gh auth login`. Run it before you install the binary:
 
 ```bash
 gh attestation verify coi-linux-amd64 --repo coipond/coi --signer-workflow coipond/coi/.github/workflows/release.yml
+```
+
+To check `checksums.txt`, download it from the same release first (replace `<version>` with the release tag, e.g. `v0.19.0`):
+
+```bash
+wget https://github.com/coipond/coi/releases/download/<version>/checksums.txt
 gh attestation verify checksums.txt --repo coipond/coi --signer-workflow coipond/coi/.github/workflows/release.yml
 ```
 
