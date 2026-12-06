@@ -18,7 +18,7 @@ The file is rendered from a built-in template with session-specific values and r
 
 By default, Coi also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
 
-- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy, healing any duplicated pre-v0.11.1 copies, while non-managed content is left untouched.
+- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy and removes older unmarked copies, while non-managed content is left untouched.
 - **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`.
 - **Codex**: A managed block is written into the container's `~/.codex/AGENTS.md` (never the workspace `AGENTS.md`).
 - **pi**: `~/.pi/agent/APPEND_SYSTEM.md` is symlinked to `~/SANDBOX_CONTEXT.md`.
@@ -26,6 +26,16 @@ By default, Coi also injects the sandbox context into each tool's native context
 - **goose**: A managed block is written into `~/.config/goose/.goosehints`, which goose loads as global hints. Your own hints in that file are preserved.
 
 This means these tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
+
+For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line. If the file has no other content, it contains only the managed block.
+
+Some parts of the managed block change between slots or runs:
+
+- The container name, which ends in the slot number.
+- The timezone (from [`[timezone]`](Configuration), by default the host's).
+- The note on the Mode line after `[tool] memory = "fresh"` removed the tool's memory in a reused container.
+- The names of the forwarded environment variables, when any are forwarded.
+- The "Published Ports" section, when ports are published.
 
 To disable (the `~/SANDBOX_CONTEXT.md` file is still created):
 
