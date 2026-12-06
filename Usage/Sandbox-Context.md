@@ -29,10 +29,10 @@ This means these tools automatically have full sandbox awareness without users n
 
 For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line. If the file has no other content, it contains only the managed block.
 
-Some parts of the managed block change between slots or runs:
+With the built-in template, some parts of the managed block change between slots or runs:
 
-- The container name, which ends in the slot number.
-- The timezone (from [`[timezone]`](Configuration), by default the host's).
+- The container name. A name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
+- The timezone (see [`[timezone]`](Configuration)).
 - The note on the Mode line after `[tool] memory = "fresh"` removed the tool's memory in a reused container.
 - The names of the forwarded environment variables, when any are forwarded.
 - The "Published Ports" section, when ports are published.
