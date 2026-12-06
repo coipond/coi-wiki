@@ -13,7 +13,7 @@ allowance = "50%"        # CPU weight "50%" (default; "100%" = Incus default) or
 priority = 0             # CPU priority: 1-10 (higher = more priority); 0 = unset (Incus default 10)
 
 [limits.memory]
-limit = "2GiB"           # Memory: "512MiB", "2GiB", "50%"; default "80%", "100%" = no limit
+limit = "2GiB"           # Memory: "512MiB", "2GiB", "50%"; default "80%", "100%" (unlimited)
 enforce = "soft"         # Enforcement: "hard" or "soft"
 swap = "true"            # Swap: "true", "false", or size like "1GiB"
 
@@ -29,7 +29,7 @@ tmp_max_size = "4GiB"    # Above this, remove the least recently used /tmp files
 
 [limits.runtime]
 max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)
-max_processes = 10000    # Max processes: default 10000; 0 = no limit
+max_processes = 10000    # Max processes: default 10000, 0 (unlimited)
 auto_stop = true         # Auto-stop when max_duration reached
 stop_graceful = true     # Graceful (true) vs force (false) stop
 ```
@@ -43,13 +43,13 @@ All limits are configured via config files or [profiles](Profiles). There are no
 
 `count` sets how many CPU cores the container can use. `"2"` means two cores total; `"0-3"` pins to specific cores; `"0,1,3"` uses three non-contiguous cores.
 
-`allowance` sets the container's share of CPU time. A percentage is a relative CPU weight, not a cap. With the default `"50%"` (half the Incus default weight), the container may use all the CPUs `count` gives it (every CPU when `count` is unset) while the host is idle, and gets the smaller share when host processes need CPU. `"100%"` is the Incus default weight. `"25ms/100ms"` is a CFS quota: 25ms of CPU time per 100ms period. An empty value keeps the value of the layer below (see [Precedence](#precedence)), so it does not lift the default: set `"100%"`.
+`allowance` sets the container's share of CPU time. A percentage is a relative CPU weight, not a cap: `"100%"` is the Incus default weight, and the default `"50%"` is half of it. While the host is idle, the container may use all the CPUs `count` gives it (every CPU when `count` is unset). When host processes need CPU, the container gets a smaller share of CPU time than they do. `"25ms/100ms"` is a CFS quota: 25ms of CPU time per 100ms period. An empty value keeps the value of the layer below (see [Precedence](#precedence)), so it does not remove the default; for the Incus default weight, set `"100%"`.
 
 `priority` (1-10) is a relative weight used when multiple containers compete for CPU. Higher values win more CPU time under contention. `0` (unset) leaves the Incus default of 10, the maximum, so setting a lower value deprioritizes this container relative to others.
 
 ### Memory Limits
 
-`limit` caps memory use (e.g., `"2GiB"`). The default is `"80%"` of host memory; `"100%"` means no limit. An empty value keeps the value of the layer below, so it does not lift the default. How strictly the limit holds depends on `enforce`:
+`limit` caps memory use (e.g., `"2GiB"`). The default is `"80%"` of host memory; `"100%"` means unlimited. An empty value keeps the value of the layer below, so it does not lift the default. How strictly the limit holds depends on `enforce`:
 
 - With `enforce = "hard"`: the container can never exceed the limit; the kernel OOM-kills the process that pushed it over. The container keeps running but the killed process is gone.
 - With `enforce = "soft"` (default): above `limit` the container is throttled and its memory is reclaimed; it is not killed.
@@ -97,7 +97,7 @@ Two limits remove old files from `/tmp`:
 
 `max_duration` stops the container after the specified time has elapsed since session start. Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
 
-`max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. The default is `10000`; `0` means no limit. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
+`max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. The default is `10000`; `0` means unlimited. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
 
 ## Profile-Specific Limits
 
