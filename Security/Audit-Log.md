@@ -34,14 +34,14 @@ A policy record has the threat-event fields (see [Audit Log Field Reference](#au
 
 | `evidence.policy.point` | Recorded for | `action` | `resource` |
 |-------|-------------|-------------|-------------|
-| `trust_gate` | Each untrusted mount, socket, credential or port the trust gate drops; each untrusted mount a reused container keeps | `refused` (dropped), `applied` (kept) | `<host path> -> <container path>`, or the port |
+| `trust_gate` | Each mount, socket, credential or port from an untrusted project config that coi drops because it is not approved with `coi trust` (see [Port Publishing](Port-Publishing#security-model)); each such mount that a reused persistent container still has from when it was created, until the container is recreated | `refused` (dropped), `applied` (kept) | `<host path> -> <container path>`, or the port |
 | `untrusted_config` | Each setting refused from an untrusted project config or profile | `refused` | The setting, e.g. `network.mode=open` |
-| `protected_path` | Each protected path mounted read-only (`applied`), or not mounted (`refused`, with the reason). A workspace path is refused when it goes through a gitdir indirection or a symlink, is invalid, or its placeholder cannot be created; a path that does not exist in the workspace gets no record. A path of a worktree's git common dir is refused when coi cannot prepare it, for example when it is a symlink or not the expected type; a missing one is created as a placeholder and mounted. A mount that fails for another reason stops the setup with no record | `applied` or `refused` | The path, relative to the workspace; a git common-dir path is absolute |
+| `protected_path` | Each protected path coi mounts read-only or refuses to mount, also in a worktree's git common dir; a path that does not exist in the workspace gets no record. When coi refuses a path: see [Security Best Practices](Security-Best-Practices#automatic-path-protection-default) | `applied` or `refused` | The path, relative to the workspace; a git common-dir path is absolute |
 | `network_policy` | The network policy applied | `applied` | The network mode |
 
 `evidence.policy.source` is the untrusted config file that set the resource (`trust_gate` and `untrusted_config`). `evidence.policy.network` (`network_policy` only) holds the policy the firewall rules enforce, not the raw config values: `mode`, `allowed_domains`, `allowed_ports`, `allow_local_network_access`, `allow_host_access`, `block_private_networks` and `block_metadata_endpoint`.
 
-Monitor pause and kill records are threat events, not policy records. Firewall verdicts per connection and write denials inside the container are not recorded.
+Monitor pause and kill records are threat events, not policy records. No policy record is written for a firewall verdict on a connection (network events from nftables go to `<container-name>-nft.jsonl`) or for a write denied inside the container.
 
 ### Audit Log Field Reference
 
@@ -51,14 +51,14 @@ Every JSONL threat event and policy record contains these fields:
 |-------|------|-------------|
 | `id` | string | Unique event ID (UUID) |
 | `timestamp` | string | RFC 3339 UTC timestamp of the event |
-| `level` | string | Threat level: `info`, `warning`, `high`, or `critical` (`info` for policy records) |
+| `level` | string | Level: `info`, `warning`, `high`, or `critical`; always `info` for policy records |
 | `category` | string | Event category: `process`, `network`, `filesystem`, `environment`, `auth`, `proc_event`, or a sensitive-file category such as `credential_access` / `persistence`; `policy` for policy records |
 | `title` | string | Short summary, e.g. `Reverse shell detected` |
 | `description` | string | Detailed explanation (command, PID, byte counts, destination, ...) |
 | `action` | string | Response taken: `logged`, `alerted`, `paused`, `killed`, `logged (already paused)`, or `deduplicated` (repeat of a recently alerted threat); `applied` or `refused` for policy records |
 | `evidence` | object | Nested supporting data — exactly one sub-object is set per event |
 
-Evidence sub-objects (typed per threat kind, serialized with `omitempty`):
+Evidence sub-objects (typed per threat kind or policy record, serialized with `omitempty`):
 
 | Evidence key | Emitted for | Example fields |
 |-------|-------------|-------------|
