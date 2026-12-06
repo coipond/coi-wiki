@@ -556,13 +556,13 @@ Do not mount the entire `~/.config/opencode` or `~/.claude` directory - Coi mana
 
 > **Note:** With `[container] persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning for it. To attach it, recreate the container: delete it with [`coi shutdown <container>`](Container-Operations#shut-down-containers), then run `coi shell`. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)). A mount from an untrusted project `./.coi/config.toml` that points outside the workspace is the exception: Coi attaches it only after `coi trust` (or with `COI_TRUST_ALL=1`), in a new container too, and a reused container prints a warning with the number of such untrusted mounts.
 
-When `coi shell` or `coi run` creates a container with mounts, coi records the directory each mount's `host` path resolves to (symlinks followed) in the container's `user.coi.mount_sources` key. Before `coi shell`, `coi run` or `coi container start` starts that container again, and before `coi shell` attaches to it while it runs, coi resolves each recorded mount's source again. When one now resolves to a different directory, for example because a symlink in the path points elsewhere, coi refuses to start or attach:
+When `coi shell` or `coi run` creates a container with mounts, coi records the directory each mount's `host` path resolves to (symlinks followed) in the container's Incus config key `user.coi.mount_sources`. Before `coi shell`, `coi run` or `coi container start` starts that container again, and before `coi shell` attaches to it while it runs, coi resolves each recorded mount's source again. When one now resolves to a different directory, for example because a symlink in the path points elsewhere, coi refuses to start or attach:
 
 ```text
 container <container>: mount source now resolves to a different directory than when it was added: device <device> (<source> resolves to <new path>, was <recorded path>); point the path back, or re-create the container (coi kill <container>, then launch again)
 ```
 
-With `--container` and with `coi container start`, the error ends with `remove the device (incus config device remove <container> <device>)` instead of re-creating the container. For a running container the remedy after `; ` starts with `stop it (coi container stop <container>), then`. A container without the `user.coi.mount_sources` key is not checked.
+With `coi shell --container` and with `coi container start`, the error ends with `remove the device (incus config device remove <container> <device>)` instead of re-creating the container. For a running container, the remedy at the end of the error starts with `stop it (coi container stop <container>), then`. A container without the Incus config key `user.coi.mount_sources` is not checked.
 
 ### Per-Mount UID/GID Shifting
 

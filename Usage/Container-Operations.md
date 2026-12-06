@@ -166,7 +166,7 @@ stopped_older_than = "7d"    # a Go duration ("36h") or whole days ("7d")
 - A profile's value applies with `--profile`, else from the [`[defaults] profile`](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile), of which `coi clean` takes only the `[clean]` section.
 - The setting is trusted-scope only: in a project's `.coi/config.toml` or `.coi/profiles` coi ignores it and prints a `WARNING`.
 - An invalid value makes `coi clean` fail, except `coi clean --sessions`, which does not read it. From the config or the `[defaults] profile` it is a config error, exit code `5`; from a profile given with `--profile`, exit code `1`.
-- Running and frozen containers are never in the list of stopped containers.
+- `coi clean` does not delete a frozen container as a stopped one.
 
 ### Session Info
 
