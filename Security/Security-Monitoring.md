@@ -209,8 +209,8 @@ Reverse-shell detection splits interpreter patterns into two classes:
 - **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `/dev/tcp/`, `/dev/udp/`, an
   interactive shell (`bash -i` / `sh -i`), and socket keywords like
   `socket.socket` / `fsockopen`. These always fire at CRITICAL, regardless of
-  the setting below, most of them also when they are only text in another
-  program's arguments (see below).
+  the setting below; with monitoring on, only `auto_kill_on_critical = false`
+  prevents the kill, or the pause of a persistent container.
 - **Interpreter one-liners** — `python -c`, `python3 -c`, `perl -e`, `ruby -e`,
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
@@ -219,34 +219,41 @@ Reverse-shell detection splits interpreter patterns into two classes:
   not an indicator, although an agent's one-liners nearly always contain a colon
   (a `PATH`, a dict literal like `{"k": v}`, a URL, a timestamp).
 
+Both classes match only the commands a process runs and the code it passes to
+an interpreter, not text in another program's arguments. In each process's
+command line the monitor matches:
+
+- the program and its first argument, by the program's base name and also by
+  the kernel's name for the process;
+- the whole command of an interpreter given inline code (such as `python -c`,
+  `perl -e`, `ruby -e`, `php -r`, `-B`, `-R` or `-E`, also with a versioned
+  name such as `python3.12` or `php8.3`), and of `powershell`, `pwsh` and
+  `socat`;
+- the applet command of `busybox <applet> ...`;
+- each command of a shell's `-c` payload, also behind `eval` and wrappers such
+  as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
+  4 levels deep is matched as a whole.
+
+`/dev/tcp/` and `/dev/udp/` are the exception: a shell opens them in a
+redirection, which can follow any word, so they match anywhere in the command
+line of a shell process, also in the arguments of a command in its `-c`
+payload. In other programs they never match. `socat` and `powershell` fire only
+when the command line also has a network indicator, and `EXEC:` only when it
+names `socat` or has a socat address such as `tcp:host:port`.
+
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
 
-- installing or mentioning tools without a network indicator on the same command
-  line (`apt-get install socat`, `rg -i powershell docs/`);
-- searching code or docs for `/dev/tcp/`, or for `exec:` without `socat` or a
-  socat address on the same command line (`grep -rn /dev/tcp/ docs`,
-  `rg "exec:"`), or `/dev/tcp` text inside another program's arguments
-  (`git commit -m`, `sed`);
+- pattern text in another program's arguments: a search
+  (`grep -rn "bash -i" docs/`, `rg fsockopen src/`, `rg "socat.*exec:" docs/`,
+  `grep -rn /dev/tcp/ docs`), a commit message
+  (`git commit -m "detect nc -e"`), an agent prompt, or the arguments of a
+  script or a `python -m` module (`python3 tools/scan.py --pattern socket.socket`);
+- installing a tool (`apt-get install socat`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;
 - `rsync -e ssh`, `ssh -i key host`, `./setup.sh -i`, `perl -MIO::File`;
 - writing a Kubernetes manifest whose probes contain `exec:` and `tcpSocket:`.
-
-`/dev/tcp/` and `/dev/udp/` are exempt as text in another program's arguments,
-and so is `EXEC:`, unless the same command line also names `socat` or has a
-socat address such as `tcp:host:port` (`rg "socat.*exec:" docs/` is flagged).
-The other unambiguous patterns, such as `bash -i`, `nc -e`,
-`socket.socket` and `fsockopen`, match anywhere in a command line, also as text
-in another program's arguments. A running `grep -rn "bash -i" docs/`,
-`rg fsockopen src/` or `git commit -m "detect nc -e"` is a CRITICAL reverse
-shell when the monitor's poll sees it, and kills the container (pauses a
-persistent one) when `auto_kill_on_critical` is on. The same holds for `socat` or `powershell` on a
-command line that also has a network indicator, as in
-`git commit -m "add socat tcp example"`, and for `perl -MIO::Socket`, as in
-`grep -rn "perl -MIO::Socket" docs/`. `reverse_shell_one_liners` does not
-change this; with monitoring on, only `auto_kill_on_critical = false` prevents
-the response.
 
 `reverse_shell_one_liners` controls the severity of the one-liner class:
 
