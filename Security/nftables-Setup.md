@@ -55,7 +55,7 @@ Always validate with `visudo` first: a syntax error in `/etc/sudoers.d` disables
 - Allowlist mode: Block all DNS, allow gateway DHCP only, block RFC1918, 100.64.0.0/10 and 169.254.0.0/16 (except the ports of private `[[network.hosts]]` entries; with `allow_local_network_access`: allow RFC1918 and 100.64.0.0/10 instead, on `allowed_ports` if set, and block 169.254.0.0/16 unless `block_metadata_endpoint = false`), allow the allowlisted IPs on their ports, block all else
 - Open mode: block 169.254.0.0/16 unless `block_metadata_endpoint = false`, allow all else
 - Traffic to the host itself (restricted and allowlist mode, unless `allow_host_access` is set): allow replies, DHCP, ping and (restricted mode only) DNS to the gateway, allow the ports of `[[network.hosts]]` and `allowed_domains` entries that name a host address, block all else; see [Container Access to Host Services](Network-Isolation#container-access-to-host-services)
-- In open mode with `block_metadata_endpoint = false`, if `nft` is unavailable and the host's FORWARD policy is DROP, Coi falls back to iptables rules for the network the container's `eth0` is attached to, so container traffic can still be forwarded (restricted/allowlist always require nft)
+- In open mode with `block_metadata_endpoint = false` and `use_sudo` not set to `false`, if `nft` is unavailable, `iptables` is available and the host's FORWARD policy is DROP, Coi falls back to iptables rules for the network the container's `eth0` is attached to, so container traffic can still be forwarded (restricted/allowlist always require nft)
 
 ## Bridge Forwarding Rules at Launch
 
