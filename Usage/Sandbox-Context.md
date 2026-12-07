@@ -4,7 +4,7 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 
 - Workspace path and home directory
 - OS and architecture
-- Container mode (ephemeral/persistent; after [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removed the tool's memory in a reused container, the entry also says the session started without the history and memory of earlier sessions and that what they installed and set up is still there, so the agent checks before it installs it again; `~/SANDBOX_CONTEXT.json` does not change)
+- Container mode (ephemeral/persistent) and container name (after [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removed the tool's memory in a reused container, the container name entry also says the session started without the history and memory of earlier sessions and that what they installed and set up is still there, so the agent checks before it installs it again; `~/SANDBOX_CONTEXT.json` does not change)
 - Network mode and restrictions
 - SSH agent availability
 - Docker availability
@@ -13,6 +13,8 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 - The `/tmp` cleanup limits that are on ([`tmp_max_age` and `tmp_max_size`](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size)), with a reminder to keep files needed later in the workspace or home directory
 
 The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
+
+The values that can change per slot or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone, SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it.
 
 ## Auto-Context Injection
 

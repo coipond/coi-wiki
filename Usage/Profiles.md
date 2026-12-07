@@ -145,7 +145,7 @@ The built-in `default` profile can be used as a parent via `inherits = "default"
 
 ## Context Files
 
-Profiles can include a context file - a markdown file with AI-agent-specific instructions that gets automatically appended to the sandbox context when the profile is used.
+Profiles can include a context file - a markdown file with AI-agent-specific instructions that gets automatically added to the sandbox context when the profile is used.
 
 ```toml
 # .coi/profiles/python-ml/config.toml
@@ -168,7 +168,7 @@ When `coi shell --profile python-ml` is used:
 
 1. The context file path is resolved relative to the profile directory (absolute and `~` paths also work)
 2. The file is validated - if it does not exist, the session fails with a clear error
-3. The content is appended to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading
+3. The content is added to `~/SANDBOX_CONTEXT.md` under a `# User-Provided Profile Context` heading, before the last section, `# This Session` (see [Sandbox Context File](Sandbox-Context))
 4. The content is also rendered into tool-native auto-context files (e.g., `~/.claude/CLAUDE.md` for Claude Code) as part of Coi's single marker-delimited managed block, which is replaced — not appended — each session
 
 This means the AI agent automatically receives your profile-specific instructions on top of the standard sandbox environment info - no manual setup needed.

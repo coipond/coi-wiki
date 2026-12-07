@@ -16,7 +16,7 @@ Browse by category or use the troubleshooting quick links below.
 
 **Container paused unexpectedly** - The security monitor detected a HIGH-severity event. Check the audit log, then `coi unfreeze <name>`. See [Container Paused by Security Monitoring](Troubleshooting#container-paused-by-security-monitoring).
 
-**Container killed unexpectedly** - The security monitor detected a CRITICAL event (reverse shell, metadata endpoint access). See [Container Killed by Security Monitoring](Troubleshooting#container-killed-by-security-monitoring).
+**Container killed unexpectedly** - The security monitor detected a CRITICAL event (reverse shell, metadata endpoint access); a persistent container is paused instead. See [Container Killed by Security Monitoring](Troubleshooting#container-killed-by-security-monitoring).
 
 **coi shell fails with "security.privileged=true"** - Remove privileged mode from the Incus default profile. See [Coi Refuses to Start](Troubleshooting#coi-refuses-to-start-securityprivilegedtrue).
 

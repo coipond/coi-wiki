@@ -400,7 +400,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 [monitoring]
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
-# auto_kill_on_critical = true     # Kill container on critical threats
+# auto_kill_on_critical = true     # Kill container on critical threats; a persistent one is paused instead
 # forensics_on_kill = false        # Keep a forensic copy (*-forensics-*) before an auto-kill deletes the container
 # reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 # poll_interval_sec = 2

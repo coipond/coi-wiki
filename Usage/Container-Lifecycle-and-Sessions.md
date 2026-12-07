@@ -28,7 +28,7 @@ Understanding how containers and sessions work in Coi.
 
 `coi shell` prints the session's effective grants to stderr, just before `Starting session...`: by default in one block headed `Effective grants:`, with `--json` as one JSON line (see [JSON Output](#json-output---json)). Each row of the block names one kind of grant:
 
-- **Workspace**, **Mounts** (read-only or read-write), **Protected** (read-only paths) and **Masked** (hidden paths, only when any)
+- **Workspace**, **Mounts** (read-only or read-write), **Protected** (the number of read-only paths, for example `12 path(s) (read-only)`; `--json` lists each path) and **Masked** (hidden paths, only when any)
 - **Network** (the mode and what it lets through, for example `host services allowed (allow_host_access)`) and **Ports** (only when any are published)
 - **Sockets** (host sockets attached to the container, including the SSH agent)
 - **Env** (environment variables by name, never their values)
@@ -36,7 +36,7 @@ Understanding how containers and sessions work in Coi.
 - **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
 - **Limits** (resource limits, only when any are set)
 
-An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
+An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not counted. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
 
 ### JSON Output: `--json`
 
@@ -90,7 +90,10 @@ Restores the AI tool conversation in a fresh container:
 
 - Use when you want to continue a conversation but do not need installed packages
 - Container is recreated, only tool session data is restored
-- **Stopped leftover container**: after a host reboot or a killed coi, a non-persistent session's container can be left stopped, holding the session's latest turns. `--resume` saves its session data first, then removes it and resumes from that copy. If the save fails, coi keeps the container and the older saved copy and stops with an error: run `--resume` again, or remove the container with `coi kill <container>` to resume from the older copy
+- **Stopped leftover container**: after a host reboot or a killed coi, a non-persistent session's container can be left stopped, holding the session's latest turns. Every `coi shell` launch that removes such a container, with or without `--resume`, first saves its session data into the session that ran in it, of any tool:
+  - When you resume that session, coi resumes from the new copy. If the save fails, or coi cannot read when the container was created, coi keeps the container and the older saved copy and stops with an error: run `--resume` again, or remove the container with `coi kill <container>` to resume from the older copy
+  - On any other launch, a failed save prints a warning and is written to the [session log](Session-Logs); coi removes the container and goes on with the launch. The conversation since that session's last saved copy is lost
+  - A container created after the newest session save that names it (its own session failed to set up, or was resumed on another slot) belongs to no saved session: coi removes it unsaved and prints a line saying so, also written to the session log. On a launch that does not resume that session, coi does the same when it cannot read when the container was created
 - **Profile auto-restore**: The profile used when the session was originally created is automatically restored - no need to pass `--profile` again. Two sources win over it: an explicit `--profile` on resume, and the profile saved for a container alias when you resume through `coi shell <alias>`. See the [profile precedence table](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile).
 - **Two forms**: `coi shell --resume` alone resumes the latest saved session of the workspace; `coi shell --resume=<id>` resumes the session `<id>` (`coi list --all` lists the saved session IDs, see [Container Operations](Container-Operations)). `--continue` is an alias of `--resume` and takes the same two forms.
 - **`--resume` and `--continue` together**: a session ID wins over a flag without one, in either order, so `coi shell --resume=<id> --continue` resumes `<id>`. When both flags name different IDs, `--resume` wins. coi prints a warning on stderr naming the session it resumes and the flag it ignores, for example `Warning: resuming session <id> from --resume; ignoring bare --continue`; the same ID in both flags prints none. If the session does not exist, coi fails with `session '<id>' not found` and prints no warning.

@@ -100,7 +100,7 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 **Symptom:** Your session suddenly freezes and `coi list` shows the container in "Frozen" state.
 
-**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity.
+**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity. A CRITICAL threat also pauses a persistent container (see [Container Killed by Security Monitoring](#container-killed-by-security-monitoring)).
 
 **Common triggers:**
 
@@ -151,7 +151,7 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 
 **Symptom:** Your session terminates unexpectedly and `coi list` shows no container for your workspace.
 
-**Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity.
+**Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity. A persistent container is not killed: it is paused (see [Container Paused by Security Monitoring](#container-paused-by-security-monitoring)).
 
 **Common triggers:**
 
@@ -201,9 +201,9 @@ reverse_shell_one_liners = "warn"   # audit interpreter one-liners; "off" to ign
 ```
 
 The unambiguous patterns (`nc -e`, `socat EXEC:`, `/dev/tcp/`, `bash -i`, ...)
-always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` prevents the kill. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
+always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` prevents the kill, or the pause of a persistent container. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
 
-**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised.
+**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised. A persistent container paused by a CRITICAL threat can be unfrozen with `coi unfreeze`: inspect it first, or delete it with `coi kill`.
 
 ## Docker Compose Fails Inside Session Containers
 

@@ -16,7 +16,7 @@ A Docker container with a volume mount gives you filesystem isolation - but that
 | **C2 port detection** | No | Optional (nftables logs connections to known C2 ports, does not block them; off by default, needs `[monitoring] enabled` and `[monitoring.nft] enabled`) |
 | **Cloud metadata protection** | No | Yes (169.254.169.254 blocked) |
 | **Supply-chain attack prevention** | No | Yes (`.git/hooks`, `.vscode`, `.husky` read-only) |
-| **Automated threat response** | No | Optional (pause on HIGH, kill on CRITICAL; off by default, needs `[monitoring] enabled`) |
+| **Automated threat response** | No | Optional (pause on HIGH, kill on CRITICAL, pause a persistent container; off by default, needs `[monitoring] enabled`) |
 | **Audit logging** | No | Optional (JSONL forensic logs written by the monitors; off by default, needs `[monitoring] enabled`) |
 | **Session resume** | No | Yes (conversation history + credentials restored) |
 | **File permission handling** | Manual UID mapping | Automatic UID mapping (idmapped mounts or raw.idmap, auto-selected) |
