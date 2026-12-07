@@ -159,7 +159,6 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Common triggers:**
 
 - Reverse shell patterns detected (an interactive `bash -i`, a shell opening a `/dev/tcp/` connection to another machine, `nc` with suspicious flags)
-- Reverse shell pattern text such as `bash -i`, `nc -e`, `socket.socket` or `fsockopen` in another program's arguments, e.g. a running `grep -rn "bash -i" docs/` (see [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners))
 - Metadata endpoint access (169.254.169.254) - cloud credential theft attempt
 - Connection to a suspicious port, seen by nftables monitoring (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables))
 - Connection to port 4444 or 5555, seen by process-level monitoring
