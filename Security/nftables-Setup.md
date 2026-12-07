@@ -13,7 +13,7 @@ mode = "open"
 block_metadata_endpoint = false
 ```
 
-This disables all egress filtering, also the cloud metadata block, which needs nftables (see [Open Mode](Network-Isolation#open-mode)), but allows you to work immediately. If you also want Coi to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](Network-Isolation#running-without-sudo-use_sudo--false)).
+This disables all egress filtering but allows you to work immediately. Open mode blocks the cloud metadata endpoint with nftables, so without nftables it needs `block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). If you also want Coi to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](Network-Isolation#running-without-sudo-use_sudo--false)).
 
 ## Option 2: Install and Configure nftables (Recommended)
 

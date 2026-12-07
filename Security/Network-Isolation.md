@@ -49,8 +49,8 @@ mode = "open"
 ```
 
 - Blocks 169.254.0.0/16 (cloud metadata) by default; set `block_metadata_endpoint = false` to reach it
-- With `block_metadata_endpoint = true` (the default), open mode needs nftables plus passwordless sudo for `nft` to block it. When `nft` is not usable (not installed, no passwordless sudo for it, or `use_sudo = false`), when coi gets no container IP, or when the nft rules fail, `coi shell`, `coi run`, `coi container start` and `coi container launch` fail with the reason and the fix, and stop the container (`coi run` deletes it)
-- To fix it, make `nft` usable (install nftables, run `coi health --fix`, and do not set `use_sudo = false`), or set `block_metadata_endpoint = false` in `~/.coi/config.toml` or a profile under `~/.coi/profiles` (a project `.coi/config.toml` cannot turn the block off)
+- With `block_metadata_endpoint = true` (the default), open mode needs nftables plus passwordless sudo for `nft` to block it. When `nft` is not usable (not installed, no passwordless sudo for it, or `use_sudo = false`), or when coi cannot add the nft rules, `coi shell`, `coi run`, `coi container start` and `coi container launch` fail with the reason and the fix, and stop the container (`coi run` deletes it)
+- To fix it, set up nftables as in [nftables Setup](nftables-Setup#option-2-install-and-configure-nftables-recommended) and do not set `use_sudo = false`, or set `block_metadata_endpoint = false` in `~/.coi/config.toml` or a profile under `~/.coi/profiles` (a project `.coi/config.toml` cannot turn the block off)
 - With `block_metadata_endpoint = false`, the [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (no egress filtering)` (JSON: `"metadata_endpoint": "not_blocked"`)
 
 ## Running Without Sudo (`use_sudo = false`)

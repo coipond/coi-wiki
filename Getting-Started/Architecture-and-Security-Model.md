@@ -71,7 +71,7 @@ Network access is controlled by host-side nftables rules in Coi's own tables. Th
 
 **`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
 
-**`open`** - No network filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`block_metadata_endpoint`). The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `use_sudo = false` is set); then also set `block_metadata_endpoint = false`.
+**`open`** - No network filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`block_metadata_endpoint`). The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `use_sudo = false` is set).
 
 See [Network Isolation](Network-Isolation) for the full configuration reference.
 
