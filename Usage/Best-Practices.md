@@ -65,7 +65,7 @@ When in doubt, start with `restricted`. If package managers fail, add the requir
 max_duration = "8h"
 ```
 
-- Check `coi list` on return to see whether the container is still running or was paused or killed by the security monitor. On a CRITICAL threat a persistent container is paused, not killed: `coi list` shows `Reason: monitor:<threat title>`
+- Check `coi list` on return to see whether the container is still running or was paused or killed by the security monitor. With `auto_kill_on_critical` on (the default), a CRITICAL threat pauses a persistent container instead of killing it: `coi list` shows `Reason: monitor:<threat title>`
 
 ## Team and Shared Environments
 
