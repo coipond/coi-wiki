@@ -189,16 +189,16 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks fail. Fix with: `incus profile unset default security.privileged`
 
-**Large host UIDs (e.g. Google Cloud OS Login):** if your UID falls inside root's range in `/etc/subuid`, Incus can't map it into the container. `coi shell` stops with an explanation instead of giving you an unwritable workspace, and `coi health` skips the secret-masking and credential-isolation probes with a warning naming the cause. Fix it by giving Incus a dedicated mapping for your UID, then restarting Incus:
+**Host UID inside a `/etc/subuid` range:** if a `root:` line in `/etc/subuid` with a count above 1 holds your UID (e.g. a Google Cloud OS Login UID inside `root:1000000:1000000000`), Incus can't map the UID into the container. `coi shell` stops with an explanation instead of giving you an unwritable workspace, and `coi health` skips the secret-masking and credential-isolation probes with a warning naming the cause. Fix it by giving Incus a dedicated mapping for your UID, then restarting Incus:
 
 ```bash
 echo "root:$(id -u):1" | sudo tee -a /etc/subuid /etc/subgid
 sudo systemctl restart incus
 ```
 
-Until the line is in **both** files and Incus has been restarted, `coi health` keeps the warning and says which step is still missing.
+Until the line is in **both** files and Incus has been restarted, `coi health` keeps the warning and says which step is still missing. After that, the credential-isolation probe runs. A UID of 65536 or above still gets the secret-masking warning described below.
 
-**Host UIDs of 65536 or above (e.g. FreeIPA, LDAP or AD accounts), outside root's range in `/etc/subuid`:** you need no fix. `coi health` cannot run its secret-masking check for such a UID, so it reports that check as a warning that names the UID and says it is not a masking failure. Sessions are not affected: they map the UID with `raw.idmap` and mask secrets as usual. `coi health` takes 65536 (Incus' default `security.idmap.size`) as the limit, also on a host that sets another size.
+**Host UIDs of 65536 or above (e.g. FreeIPA, LDAP or AD accounts):** a UID of 65536 or above needs no fix of its own. If a `root:` line in `/etc/subuid` with a count above 1 also holds the UID, apply the fix above first. `coi health` cannot run its secret-masking check for such a UID, so it reports that check as a warning that names the UID and says it is not a masking failure. Sessions are not affected: they map the UID with `raw.idmap` and mask secrets as usual. `coi build` also works for such a UID. `coi health` takes 65536 (Incus' default `security.idmap.size`) as the limit, also on a host that sets another size.
 
 
 ## Updating Coi
