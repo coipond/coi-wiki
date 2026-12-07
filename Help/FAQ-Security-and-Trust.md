@@ -82,7 +82,7 @@ One of the more fitting aspects of this workflow: Coi is often built inside Coi 
 
 - Incus permissions (you must be in the `incus-admin` group: see [Why Does Coi Need the `incus-admin` Group?](#why-does-coi-need-the-incus-admin-group))
 - Access to your workspace directory (the project you are working on)
-- Optional: passwordless sudo for `nft` for network isolation (you can decline it by setting `[network] use_sudo = false` and `mode = "open"` in config)
+- Optional: passwordless sudo for `nft` for network isolation (you can decline it by setting `[network] use_sudo = false`, `mode = "open"` and `block_metadata_endpoint = false` in config)
 
 **What AI tools can access:**
 

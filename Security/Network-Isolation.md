@@ -2,7 +2,7 @@
 
 Coi provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes) requires nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
+**Requirements:** Network isolation (restricted/allowlist modes) and open mode's cloud metadata block require nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` and `block_metadata_endpoint = false` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
 
 ## Network Modes
 
@@ -49,7 +49,9 @@ mode = "open"
 ```
 
 - Blocks 169.254.0.0/16 (cloud metadata) by default; set `block_metadata_endpoint = false` to reach it
-- Without nftables plus passwordless sudo for `nft` (also with `use_sudo = false`), coi cannot block it and warns: `coi shell` in the session log, `coi run` on stderr. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (no egress filtering)` (JSON: `"metadata_endpoint": "not_blocked"`)
+- With `block_metadata_endpoint = true` (the default), open mode needs nftables plus passwordless sudo for `nft` to block it. When `nft` is not usable (not installed, no passwordless sudo for it, or `use_sudo = false`), when coi gets no container IP, or when the nft rules fail, `coi shell`, `coi run`, `coi container start` and `coi container launch` fail with the reason and the fix, and stop the container (`coi run` deletes it)
+- To fix it, make `nft` usable (install nftables, run `coi health --fix`, and do not set `use_sudo = false`), or set `block_metadata_endpoint = false` in `~/.coi/config.toml` or a profile under `~/.coi/profiles` (a project `.coi/config.toml` cannot turn the block off)
+- With `block_metadata_endpoint = false`, the [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (no egress filtering)` (JSON: `"metadata_endpoint": "not_blocked"`)
 
 ## Running Without Sudo (`use_sudo = false`)
 
@@ -61,17 +63,20 @@ rule, set:
 [network]
 mode = "open"
 use_sudo = false
+block_metadata_endpoint = false
 ```
 
 With `use_sudo = false`, Coi never invokes `sudo` for network operations:
 
-- **`open` mode** runs, but Coi cannot block 169.254.0.0/16 and warns on every session unless you set `block_metadata_endpoint = false`.
+- **`open` mode** runs only with `block_metadata_endpoint = false`. Otherwise it fails to start, because Coi cannot block 169.254.0.0/16 (see [Open Mode](#open-mode)).
 - **`restricted` / `allowlist`** modes fail fast with a clear error — they
   cannot be enforced without sudo, and Coi does not silently downgrade to
-  open (fail-closed). Switch to `mode = "open"` to proceed.
-- **`coi health`** reports the nft check as OK in open mode and as a
-  warning (not a hard failure) if you pair `use_sudo = false` with a mode
-  that needs nft — so a no-sudoers setup gets a clean health report.
+  open (fail-closed). Switch to `mode = "open"` with
+  `block_metadata_endpoint = false` to proceed.
+- **`coi health`** reports the nft check as OK in open mode with
+  `block_metadata_endpoint = false`, and as a warning (not a hard failure)
+  if you pair `use_sudo = false` with a mode or setting that needs nft:
+  restricted, allowlist, or open mode with `block_metadata_endpoint = true`.
 - **nft network monitoring** is skipped (it requires `sudo nft`).
 
 The setting can only make Coi do less — it never weakens isolation — so it is
