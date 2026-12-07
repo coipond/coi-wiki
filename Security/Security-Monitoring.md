@@ -262,9 +262,11 @@ for example:
 - writing a Kubernetes manifest whose probes contain `exec:` and `tcpSocket:`.
 
 This scope applies to the reverse-shell check only. The
-[suspicious process execution](#process-level-threats) check matches its own
-patterns anywhere in the command line of the program they name: for example,
-`python3 tools/scan.py --pattern socket.socket` is HIGH there.
+[suspicious process execution](#process-level-threats) check has its own
+patterns: the compiled-in and GTFOBins ones match anywhere in the command line
+of the program they name (`python3 tools/scan.py --pattern socket.socket` is
+HIGH there), and a Sigma rule can match text in the command line of any
+program.
 
 `reverse_shell_one_liners` controls the severity of the one-liner class:
 
