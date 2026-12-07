@@ -463,7 +463,7 @@ See the configuration section above for how to enable monitoring.
    cat ~/.coi/audit/<name>.jsonl
    ```
 
-2. Look for HIGH-level threats that triggered the pause
+2. Look for HIGH-level threats that triggered the pause, and for a persistent container also CRITICAL-level threats
 
 3. If it is a false positive (e.g., legitimate large file operation), you can:
 

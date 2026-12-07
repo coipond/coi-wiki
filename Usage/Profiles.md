@@ -13,7 +13,7 @@ Each profile is a directory under `profiles/` containing a `config.toml` and opt
     ├── rust-dev/
     │   ├── config.toml      # profile config
     │   ├── build.sh         # profile-specific build script
-    │   └── CONTEXT.md       # AI agent context (appended to sandbox context)
+    │   └── CONTEXT.md       # AI agent context (added to sandbox context)
     └── python-ml/
         ├── config.toml
         └── setup.sh

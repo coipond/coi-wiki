@@ -49,7 +49,7 @@ An absent entry of `protected_paths` or `additional_protected_paths` is created 
 
 Coi skips any other absent path (for example `.coi` or `Makefile`). It never creates `.git`, so in a workspace that is not a git repository it skips the `.git/...` paths. It does not create or protect an entry that `writable_paths` also lists. With `[git] writable_hooks = true` it does not create or protect `.git/hooks`. With `disable_protection = true` it creates and protects no path.
 
-A default run in a git repository that has a `.git/info` dir, no `.coi` dir and no submodules, nested repositories or linked worktrees protects `.git/hooks`, `.git/config`, `.git/config.worktree`, `.git/info/attributes`, `.git/commondir`, `.husky`, `.vscode`, `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml`, and reports their number:
+A default run in a git repository that has a `.git/info` dir, none of the other default `protected_paths` entries (such as `.coi`, `.idea`, `.npmrc` or `mise.toml`) and no submodules, nested repositories or linked worktrees protects `.git/hooks`, `.git/config`, `.git/config.worktree`, `.git/info/attributes`, `.git/commondir`, `.husky`, `.vscode`, `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml`, and reports their number:
 
 ```text
 Protected paths (mounted read-only): 10

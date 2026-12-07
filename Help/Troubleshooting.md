@@ -118,6 +118,9 @@ cat ~/.coi/audit/<container-name>.jsonl
 
 # Look for HIGH-level threats
 cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"high"'
+
+# A persistent container can also be paused by a CRITICAL threat
+cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
 ```
 
 **Resolution:**
