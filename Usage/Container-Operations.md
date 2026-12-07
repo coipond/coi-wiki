@@ -182,13 +182,13 @@ coi df --verbose    # or -v
 coi df --json
 ```
 
-`coi df` counts the containers whose name starts with the container prefix (see [Running Coi Next to Other Incus Containers](#running-coi-next-to-other-incus-containers)) in every state, the images named `coi-*`, and the saved sessions of the configured tool. Its table has one row each for containers, images and sessions, with the columns `TYPE`, `COUNT`, `SIZE`, `RECLAIMABLE` and `RECLAIM WITH`.
+`coi df` counts the containers in every state whose name starts with the container prefix (see [Running Coi Next to Other Incus Containers](#running-coi-next-to-other-incus-containers)), the images named `coi-*`, and the saved sessions of the configured tool. Its table has one row each for containers, images and sessions, with the columns `TYPE`, `COUNT`, `SIZE`, `RECLAIMABLE` and `RECLAIM WITH`.
 
-- **Reclaimable** is what `coi clean` removes: the stopped containers (`coi clean`), persistent ones included, but not running or frozen ones, and the saved sessions (`coi clean --sessions`). With `[clean] stopped_older_than` set, only the stopped containers last used longer ago than that count (see [Clean Up](#clean-up)). `coi clean` does not remove images: remove old image versions with `coi image cleanup`.
-- **Unknown size:** a container whose storage pool reports no usage (for example a `dir` pool without quotas), or a saved session whose size cannot be read, shows the size `unknown`, never `0`. A total adds `(+N unknown)` for such resources, and shows `unknown` when no size in it is known.
-- **`--verbose`** adds a table with one row per resource: `TYPE`, `NAME`, `STATUS`, `SIZE` and `RECLAIMABLE`. A persistent container shows `(persistent)` after its status.
-- **`--json`** (or `--format json`) prints a `summary` array with the keys `type`, `count`, `size_bytes`, `unknown`, `reclaimable_count`, `reclaimable_bytes`, `reclaimable_unknown` and `reclaim_command` (left out for images). With `--verbose` it also prints a `resources` array with the keys `type`, `name`, `status` (containers only), `persistent` (only when `true`), `size_bytes` (`null` when unknown) and `reclaimable`.
-- An invalid `[clean] stopped_older_than` makes `coi df` fail with the same exit code as `coi clean`.
+- **Reclaimable:** what `coi clean` removes. For containers, these are the stopped ones, persistent ones included, but not frozen ones (`coi clean`). With `[clean] stopped_older_than` set, only the stopped containers last used longer ago than that count (see [Clean Up](#clean-up)). For sessions, these are all saved sessions (`coi clean --sessions`). `coi clean` does not remove images: remove old image versions with `coi image cleanup`.
+- **Unknown size:** a container whose storage pool reports no usage (for example a `dir` pool without quotas), or a saved session whose size cannot be read, shows the size `unknown`, never `0`. A row's `SIZE` and `RECLAIMABLE` values add `(+N unknown)` for such resources, and show `unknown` when no size in them is known.
+- **Verbose output:** `--verbose` adds a table with one row per resource: `TYPE`, `NAME`, `STATUS`, `SIZE` and `RECLAIMABLE`. A persistent container shows `(persistent)` after its status.
+- **JSON output:** `--json` (or `--format json`) prints a `summary` array with the keys `type`, `count`, `size_bytes`, `unknown`, `reclaimable_count`, `reclaimable_bytes`, `reclaimable_unknown` and `reclaim_command` (left out for images). With `--verbose` it also prints a `resources` array with the keys `type`, `name`, `status` (containers only), `persistent` (only when `true`), `size_bytes` (`null` when unknown) and `reclaimable`.
+- **Invalid setting:** an invalid `[clean] stopped_older_than` makes `coi df` fail with the same exit code as `coi clean`.
 
 ### Session Info
 
