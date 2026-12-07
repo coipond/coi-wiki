@@ -14,7 +14,7 @@ Browse by category or use the troubleshooting quick links below.
 
 **Agent freezes or hangs mid-task** - Almost always a full `/tmp`. See [Agent Freezes Completely Mid-Task](Troubleshooting#agent-freezes-completely-mid-task) for diagnosis and fixes.
 
-**Container paused unexpectedly** - The security monitor detected a HIGH-severity event. Check the audit log, then `coi unfreeze <name>`. See [Container Paused by Security Monitoring](Troubleshooting#container-paused-by-security-monitoring).
+**Container paused unexpectedly** - The security monitor detected a HIGH-severity event, or a CRITICAL one in a persistent container. Check the audit log, then `coi unfreeze <name>`. See [Container Paused by Security Monitoring](Troubleshooting#container-paused-by-security-monitoring).
 
 **Container killed unexpectedly** - The security monitor detected a CRITICAL event (reverse shell, metadata endpoint access); a persistent container is paused instead. See [Container Killed by Security Monitoring](Troubleshooting#container-killed-by-security-monitoring).
 

@@ -14,7 +14,7 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 
 The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
 
-The values that can change per slot or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone, SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it.
+The values that can change per [slot](Container-Lifecycle-and-Sessions#aliases-and-slots) or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone, SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it.
 
 ## Auto-Context Injection
 

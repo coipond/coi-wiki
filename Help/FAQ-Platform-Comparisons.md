@@ -16,7 +16,7 @@ A Docker container with a volume mount gives you filesystem isolation - but that
 | **C2 port detection** | No | Optional (nftables logs connections to known C2 ports, does not block them; off by default, needs `[monitoring] enabled` and `[monitoring.nft] enabled`) |
 | **Cloud metadata protection** | No | Yes (169.254.169.254 blocked) |
 | **Supply-chain attack prevention** | No | Yes (`.git/hooks`, `.vscode`, `.husky` read-only) |
-| **Automated threat response** | No | Optional (pause on HIGH, kill on CRITICAL, pause a persistent container; off by default, needs `[monitoring] enabled`) |
+| **Automated threat response** | No | Optional (pause on HIGH, kill on CRITICAL (pause a persistent container); off by default, needs `[monitoring] enabled`) |
 | **Audit logging** | No | Optional (JSONL forensic logs written by the monitors; off by default, needs `[monitoring] enabled`) |
 | **Session resume** | No | Yes (conversation history + credentials restored) |
 | **File permission handling** | Manual UID mapping | Automatic UID mapping (idmapped mounts or raw.idmap, auto-selected) |
@@ -34,7 +34,7 @@ Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on
 - **System containers, not microVMs** - One clean isolation layer vs. containers-in-VMs complexity
 - **Linux-first design** - Built for Linux from day one, not as an afterthought
 
-Beyond architectural differences, Coi includes a [security monitoring](Security-Monitoring) layer that Docker Sandboxes lack entirely. It is off by default (`[monitoring] enabled`). When on, Coi monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and, with `[monitoring.nft] enabled`, uses kernel-level nftables rules to detect and log suspicious network connections (C2 ports, cloud metadata endpoints, private network access outside `open` mode; see [Network-Level Threats](Security-Monitoring#network-level-threats-nftables)). Threats trigger automated responses - HIGH severity events pause the container, CRITICAL events kill it - with all events logged to JSONL audit files for forensic review.
+Beyond architectural differences, Coi includes a [security monitoring](Security-Monitoring) layer that Docker Sandboxes lack entirely. It is off by default (`[monitoring] enabled`). When on, Coi monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and, with `[monitoring.nft] enabled`, uses kernel-level nftables rules to detect and log suspicious network connections (C2 ports, cloud metadata endpoints, private network access outside `open` mode; see [Network-Level Threats](Security-Monitoring#network-level-threats-nftables)). Threats trigger automated responses - HIGH severity events pause the container, CRITICAL events kill it (pause a persistent one) - with all events logged to JSONL audit files for forensic review.
 
 ## How Is Coi Different From DevContainers?
 

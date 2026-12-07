@@ -135,7 +135,7 @@ The system responds based on threat severity:
 1. **Log**: Record the event for later review
 2. **Alert**: Display warning to user in real-time
 3. **Pause**: Suspend the container (user can resume it with `coi unfreeze` or kill it)
-4. **Kill**: Delete the container immediately (`incus delete --force`): everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive. A persistent container (`[container] persistent = true`, or marked with [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist)) is paused instead and kept: the security notice names the threat and says the container was not deleted because it is persistent, and `coi list` shows `Reason: monitor:<threat title>`. Inspect it, then `coi unfreeze` it or `coi kill` it. When coi cannot read whether the container is persistent, it deletes it
+4. **Kill**: Delete the container immediately (`incus delete --force`): everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive. A persistent container (`[container] persistent = true`, or marked with [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist)) is paused instead and kept: the security notice names the threat and says the container was not deleted because it is persistent, and `coi list` shows `Reason: monitor:<threat title>`. When coi cannot read whether the container is persistent, it deletes it
 
 ### Unfreezing Paused Containers
 

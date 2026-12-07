@@ -206,7 +206,7 @@ reverse_shell_one_liners = "warn"   # audit interpreter one-liners; "off" to ign
 The unambiguous patterns (`nc -e`, `socat EXEC:`, `/dev/tcp/`, `bash -i`, ...)
 always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` prevents the kill, or the pause of a persistent container. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
 
-**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised. A persistent container paused by a CRITICAL threat can be unfrozen with `coi unfreeze`: inspect it first, or delete it with `coi kill`.
+**Note:** Unlike HIGH threats (pause), CRITICAL threats (kill) require starting a new session. This is intentional - the container state may be compromised.
 
 ## Docker Compose Fails Inside Session Containers
 
