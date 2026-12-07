@@ -14,7 +14,7 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 
 The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
 
-The values that can change per [slot](Container-Lifecycle-and-Sessions#aliases-and-slots) or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone (see [`[timezone]`](Configuration)), SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it.
+Values that can change per [slot](Container-Lifecycle-and-Sessions#aliases-and-slots) or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone (see [`[timezone]`](Configuration)), SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it. The exception is a container made persistent with [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist) while the config is not persistent: its slot gets a different **Mode** entry and Limitations list than the other slots.
 
 ## Auto-Context Injection
 
@@ -31,7 +31,7 @@ This means these tools automatically have full sandbox awareness without users n
 
 For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line.
 
-With the built-in template, the parts of the managed block that change between slots or runs are the ones in its last section, `# This Session` (see above). A container name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
+With the built-in template, the parts of the managed block that change between slots or runs are the ones described above for `~/SANDBOX_CONTEXT.md`. A container name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
 
 To disable (the `~/SANDBOX_CONTEXT.md` file is still created):
 
