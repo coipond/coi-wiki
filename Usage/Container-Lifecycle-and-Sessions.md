@@ -393,7 +393,7 @@ Notes:
 
 ### Running a Different AI Tool in the Same Container
 
-Because a named session's identity is a hash of workspace + `session_name` — not the tool — two profiles that share one `session_name` (with `persistent = true`) resolve to the same container. Each profile sets its own `[tool] name`, so you can re-enter one persistent box under a different assistant while keeping its code, installed packages, and running services:
+Because a named session's identity is the `session_name` alone — not the workspace path or the tool — two profiles that share one `session_name` (with `persistent = true`) resolve to the same container. Each profile sets its own `[tool] name`, so you can re-enter one persistent box under a different assistant while keeping its code, installed packages, and running services:
 
 ```toml
 # ~/.coi/profiles/box-claude/config.toml
