@@ -230,6 +230,9 @@ command line the monitor matches:
   name such as `python3.12` or `php8.3`), and of `powershell`, `pwsh` and
   `socat`;
 - the applet command of `busybox <applet> ...`;
+- the whole command of any program whose first two non-option arguments are a
+  socat network address (such as `tcp:host:port`) and an `EXEC:` or `SYSTEM:`
+  address, in either order: a copied or renamed `socat`;
 - each command of a shell's `-c` payload, also behind `eval` and wrappers such
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
   4 levels deep is matched as a whole.
@@ -237,9 +240,12 @@ command line the monitor matches:
 `/dev/tcp/` and `/dev/udp/` are the exception: a shell opens them in a
 redirection, which can follow any word, so they match anywhere in the command
 line of a shell process, also in the arguments of a command in its `-c`
-payload. In other programs they never match. `socat` and `powershell` fire only
-when the command line also has a network indicator, and `EXEC:` only when it
-names `socat` or has a socat address such as `tcp:host:port`.
+payload. Only an occurrence with an endpoint counts, and not one whose host is
+a literal loopback address (`/dev/tcp/localhost/5432`): a bare `/dev/tcp/`,
+as in `grep -rn /dev/tcp/ docs`, never matches. In other programs they never
+match. `socat` and `powershell` fire only when the command line also has a
+network indicator, and `EXEC:` only when it names `socat` or has a socat
+address such as `tcp:host:port`.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
@@ -248,12 +254,17 @@ for example:
   (`grep -rn "bash -i" docs/`, `rg fsockopen src/`, `rg "socat.*exec:" docs/`,
   `grep -rn /dev/tcp/ docs`), a commit message
   (`git commit -m "detect nc -e"`), an agent prompt, or the arguments of a
-  script or a `python -m` module (`python3 tools/scan.py --pattern socket.socket`);
+  script (`perl tools/scan.pl --pattern fsockopen`);
 - installing a tool (`apt-get install socat`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;
 - `rsync -e ssh`, `ssh -i key host`, `./setup.sh -i`, `perl -MIO::File`;
 - writing a Kubernetes manifest whose probes contain `exec:` and `tcpSocket:`.
+
+This scope applies to the reverse-shell check only. The
+[suspicious process execution](#process-level-threats) check matches its own
+patterns anywhere in the command line of the program they name: for example,
+`python3 tools/scan.py --pattern socket.socket` is HIGH there.
 
 `reverse_shell_one_liners` controls the severity of the one-liner class:
 
