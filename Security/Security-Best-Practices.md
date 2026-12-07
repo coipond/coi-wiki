@@ -80,7 +80,7 @@ In addition to read-only mounts, Coi applies the Linux immutable attribute (`cha
 
 **Key points:**
 
-- Session cleanup clears the immutable bits. A `coi shell` launch that fails or is interrupted after coi set the bits but before setup finished runs no cleanup, so the bits stay set: see [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
+- Session cleanup clears the immutable bits, and so does a `coi shell` launch that a Ctrl+C or `SIGTERM` interrupts during setup. A `coi shell` launch that fails without a signal after coi set the bits but before setup finished runs no cleanup, so the bits stay set: see [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
 - Requires `CAP_LINUX_IMMUTABLE` on the `coi` binary (granted by `install.sh`)
 - Manual install: `sudo setcap cap_linux_immutable=ep "$(readlink -f "$(which coi)")"`
 - macOS/Colima/Lima: Graceful degradation (shared filesystems do not support immutable)
@@ -291,7 +291,7 @@ In addition to path protection, Coi provides [network isolation](Network-Isolati
 
 ## Real-Time Security Monitoring
 
-In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring) that:
+In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring). It is off by default; once enabled, it:
 
 - **Detects threats in real-time**: Reverse shells, credential scanning, data exfiltration
 - **Responds automatically**: Pause or kill containers based on threat severity
@@ -321,7 +321,7 @@ Coi's defense-in-depth approach:
 9. **Credential isolation**: SSH keys and env vars (except `TERM`) stay out unless opted in; the AI tool and every process it starts can read the AI tool's copied credentials ([Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes))
 10. **Permission mode**: Optional human-in-the-loop approval for tool commands
 11. **Network isolation**: Prevents unauthorized network access
-12. **Security monitoring**: Real-time threat detection and automated response
+12. **Security monitoring**: Optional (off by default) real-time threat detection and automated response
 13. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
 14. **Safe commit practices**: Extra protection when committing changes
 

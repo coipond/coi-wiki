@@ -14,13 +14,13 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 
 The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
 
-The values that can change per [slot](Container-Lifecycle-and-Sessions#aliases-and-slots) or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone, SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it.
+The values that can change per [slot](Container-Lifecycle-and-Sessions#aliases-and-slots) or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone (see [`[timezone]`](Configuration)), SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it.
 
 ## Auto-Context Injection
 
 By default, Coi also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
 
-- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy, healing any duplicated pre-v0.11.1 copies, while non-managed content is left untouched.
+- **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy and removes older unmarked copies, while non-managed content is left untouched.
 - **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`.
 - **Codex**: A managed block is written into the container's `~/.codex/AGENTS.md` (never the workspace `AGENTS.md`).
 - **pi**: `~/.pi/agent/APPEND_SYSTEM.md` is symlinked to `~/SANDBOX_CONTEXT.md`.
@@ -28,6 +28,10 @@ By default, Coi also injects the sandbox context into each tool's native context
 - **goose**: A managed block is written into `~/.config/goose/.goosehints`, which goose loads as global hints. Your own hints in that file are preserved.
 
 This means these tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
+
+For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line.
+
+With the built-in template, the parts of the managed block that change between slots or runs are the ones in its last section, `# This Session` (see above). A container name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
 
 To disable (the `~/SANDBOX_CONTEXT.md` file is still created):
 
