@@ -68,6 +68,7 @@ coi image list --json
 coi image info <image> --json
 coi container list --json
 coi container info <ctr> --json
+coi df --json
 coi snapshot list --json
 coi snapshot info <snap> --json
 coi profile list --json
@@ -167,6 +168,27 @@ stopped_older_than = "7d"    # a Go duration ("36h") or whole days ("7d")
 - The setting is trusted-scope only: in a project's `.coi/config.toml` or `.coi/profiles` coi ignores it and prints a `WARNING`.
 - An invalid value makes `coi clean` fail, except `coi clean --sessions`, which does not read it. From the config or the `[defaults] profile` it is a config error, exit code `5`; from a profile given with `--profile`, exit code `1`.
 - `coi clean` does not delete a frozen container as a stopped one.
+
+### Disk Usage
+
+```bash
+# Disk space of Coi containers, images and saved sessions, and what coi clean can reclaim
+coi df
+
+# Also list each container, image and saved session
+coi df --verbose    # or -v
+
+# JSON output
+coi df --json
+```
+
+`coi df` counts the containers in every state whose name starts with the container prefix (see [Running Coi Next to Other Incus Containers](#running-coi-next-to-other-incus-containers)), the images named `coi-*`, and the saved sessions of the configured tool. Its table has one row each for containers, images and sessions, with the columns `TYPE`, `COUNT`, `SIZE`, `RECLAIMABLE` and `RECLAIM WITH`.
+
+- **Reclaimable:** what `coi clean` removes. For containers, these are the stopped ones, persistent ones included, but not frozen ones (`coi clean`). With `[clean] stopped_older_than` set, only the stopped containers last used longer ago than that count (see [Clean Up](#clean-up)). For sessions, these are all saved sessions (`coi clean --sessions`). `coi clean` does not remove images: remove old image versions with `coi image cleanup`.
+- **Unknown size:** a container whose storage pool reports no usage (for example a `dir` pool without quotas), or a saved session whose size cannot be read, shows the size `unknown`, never `0`. A row's `SIZE` and `RECLAIMABLE` values add `(+N unknown)` for such resources, and show `unknown` when no size in them is known.
+- **Verbose output:** `--verbose` adds a table with one row per resource: `TYPE`, `NAME`, `STATUS`, `SIZE` and `RECLAIMABLE`. A persistent container shows `(persistent)` after its status.
+- **JSON output:** `--json` (or `--format json`) prints a `summary` array with the keys `type`, `count`, `size_bytes`, `unknown`, `reclaimable_count`, `reclaimable_bytes`, `reclaimable_unknown` and `reclaim_command` (left out for images). With `--verbose` it also prints a `resources` array with the keys `type`, `name`, `status` (containers only), `persistent` (only when `true`), `size_bytes` (`null` when unknown) and `reclaimable`.
+- **Invalid setting:** an invalid `[clean] stopped_older_than` makes `coi df` fail with the same exit code as `coi clean`.
 
 ### Session Info
 
@@ -467,7 +489,7 @@ For entries that should be present on every launch, declare them in `[[network.h
 
 ## Running Coi Next to Other Incus Containers
 
-- **Container names:** `coi list`, `coi kill --all`, `coi shutdown --all`, `coi clean`, `coi clean --pools`, `coi attach`, `coi tmux list`, `coi snapshot list` and `coi unfreeze` act only on containers whose name starts with the container prefix: `coi-` by default, or the value of `COI_CONTAINER_PREFIX` (see [Environment Variables](Configuration#environment-variables)). The prefix must be at the start of the name, so `web-coi-db` is not a Coi container. Do not start the names of your other containers with the prefix: `coi kill --all`, for example, would delete them.
+- **Container names:** `coi list`, `coi df`, `coi kill --all`, `coi shutdown --all`, `coi clean`, `coi clean --pools`, `coi attach`, `coi tmux list`, `coi snapshot list` and `coi unfreeze` act only on containers whose name starts with the container prefix: `coi-` by default, or the value of `COI_CONTAINER_PREFIX` (see [Environment Variables](Configuration#environment-variables)). The prefix must be at the start of the name, so `web-coi-db` is not a Coi container. Do not start the names of your other containers with the prefix: `coi kill --all`, for example, would delete them.
 - **Profiles, networks and storage pools:** The `coi` commands do not change them. `install.sh` does: on a host with no managed network and no storage pool it runs `incus admin init --auto`, and when it creates its `zfs-pool` (or `btrfs-pool`) it sets the root disk of the `default` profile to that pool.
 - **Firewall:** Coi's network-isolation rules are in its own `ip coi` and `netdev coi` nftables tables and match only Coi containers, by their IP or by their host-side veth (see [nftables Setup](nftables-Setup#key-points)). The `coi-bridge-forward` ACCEPT rules that Coi can add to the host's FORWARD chain apply to all traffic of the network they are added for (the default Incus profile's bridge, or the network a Coi container's `eth0` is attached to), including your other containers on it (see [Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
 - **`coi clean --orphans`:** Removes only host-side veths that Coi recorded in `~/.coi/veths`, that have no master bridge and that no Incus instance uses. Coi records a container's host veth when it starts the container and sets up its network. The host-side veth of every Incus instance in every project is kept, including the veths of routed and p2p NICs, which have no bridge. `coi health` counts the same veths as orphaned.
@@ -482,7 +504,7 @@ Scripts (CI, cron) can test Coi's exit code:
 | `0` | Success | |
 | `1` | Unclassified failure | Any command, for an error that has no code of its own |
 | `2` | Bad flags, arguments or format | Command checks, for example an invalid `--format` or `--slot`, `coi kill --slot`, `coi attach` with both a container name and a positive `--slot`, `coi kill --all` with container names, `coi shutdown --slot`, `coi shutdown --all` with container names, or conflicting `coi run --prompt` options. Argument and flag parse errors (an unknown flag, a wrong number of arguments, a flag value of the wrong type) exit `1`. |
-| `3` | Incus is not installed or not reachable | `coi shell`, `coi run`, `coi build` and `coi image list`, which check Incus first. Other commands can exit `3` when an Incus call fails because Incus is missing or its daemon does not answer. See [Incus Is Not Available](Troubleshooting#incus-is-not-available). |
+| `3` | Incus is not installed or not reachable | `coi shell`, `coi run`, `coi build`, `coi image list` and `coi df`, which check Incus first. Other commands can exit `3` when an Incus call fails because Incus is missing or its daemon does not answer. See [Incus Is Not Available](Troubleshooting#incus-is-not-available). |
 | `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist. Other commands can exit `4` when Incus reports `instance not found`. |
 | `5` | The configuration could not be loaded, parsed or validated | Every command that loads the configuration. `coi health` runs with the default config instead; `coi validate` and `coi schema` do not load it. |
 

@@ -98,6 +98,7 @@ git -c core.hooksPath=/dev/null commit --no-verify -m "ai: your message"
 
 ## Storage and Cleanup
 
+- Run `coi df` to see how much disk space Coi containers, images and saved sessions use, and how much of it `coi clean` can reclaim
 - Run `coi clean` periodically to remove stopped containers that were not cleanly deleted
 - Run `coi clean --orphans` if you notice nftables rule accumulation (especially if Docker is also running on the host)
 - Run `coi image cleanup myproject- --keep 3` to prune old custom image versions
