@@ -11,7 +11,7 @@ Common questions about what Coi protects against, credential handling, and why C
 - ✅ **Lateral movement** - Network isolation blocks access to local network resources in restricted mode by default; settings change this (see [Restricted Mode](Network-Isolation#restricted-mode-default))
 - ✅ **Remote code execution blast radius** - Built-in nftables-based network filtering limits access to private networks and metadata services in restricted mode by default, and allowlist mode can constrain egress to approved domains/IPs, reducing (but not eliminating) data exfiltration and command-and-control risk
 - ✅ **Persistent damage** - Ephemeral containers mean any malicious modifications are discarded
-- ✅ **Real-time threat detection** - Security monitoring detects reverse shells, data exfiltration attempts, and malicious patterns, automatically pausing or killing the container (see [Security Monitoring](Security-Monitoring))
+- ✅ **Real-time threat detection** (opt-in, `[monitoring] enabled = true`) - Security monitoring detects reverse shells, data exfiltration attempts, and malicious patterns, automatically pausing or killing the container (see [Security Monitoring](Security-Monitoring))
 
 What Coi does not protect against:
 

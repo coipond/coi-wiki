@@ -289,7 +289,7 @@ In addition to path protection, Coi provides [network isolation](Network-Isolati
 
 ## Real-Time Security Monitoring
 
-In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring) that:
+In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring). It is off by default; once enabled, it:
 
 - **Detects threats in real-time**: Reverse shells, credential scanning, data exfiltration
 - **Responds automatically**: Pause or kill containers based on threat severity
@@ -319,7 +319,7 @@ Coi's defense-in-depth approach:
 9. **Credential isolation**: SSH keys and env vars (except `TERM`) stay out unless opted in; the AI tool and every process it starts can read the AI tool's copied credentials ([Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes))
 10. **Permission mode**: Optional human-in-the-loop approval for tool commands
 11. **Network isolation**: Prevents unauthorized network access
-12. **Security monitoring**: Real-time threat detection and automated response
+12. **Security monitoring**: Optional (off by default) real-time threat detection and automated response
 13. **Sandbox context**: AI tools know their constraints via `~/SANDBOX_CONTEXT.md`
 14. **Safe commit practices**: Extra protection when committing changes
 

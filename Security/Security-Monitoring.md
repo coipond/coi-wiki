@@ -1,17 +1,27 @@
 # Security Monitoring
 
-Coi includes a built-in security monitoring system that actively watches AI tool behavior and responds to potential threats in real-time.
+Coi includes a built-in security monitoring system that actively watches AI tool behavior and responds to potential threats in real-time. It is off by default: turn it on with `[monitoring] enabled = true` (see [Enabling Security Monitoring](#enabling-security-monitoring)). The built-in `hardened` [profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos) turns it on.
 
 ## Overview
 
-The security monitoring daemon provides:
+When enabled, the security monitoring daemon provides:
 
 - **Real-time threat detection** for reverse shells, data exfiltration, and credential scanning
 - **Automated response** based on threat severity (log → alert → pause → kill)
 - **Persistent audit logging** in JSON Lines format
-- **nftables-based network monitoring** for kernel-level packet visibility
+- **nftables-based network monitoring** for kernel-level packet visibility (also needs `[monitoring.nft] enabled = true`)
 - **Large file I/O detection** to catch data packaging/exfiltration attempts
 - **Disk space monitoring** to prevent /tmp exhaustion
+
+### When Monitoring Is Off
+
+With monitoring off and the network mode `restricted` or `allowlist`, `coi shell` and `coi run` print this note to stderr when the session starts:
+
+```text
+Note: security monitoring is off; set [monitoring] enabled = true in your config to detect reverse shells, exfiltration and C2 traffic
+```
+
+In `open` mode there is no note.
 
 ### Background and Detached Sessions
 
