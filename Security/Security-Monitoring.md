@@ -226,7 +226,7 @@ command line the monitor matches:
 - the program and its first argument, by the program's base name and also by
   the kernel's name for the process;
 - the whole command of an interpreter given inline code (such as `python -c`,
-  `perl -e`, `ruby -e`, `php -r`, `-B`, `-R` or `-E`, also with a versioned
+  `perl -e`, `ruby -e`, `php -r` / `-B` / `-R` / `-E`, also with a versioned
   name such as `python3.12` or `php8.3`), and of `powershell`, `pwsh` and
   `socat`;
 - the applet command of `busybox <applet> ...`;
@@ -241,10 +241,12 @@ command line the monitor matches:
 redirection, which can follow any word, so they match anywhere in the command
 line of a shell process, also in the arguments of a command in its `-c`
 payload. Only an occurrence with an endpoint counts, and not one whose host is
-a literal loopback address (`/dev/tcp/localhost/5432`): a bare `/dev/tcp/`,
-as in `grep -rn /dev/tcp/ docs`, never matches. In other programs they never
-match. `socat` and `powershell` fire only when the command line also has a
-network indicator, and `EXEC:` only when it names `socat` or has a socat
+a literal loopback address (`/dev/tcp/localhost/5432`); a bare `/dev/tcp/`
+never matches. In other programs they never match.
+
+A match of `socat` or `powershell` counts only when the process's whole command
+line, not only the matched part, also has a network indicator. A match of
+`EXEC:` counts only when that whole command line names `socat` or has a socat
 address such as `tcp:host:port`.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
