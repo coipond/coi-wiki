@@ -136,7 +136,7 @@ The monitoring system detects multiple threat categories:
 | INFO | Normal activity, logged for audit | Log only |
 | WARNING | Suspicious but not necessarily malicious | Alert user |
 | HIGH | Likely malicious, requires attention | Pause container (if `auto_pause_on_high` enabled) |
-| CRITICAL | Confirmed malicious activity | Kill container (if `auto_kill_on_critical` enabled) |
+| CRITICAL | Confirmed malicious activity | Kill container (if `auto_kill_on_critical` enabled); pause a persistent one |
 
 ## Automated Response
 
@@ -145,11 +145,11 @@ The system responds based on threat severity:
 1. **Log**: Record the event for later review
 2. **Alert**: Display warning to user in real-time
 3. **Pause**: Suspend the container (user can resume it with `coi unfreeze` or kill it)
-4. **Kill**: Delete the container immediately (`incus delete --force`), also a persistent one: everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive
+4. **Kill**: Delete the container immediately (`incus delete --force`): everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive. A persistent container (`[container] persistent = true`, or marked with [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist)) is paused instead and kept: the security notice names the threat and says the container was not deleted because it is persistent, and `coi list` shows `Reason: monitor:<threat title>`. When coi cannot read whether the container is persistent, it deletes it
 
 ### Unfreezing Paused Containers
 
-When a container is paused due to a HIGH threat, you can investigate and unfreeze:
+When a container is paused due to a HIGH threat, or a persistent container due to a CRITICAL threat, you can investigate and unfreeze:
 
 ```bash
 # List frozen containers
@@ -171,9 +171,10 @@ An auto-pause records the reason `monitor:<threat title>` on the container. `coi
 ### Preserving a Killed Container for Forensics (`forensics_on_kill`)
 
 An auto-kill fires exactly when the container's state is most worth
-investigating — but by default the killed container is deleted, persistent or
-not, so only the audit log, the workspace and other host directories mounted
-into it survive. Set `forensics_on_kill = true` to keep the evidence:
+investigating — but by default the killed container is deleted, so only the
+audit log, the workspace and other host directories mounted into it survive. A
+persistent container is paused instead of killed, so no copy is made. Set
+`forensics_on_kill = true` to keep the evidence:
 
 ```toml
 [monitoring]
@@ -239,19 +240,19 @@ The other unambiguous patterns, such as `bash -i`, `nc -e`,
 `socket.socket` and `fsockopen`, match anywhere in a command line, also as text
 in another program's arguments. A running `grep -rn "bash -i" docs/`,
 `rg fsockopen src/` or `git commit -m "detect nc -e"` is a CRITICAL reverse
-shell when the monitor's poll sees it, and kills the container when
-`auto_kill_on_critical` is on. The same holds for `socat` or `powershell` on a
+shell when the monitor's poll sees it, and kills the container (pauses a
+persistent one) when `auto_kill_on_critical` is on. The same holds for `socat` or `powershell` on a
 command line that also has a network indicator, as in
 `git commit -m "add socat tcp example"`, and for `perl -MIO::Socket`, as in
 `grep -rn "perl -MIO::Socket" docs/`. `reverse_shell_one_liners` does not
 change this; with monitoring on, only `auto_kill_on_critical = false` prevents
-the kill.
+the response.
 
 `reverse_shell_one_liners` controls the severity of the one-liner class:
 
 | Value | Behavior |
 |-------|----------|
-| `"critical"` (default) | CRITICAL — auto-kills when `auto_kill_on_critical` is on |
+| `"critical"` (default) | CRITICAL — auto-kills (pauses a persistent container) when `auto_kill_on_critical` is on |
 | `"warn"` | WARNING — logged and audited, never kills or pauses |
 | `"off"` | Not reported at all |
 
@@ -277,7 +278,7 @@ Full configuration options for `~/.coi/config.toml`:
 enabled = true                    # Enable security monitoring
 poll_interval_sec = 2             # How often to check (seconds)
 auto_pause_on_high = true         # Pause container on HIGH threats
-auto_kill_on_critical = true      # Kill container on CRITICAL threats
+auto_kill_on_critical = true      # Kill container on CRITICAL threats (pause a persistent one)
 forensics_on_kill = false         # Keep a *-forensics-* copy before an auto-kill (opt-in)
 reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 
@@ -472,7 +473,7 @@ See the configuration section above for how to enable monitoring.
    cat ~/.coi/audit/<name>.jsonl
    ```
 
-2. Look for HIGH-level threats that triggered the pause
+2. Look for HIGH-level threats that triggered the pause, and for a persistent container also CRITICAL-level threats
 
 3. If it is a false positive (e.g., legitimate large file operation), you can:
 

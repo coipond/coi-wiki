@@ -4,7 +4,7 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 
 - Workspace path and home directory
 - OS and architecture
-- Container mode (ephemeral/persistent; after [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removed the tool's memory in a reused container, the entry also says the session started without the history and memory of earlier sessions and that what they installed and set up is still there, so the agent checks before it installs it again; `~/SANDBOX_CONTEXT.json` does not change)
+- Container mode (ephemeral/persistent) and container name (after [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removed the tool's memory in a reused container, the container name entry also says the session started without the history and memory of earlier sessions and that what they installed and set up is still there, so the agent checks before it installs it again; `~/SANDBOX_CONTEXT.json` does not change)
 - Network mode and restrictions
 - SSH agent availability
 - Docker availability
@@ -13,6 +13,8 @@ Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, de
 - The `/tmp` cleanup limits that are on ([`tmp_max_age` and `tmp_max_size`](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size)), with a reminder to keep files needed later in the workspace or home directory
 
 The file is rendered from a built-in template with session-specific values and regenerated on every session start (including resume), so AI tools always have current information about their environment.
+
+Values that can change per [slot](Container-Lifecycle-and-Sessions#aliases-and-slots) or per run are in the last section, `# This Session`: the workspace path, container name (with the memory note above), timezone (see [`[timezone]`](Configuration)), SSH agent, GitHub CLI, protected paths and forwarded environment variable lines, and the "Published Ports" and "Git Configuration" sections. The text before it is the same for every slot and run of one config, so the tool's prompt cache keeps it. The exception is persistent mode. When the config does not set `[container] persistent`, a launch takes persistent mode from the session it resumes, or from a container marked persistent by [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist) or an earlier persistent launch. The Container mode and limitations entries then show that mode, so they can differ between slots and runs.
 
 ## Auto-Context Injection
 
@@ -29,13 +31,7 @@ This means these tools automatically have full sandbox awareness without users n
 
 For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line.
 
-With the built-in template, some parts of the managed block change between [slots](Container-Lifecycle-and-Sessions#slot-system) or runs:
-
-- The container name. A name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
-- The timezone (see [`[timezone]`](Configuration)).
-- The note in the Container mode entry after `[tool] memory = "fresh"` removed the tool's memory in a reused container.
-- The names of the forwarded environment variables, when any are forwarded.
-- The "Published Ports" section, when ports are published.
+With the built-in template, the parts of the managed block that change between slots or runs are the ones described above for `~/SANDBOX_CONTEXT.md`. A container name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
 
 To disable (the `~/SANDBOX_CONTEXT.md` file is still created):
 

@@ -105,7 +105,7 @@ Detected threats are classified by severity and trigger automatic responses:
 | INFO | Log to audit file |
 | WARNING | Log and alert |
 | HIGH | Log, alert, and pause the container |
-| CRITICAL | Log, alert, and kill the container |
+| CRITICAL | Log, alert, and kill the container (pause a persistent one) |
 
 All events are written to `~/.coi/audit/<container-name>.jsonl` for forensic review after a session.
 

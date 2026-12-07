@@ -38,7 +38,7 @@ For each of them it mounts `hooks`, `config`, `config.worktree`, `info/attribute
 When you start a session, Coi:
 1. Finds the protected paths in your workspace and creates the absent ones it can (see below)
 2. Mounts them as separate read-only devices over the workspace mount
-3. Reports which paths were protected in the startup output
+3. Reports how many paths were protected in the startup output
 
 When Incus refuses to mount an existing protected path read-only (for example because a `[[mounts]]` entry uses the same container path), `coi shell` and `coi run` stop with an error instead of starting the session with that path writable. The error contains `cannot protect protected paths` and names each path that could not be protected with Incus's reason. This also covers the protected paths in the git common dir of a linked worktree workspace. An invalid entry (empty, absolute or outside the workspace) or a read-only workspace gives a warning instead, and entries naming the same path (`.vscode`, `./.vscode/`) are protected once.
 
@@ -49,11 +49,13 @@ An absent entry of `protected_paths` or `additional_protected_paths` is created 
 
 Coi skips any other absent path (for example `.coi` or `Makefile`). It never creates `.git`, so in a workspace that is not a git repository it skips the `.git/...` paths. It does not create or protect an entry that `writable_paths` also lists. With `[git] writable_hooks = true` it does not create or protect `.git/hooks`. With `disable_protection = true` it creates and protects no path.
 
-A default run in a git repository that has a `.git/info` dir, no `.coi` dir and no submodules, nested repositories or linked worktrees reports:
+A default run in a git repository that has a `.git/info` dir, none of the other default `protected_paths` entries (such as `.coi`, `.idea`, `.npmrc` or `mise.toml`) and no submodules, nested repositories or linked worktrees protects `.git/hooks`, `.git/config`, `.git/config.worktree`, `.git/info/attributes`, `.git/commondir`, `.husky`, `.vscode`, `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml`, and reports their number:
 
 ```text
-Protected paths (mounted read-only): .git/hooks, .git/config, .git/config.worktree, .git/info/attributes, .git/commondir, .husky, .vscode, .claude/settings.json, .claude/settings.local.json, .codex/config.toml
+Protected paths (mounted read-only): 10
 ```
+
+The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)).
 
 ### Parent Dirs Are Pinned
 

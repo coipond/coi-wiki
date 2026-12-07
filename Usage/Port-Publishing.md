@@ -86,7 +86,7 @@ Pool ports render as the bare identity-mapped number; named entries as `name:hos
 |------|-------|
 | Pool port numbers | `COI_PORTS` env var (space-separated), e.g. `23410 23411 23412` |
 | Named entry host ports | `COI_PORT_<NAME>` env vars, e.g. `COI_PORT_WEB=23412` |
-| Agent instructions | `~/SANDBOX_CONTEXT.md` "Published Ports" section |
+| Agent instructions | `~/SANDBOX_CONTEXT.md` "Published Ports" section, under `# This Session` |
 
 The proxy device connects to container-localhost, so a dev server bound to `127.0.0.1` inside the container is still reachable — the agent can bind `0.0.0.0` or `127.0.0.1`, both work.
 

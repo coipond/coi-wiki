@@ -65,7 +65,7 @@ When in doubt, start with `restricted`. If package managers fail, add the requir
 max_duration = "8h"
 ```
 
-- Check `coi list` on return to see whether the container is still running or was killed by the security monitor
+- Check `coi list` on return to see whether the container is still running or was paused or killed by the [security monitor](Security-Monitoring#automated-response)
 
 ## Team and Shared Environments
 

@@ -106,7 +106,7 @@ sudo -n nft list ruleset
 [monitoring]
 enabled = true                    # Master switch for all monitoring
 auto_pause_on_high = true        # Pause container on HIGH threats
-auto_kill_on_critical = true     # Kill container on CRITICAL threats
+auto_kill_on_critical = true     # Kill container on CRITICAL threats (pause a persistent one)
 
 [monitoring.nft]
 enabled = true                   # Enable nftables network monitoring (disabled by default)
