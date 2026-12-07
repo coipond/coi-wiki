@@ -155,6 +155,19 @@ coi clean --orphans
 coi clean --orphans --dry-run
 ```
 
+By default `coi clean` deletes every stopped Coi container. To keep recently used ones, set `[clean] stopped_older_than` in `~/.coi/config.toml` or a profile:
+
+```toml
+[clean]
+stopped_older_than = "7d"    # a Go duration ("36h") or whole days ("7d")
+```
+
+- `coi clean` then deletes only the stopped containers whose Incus `last_used_at` is older than the value. Incus sets `last_used_at` when a container starts, not when it stops, so the age counts from the last start, or from the creation of a container that never started.
+- A profile's value applies with `--profile`, else from the [`[defaults] profile`](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile), of which `coi clean` takes only the `[clean]` section.
+- The setting is trusted-scope only: in a project's `.coi/config.toml` or `.coi/profiles` coi ignores it and prints a `WARNING`.
+- An invalid value makes `coi clean` fail, except `coi clean --sessions`, which does not read it. From the config or the `[defaults] profile` it is a config error, exit code `5`; from a profile given with `--profile`, exit code `1`.
+- `coi clean` does not delete a frozen container as a stopped one.
+
 ### Session Info
 
 ```bash
@@ -310,6 +323,8 @@ coi container delete my-container --force
 
 `coi container stop` records the stop reason `user` on a coi container, and a `coi container start` that leaves a coi container running clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 
+`coi container start` refuses to start a container whose `[[mounts]]` source now resolves to a different directory than when `coi shell` or `coi run` created the container (see [Configuration - Mounting Additional Files](Configuration#mounting-additional-files)). The error names the device and ends with `point the path back, or remove the device (incus config device remove <container> <device>)`.
+
 ### Execute Commands
 
 ```bash
@@ -350,24 +365,21 @@ coi container exec my-container --capture -- sh -c 'echo hello; echo oops >&2; e
 
 ```json
 {
+  "error": "exit status 3: oops",
   "exit_code": 3,
-  "stderr": "exit status 3: oops",
+  "stderr": "oops\n",
   "stdout": "hello\n"
 }
 ```
 
 - `stdout` - the command's standard output, not trimmed
-- `stderr` - empty when the command succeeds, even if it wrote to standard error. When it fails: `exit status N`, followed by `: ` and its standard error (trimmed) if it wrote any. When coi cannot read the exit code: coi's error message
+- `stderr` - the command's standard error, not trimmed, also when the command succeeds
 - `exit_code` - the command's exit code: `0` on success, `1` when coi cannot read the exit code
+- `error` - empty when the command succeeds. When it fails: `exit status N`, followed by `: ` and its standard error (trimmed) if it wrote any. When coi cannot read the exit code: coi's error message
 
 In `json` format coi itself exits `0` even when the command fails, so scripts read `exit_code`. In `raw` format coi prints only the command's standard output, unchanged, and exits with the command's exit code (`1` when coi cannot read it).
 
-coi detects Incus errors from the text on standard error, so a command that exits non-zero and whose standard error contains one of these phrases (upper or lower case) is reported as an Incus error:
-
-- `instance not found` - `stderr` starts with a `container not found` line
-- `executable file not found`, `connect to incus`, `connection refused` or `is the daemon running` - `stderr` starts with an `incus is unavailable` line
-
-In that case `exit_code` is `1` and, in `raw` format, coi exits `1`, whatever the command's exit code.
+coi cannot read the exit code when Incus reports none, for example when the `incus` binary is not found. Then `exit_code` is `1` and, in `raw` format, coi exits `1`. A command that exits non-zero keeps its exit code, also when its standard error contains text that looks like an Incus error.
 
 **PTY Allocation (`-t, --tty`)**
 
@@ -474,7 +486,7 @@ Scripts (CI, cron) can test Coi's exit code:
 | `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist. Other commands can exit `4` when Incus reports `instance not found`. |
 | `5` | The configuration could not be loaded, parsed or validated | Every command that loads the configuration. `coi health` runs with the default config instead; `coi validate` and `coi schema` do not load it. |
 
-`coi run` exits with the command's exit code (with `--prompt`, the agent's), so a `2`-`5` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. In the cases listed under [Execute Commands](#execute-commands), coi exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`, whatever the command's code. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
+`coi run` exits with the command's exit code (with `--prompt`, the agent's), so a `2`-`5` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. When coi cannot read the command's exit code (see [Execute Commands](#execute-commands)), it exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
 
 ## Use Cases
 
