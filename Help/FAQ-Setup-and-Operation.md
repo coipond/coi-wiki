@@ -65,9 +65,9 @@ With this enabled, if your project is at `/home/user/projects/my-app`, it is mou
 
 ## Can I Use Docker and Docker Compose Inside Coi?
 
-**Yes, when the image has Docker installed** (`coi-default` and images built on it). Coi automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. With such an image, Docker and Docker Compose work out of the box without any additional configuration (unless Docker support is disabled via `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false`, or the built-in `hardened` profile). Any other image has Docker only if its own build installs it (see [Image Management - Creating Custom Images](Image-Management#creating-custom-images)).
+**Yes, with `coi-default` and images built on it.** Coi automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. With these images, Docker and Docker Compose work out of the box without any additional configuration (unless Docker support is disabled via `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false`, or the built-in `hardened` profile). With any other image, Docker, Docker Compose and access without `sudo` depend on what its own build installs and configures (see [Image Management - Creating Custom Images](Image-Management#creating-custom-images)).
 
-In those images, Docker commands also work without `sudo` - the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership.
+In `coi-default` and images built on it, Docker commands also work without `sudo` - the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership.
 
 If Docker commands fail, verify that:
 
