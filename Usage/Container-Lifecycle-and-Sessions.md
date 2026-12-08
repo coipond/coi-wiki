@@ -209,6 +209,7 @@ There is no warning for a container entered with `--container`, for a session wi
 - `coi kill <name>` → force stop and delete immediately
 - `coi kill --all` → force stop and delete all containers (with confirmation)
 - `coi kill --all --force` → force stop all without confirmation
+- `coi freeze` → freeze (pause) a running container; see [Freeze Containers](Container-Operations#freeze-containers)
 - `coi unfreeze` → unfreeze a paused container (e.g., after security monitor auto-pause)
 
 
