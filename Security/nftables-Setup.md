@@ -1,6 +1,6 @@
 # nftables Setup
 
-Network isolation (restricted/allowlist modes) requires nftables. If you see the error "nft is not available or passwordless sudo is not configured", you have two options.
+Network isolation (restricted/allowlist modes) and open mode's cloud metadata block require nftables. If you see the error "nft is not available or passwordless sudo is not configured", you have two options.
 
 > This page covers the egress-isolation firewall (the FORWARD-chain rules that enforce network modes). The separate ruleset used by the security monitor is documented in [nftables Monitoring Internals](nftables-Monitoring-Internals).
 
@@ -10,9 +10,10 @@ Network isolation (restricted/allowlist modes) requires nftables. If you see the
 # ~/.coi/config.toml
 [network]
 mode = "open"
+block_metadata_endpoint = false
 ```
 
-This disables egress filtering but allows you to work immediately. If you also want Coi to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](Network-Isolation#running-without-sudo-use_sudo--false)).
+This disables all egress filtering but allows you to work immediately. Open mode blocks the cloud metadata endpoint with nftables, so without nftables it needs `block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). If you also want Coi to never invoke `sudo` for network operations, add `use_sudo = false` (see [Running without sudo](Network-Isolation#running-without-sudo-use_sudo--false)).
 
 ## Option 2: Install and Configure nftables (Recommended)
 
@@ -54,7 +55,7 @@ Always validate with `visudo` first: a syntax error in `/etc/sudoers.d` disables
 - Allowlist mode: Block all DNS, allow gateway DHCP only, block RFC1918, 100.64.0.0/10 and 169.254.0.0/16 (except the ports of private `[[network.hosts]]` entries; with `allow_local_network_access`: allow RFC1918 and 100.64.0.0/10 instead, on `allowed_ports` if set, and block 169.254.0.0/16 unless `block_metadata_endpoint = false`), allow the allowlisted IPs on their ports, block all else
 - Open mode: block 169.254.0.0/16 unless `block_metadata_endpoint = false`, allow all else
 - Traffic to the host itself (restricted and allowlist mode, unless `allow_host_access` is set): allow replies, DHCP, ping and (restricted mode only) DNS to the gateway, allow the ports of `[[network.hosts]]` and `allowed_domains` entries that name a host address, block all else; see [Container Access to Host Services](Network-Isolation#container-access-to-host-services)
-- In open mode, if `nft` is unavailable and the host's FORWARD policy is DROP, Coi falls back to iptables rules for the network the container's `eth0` is attached to, so container traffic can still be forwarded (restricted/allowlist always require nft)
+- In open mode with `block_metadata_endpoint = false` and `use_sudo` not set to `false`, if `nft` is unavailable, `iptables` is available and the host's FORWARD policy is DROP, Coi falls back to iptables rules for the network the container's `eth0` is attached to, so container traffic can still be forwarded (restricted/allowlist always require nft)
 
 ## Bridge Forwarding Rules at Launch
 
