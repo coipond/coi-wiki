@@ -9,7 +9,7 @@ This page documents breaking changes between Coi versions and how to migrate. Ch
 ```bash
 coi update          # get the 0.18.0 binary
 coi version         # confirm 0.18.0
-coi build --force   # rebuild the image to get the /tmp size limit
+coi build --force   # rebuild the image (needed for the /tmp size limit)
 ```
 
 ## Breaking: Config
@@ -35,18 +35,20 @@ coi build --force   # rebuild the image to get the /tmp size limit
 
 ## Breaking: Network Isolation
 
-- **`restricted` and `allowlist` modes need NIC anti-spoofing on `eth0`, also on a reused persistent container** - coi sets the missing keys when it restarts the container and refuses to start when it cannot. `open` mode still only warns. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for the keys and how to set them by hand.
+- **`restricted` and `allowlist` modes need NIC anti-spoofing on `eth0`, also on a reused persistent container** - coi sets the missing keys when `coi shell` or `coi run` restarts a stopped container, and refuses to start when it cannot. It also refuses a running container, or one named with `--container`, that lacks them; stop a running one with `coi container stop <name>` and launch again. `open` mode still only warns. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for the keys and how to set them by hand.
 
 ## Breaking: Security Monitor
 
-- **A connection attempt the firewall rejects is a WARNING, not a HIGH threat** - it no longer pauses the container. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. `coi monitor` rates them the same way. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **A connection attempt the firewall rejects is a WARNING, not a HIGH threat, in the HIGH network checks** - it no longer pauses the container. The CRITICAL checks are not affected; when coi cannot get the container's IP address, rejected attempts stay HIGH. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. `coi monitor` rates them the same way. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
 - **Writes to the `code` user's persistence and credential files are flagged** - `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile`, the user crontab and the tool credential files coi copies in. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
 
 ## Notes
 
 - **Right-click no longer opens tmux's menu** - a right-click goes to the program in the pane, Shift+right-click reaches the terminal's menu, and the wheel still scrolls. Set `[shell.tmux] right_click_menu = true` to keep tmux's menu; in a persistent container it comes back after the tmux server restarts.
 - **The `hardened` profile uses `allowlist` network mode** - with a default host list; `coi profile info hardened` shows it. See [Profiles - Built-in `hardened` Profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos).
-- **`/tmp` files are no longer removed after one hour unused** - `[limits.disk] tmp_max_age` (default `"7d"`) and `tmp_max_size` (default `"4GiB"`) replace that rule; `"0"` turns a limit off. The size limit takes effect after `coi build --force`. See [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
+- **`/tmp` files are no longer removed after one hour unused** - `[limits.disk] tmp_max_age` (default `"7d"`) and `tmp_max_size` (default `"4GiB"`) replace that rule; `"0"` turns a limit off. The size limit needs an image rebuilt with `coi build --force`; a persistent container keeps its image until it is recreated. See [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
+- **Session start fails when a protected path cannot be protected** - `coi shell` and `coi run` stop with an error instead of continuing without that path protected. See [Security Best Practices - How It Works](Security-Best-Practices#how-it-works).
+- **`coi container exec --capture` keeps the command's exit code** - an Incus error no longer collapses it to `1` or prefixes the JSON `stderr`. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
 
 # Upgrading to 0.17
 
