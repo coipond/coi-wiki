@@ -166,7 +166,7 @@ Coi accepts `:53` only to the listed IPv4 addresses and rejects every other off-
 
 ### Egress Port Allowlist (`allowed_ports`)
 
-Restrict which destination ports the container may reach. In restricted mode this caps the otherwise-open internet egress. In allowlist mode it is only the default for `allowed_domains` and [`[[network.hosts]]`](Static-Host-Entries) entries that name no port: an entry with its own ports uses those instead (see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)). Everything else is rejected (ICMP echo still works, so `ping`/health checks are fine):
+Restrict which destination ports the container may reach. In restricted mode this caps the otherwise-open internet egress. In allowlist mode it is the default for `allowed_domains` and [`[[network.hosts]]`](Static-Host-Entries) entries that name no port: an entry with its own ports uses those instead (see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)). In both modes it also caps the local network opened by `allow_local_network_access` (see below). Everything else is rejected (ICMP echo still works, so `ping`/health checks are fine):
 
 ```toml
 [network]

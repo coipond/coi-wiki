@@ -162,7 +162,7 @@ coi clean --orphans
 coi clean --orphans --dry-run
 ```
 
-`coi clean`, `--pools` and `--all` keep persistent containers (stopped is their normal idle state) and print how many they kept, for example `Kept 2 stopped persistent container(s); add --include-persistent to delete them.` Add `--include-persistent` to delete them too; the lists of containers to delete mark them `(persistent)`. A container that only its saved session marks as persistent gets the `user.coi.persistent` key from `coi clean`, so it stays persistent after `coi clean --sessions` deletes that session.
+`coi clean`, `--pools` and `--all` keep persistent containers (stopped is their normal idle state) and print how many they kept, for example `Kept 2 stopped persistent container(s); add --include-persistent to delete them.` Add `--include-persistent` to delete them too; the lists of containers to delete mark them `(persistent)`. A container that only its saved session marks as persistent gets the `user.coi.persistent` key from `coi clean` (not with `--dry-run`), so it stays persistent after `coi clean --sessions` deletes that session.
 
 By default `coi clean` deletes every stopped Coi container that is not persistent. To keep recently used ones, set `[clean] stopped_older_than` in `~/.coi/config.toml` or a profile:
 
