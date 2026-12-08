@@ -41,7 +41,7 @@ The JSON output sets `image_outdated` to `true` for that container (`false` for 
 
 ### Stop and Freeze Reason
 
-When the security monitor pauses a container, the runtime limit stops it, `coi container stop` stops a coi container, or `coi shutdown` stops any container, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
+When the security monitor pauses a container, the runtime limit stops it, `coi freeze` freezes it, `coi container stop` stops a coi container, or `coi shutdown` stops any container, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
 
 ```text
     Reason: max_duration (2026-11-28T03:00:00Z)
@@ -51,7 +51,7 @@ When the security monitor pauses a container, the runtime limit stops it, `coi c
 
 - `monitor:<threat title>`: the security monitor paused the container (see [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers)).
 - `max_duration`: the runtime limit stopped it (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)).
-- `user`: `coi container stop` stopped it, or `coi shutdown` stopped it and could not delete it.
+- `user`: `coi freeze` froze it, `coi container stop` stopped it, or `coi shutdown` stopped it and could not delete it.
 
 `coi unfreeze`, a `coi container start` that leaves a coi container running, and a `coi shell` or `coi run` session that reuses the container clear both keys. When `coi container start` stops the container again because its network isolation cannot be applied, the reason stays. An ephemeral container is deleted when it stops, so no reason is left on it. If coi cannot record or clear the reason, it logs a warning; the pause or stop still holds.
 
@@ -128,6 +128,30 @@ coi shutdown --all --force
 - When some of the named containers cannot be shut down (the container does not exist, coi cannot check whether it exists, or its delete fails), the others are still shut down. Then `coi shutdown` exits `1` with `failed to shut down X of Y container(s): <names>`. A container that coi stopped but could not delete keeps the stop reason `user` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 - A name given twice, or an alias and its container name, is shut down once.
 - With `--all`, a container that cannot be shut down is not an error. `coi shutdown --all` fails only when nothing was shut down.
+
+### Freeze Containers
+
+`coi freeze` freezes a running Coi container: its processes stop at once and keep their memory state. `coi unfreeze` resumes it (see [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers)).
+
+```bash
+# Freeze a specific container
+coi freeze <container-name>
+
+# Freeze a container by alias
+coi freeze <alias>
+
+# Freeze this workspace's running container
+coi freeze
+
+# Freeze slot 2 of this workspace
+coi freeze --slot=2
+```
+
+- Without a container name, `coi freeze` freezes the running container of the current workspace: the one of `--slot`, or the only running one. Without `--slot`, when the workspace has more than one running container, it lists them and exits `2`; pick one with `--slot` or a container name. When the workspace has no running container, it exits `4`.
+- `<alias>-<N>` names slot `N` of an alias (see [Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots)). An alias, or `<alias>-<N>`, that does not match exactly one running container makes `coi freeze` exit `1`.
+- A container name together with `--slot`, or more than one argument, exits `2`. A container name or `--slot` that names no existing container exits `4`.
+- `coi freeze` refuses a container whose name does not start with the container prefix (see [Running Coi Next to Other Incus Containers](#running-coi-next-to-other-incus-containers)), a container that is already frozen and a container that is not running.
+- It records the reason `user`, so `coi list` shows `Reason: user` (see [Stop and Freeze Reason](#stop-and-freeze-reason)). If coi cannot record the reason, it warns; the freeze still holds.
 
 ### Clean Up
 
@@ -497,7 +521,7 @@ For entries that should be present on every launch, declare them in `[[network.h
 
 ## Running Coi Next to Other Incus Containers
 
-- **Container names:** `coi list`, `coi df`, `coi kill --all`, `coi shutdown --all`, `coi clean`, `coi clean --pools`, `coi attach`, `coi tmux list`, `coi snapshot list` and `coi unfreeze` act only on containers whose name starts with the container prefix: `coi-` by default, or the value of `COI_CONTAINER_PREFIX` (see [Environment Variables](Configuration#environment-variables)). The prefix must be at the start of the name, so `web-coi-db` is not a Coi container. Do not start the names of your other containers with the prefix: `coi kill --all`, for example, would delete them.
+- **Container names:** `coi list`, `coi df`, `coi kill --all`, `coi shutdown --all`, `coi clean`, `coi clean --pools`, `coi attach`, `coi tmux list`, `coi snapshot list`, `coi freeze` and `coi unfreeze` act only on containers whose name starts with the container prefix: `coi-` by default, or the value of `COI_CONTAINER_PREFIX` (see [Environment Variables](Configuration#environment-variables)). The prefix must be at the start of the name, so `web-coi-db` is not a Coi container. Do not start the names of your other containers with the prefix: `coi kill --all`, for example, would delete them.
 - **Profiles, networks and storage pools:** The `coi` commands do not change them. `install.sh` does: on a host with no managed network and no storage pool it runs `incus admin init --auto`, and when it creates its `zfs-pool` (or `btrfs-pool`) it sets the root disk of the `default` profile to that pool.
 - **Firewall:** Coi's network-isolation rules are in its own `ip coi` and `netdev coi` nftables tables and match only Coi containers, by their IP or by their host-side veth (see [nftables Setup](nftables-Setup#key-points)). The `coi-bridge-forward` ACCEPT rules that Coi can add to the host's FORWARD chain apply to all traffic of the network they are added for (the default Incus profile's bridge, or the network a Coi container's `eth0` is attached to), including your other containers on it (see [Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
 - **`coi clean --orphans`:** Removes only host-side veths that Coi recorded in `~/.coi/veths`, that have no master bridge and that no Incus instance uses. Coi records a container's host veth when it starts the container and sets up its network. The host-side veth of every Incus instance in every project is kept, including the veths of routed and p2p NICs, which have no bridge. `coi health` counts the same veths as orphaned.
@@ -511,9 +535,9 @@ Scripts (CI, cron) can test Coi's exit code:
 |------|---------|-------------|
 | `0` | Success | |
 | `1` | Unclassified failure | Any command, for an error that has no code of its own |
-| `2` | Bad flags, arguments or format | Command checks, for example an invalid `--format` or `--slot`, `coi kill --slot`, `coi attach` with both a container name and a positive `--slot`, `coi kill --all` with container names, `coi shutdown --slot`, `coi shutdown --all` with container names, or conflicting `coi run --prompt` options. Also a wrong number of arguments for a command that checks it (for example `coi build x` or `coi list foo`, or `coi kill`, `coi shutdown` or `coi persist` without container names). An unknown command and flag parse errors (an unknown flag, a flag value of the wrong type) exit `1`. |
+| `2` | Bad flags, arguments or format | Command checks, for example an invalid `--format` or `--slot`, `coi kill --slot`, `coi attach` with both a container name and a positive `--slot`, `coi kill --all` with container names, `coi shutdown --slot`, `coi shutdown --all` with container names, `coi freeze` with both a container name and `--slot`, or conflicting `coi run --prompt` options. Also a wrong number of arguments for a command that checks it (for example `coi build x` or `coi list foo`, or `coi kill`, `coi shutdown` or `coi persist` without container names). An unknown command and flag parse errors (an unknown flag, a flag value of the wrong type) exit `1`. |
 | `3` | Incus is not installed or not reachable | `coi shell`, `coi run`, `coi build`, `coi image list` and `coi df`, which check Incus first. Other commands can exit `3` when an Incus call fails because Incus is missing or its daemon does not answer. See [Incus Is Not Available](Troubleshooting#incus-is-not-available). |
-| `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist. Other commands can exit `4` when Incus reports `instance not found`. |
+| `4` | The targeted container does not exist | `coi shell --container <name>` and `coi freeze <name>` when that container does not exist. Other commands can exit `4` when Incus reports `instance not found`. |
 | `5` | The configuration could not be loaded, parsed or validated | Every command that loads the configuration. `coi health` runs with the default config instead; `coi validate` and `coi schema` do not load it. |
 
 `coi run` exits with the command's exit code (with `--prompt`, the agent's), so a `2`-`5` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. When coi cannot read the command's exit code (see [Execute Commands](#execute-commands)), it exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
