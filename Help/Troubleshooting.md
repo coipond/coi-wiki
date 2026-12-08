@@ -243,9 +243,9 @@ incus exec <container-name> -- chown -R <your-uid>:<your-uid> /home/code
 
 **Symptom:** Security features like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
 
-**Cause:** A higher-priority config layer (global → project → CLI) sets the field to `false`.
+**Cause:** A config layer of higher priority sets the field to `false`, or another setting overrides it: for example, `allow_local_network_access = true` turns private-network blocking off while `block_private_networks` stays `true`.
 
-**Fix:** A field that a higher-priority config file omits does not override the lower-priority value, so only a layer that sets the field to `false` turns the setting off. Remove that setting from the layer.
+**Fix:** A field that a config file omits does not override the value from a lower-priority layer. Find the layer that sets the field to `false`, or the overriding setting, and remove it. A project config's `block_private_networks = false` is ignored with a warning.
 
 **Verification:** Check that your security settings are applied:
 
@@ -315,23 +315,23 @@ Warning: could not ensure bridge forwarding rules: could not determine bridge na
 
   Replace `incusbr0` with the bridge name from the warning.
 
-When the FORWARD chain already accepts the bridge's traffic, Coi prints no warning, even if it cannot run `iptables` through sudo.
+When Coi can read the FORWARD chain through `nft` and the chain accepts the bridge's traffic, Coi prints no warning, even if it cannot run `iptables` through sudo.
 
 ## Settings.json Overwritten (Lost API Credentials)
 
 **Symptom:** Your `~/.claude/settings.json` is overwritten with sandbox/bypass settings after running `coi shell`. Custom settings like AWS Bedrock credentials, environment variables, or personal preferences are lost.
 
-**Cause:** Coi writes sandbox permissions into `~/.claude/settings.json` during session setup.
+**Cause:** The existing `~/.claude/settings.json` is not valid JSON. Coi then warns `Existing <file> has invalid JSON, overwriting with sandbox settings` and writes only the sandbox settings.
 
-**Fix:** Coi performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
+**Fix:** When the file is valid JSON, Coi performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
 
-If your settings are already lost, restore them from backup or recreate them.
+Fix the JSON before the next session. If your settings are already lost, restore them from backup or recreate them.
 
 ## Sandbox Context Duplicated in ~/.claude/CLAUDE.md
 
-**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container keeps growing — the Coi sandbox context appears multiple times — and Claude Code eventually warns the file exceeds its 40k-character limit.
+**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container holds the Coi sandbox context multiple times, and Claude Code warns the file exceeds its 40k-character limit.
 
-**Cause:** The file holds unmarked copies of the sandbox context block, one per session that appended it without checking for a prior copy, so a persistent container reused across many sessions accumulates them (one report hit 16 copies / 108k characters).
+**Cause:** The file holds unmarked copies of the sandbox context block (one report hit 16 copies / 108k characters).
 
 **Fix:** The block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — unmarked copies are removed. Start a session; no manual cleanup needed.
 
@@ -543,7 +543,7 @@ systemctl is-enabled udisks2.service
 
 **Symptom:** Running as the non-root user: Chrome reports it has no usable sandbox, rootless `podman` / `buildah` cannot set up their user namespace, `flatpak` apps will not start, or a plain `unshare -Ur` fails with `write failed /proc/self/uid_map: Operation not permitted`.
 
-**Cause:** The host restricts unprivileged user namespaces (Ubuntu 24.04+, `kernel.apparmor_restrict_unprivileged_userns = 1`), and the restriction applies inside containers. Ubuntu exempts specific programs through AppArmor profiles, but the coi image no longer loads the guest's AppArmor profiles - see [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container).
+**Cause:** The host restricts unprivileged user namespaces (Ubuntu 24.04+, `kernel.apparmor_restrict_unprivileged_userns = 1`), and the restriction applies inside containers. Ubuntu exempts specific programs through AppArmor profiles, but the coi image masks `apparmor.service`, so the guest's AppArmor profiles are not loaded - see [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container).
 
 **What to do:**
 
