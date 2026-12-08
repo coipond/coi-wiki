@@ -65,14 +65,15 @@ With this enabled, if your project is at `/home/user/projects/my-app`, it is mou
 
 ## Can I Use Docker and Docker Compose Inside Coi?
 
-**Yes, with `coi-default` and images built on it.** Coi automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. With these images, Docker and Docker Compose work out of the box without any additional configuration (unless Docker support is disabled via `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false`, or the built-in `hardened` profile). With any other image, Docker, Docker Compose and access without `sudo` depend on what its own build installs and configures (see [Image Management - Creating Custom Images](Image-Management#creating-custom-images)).
+**Yes, with `coi-default` (the image [`coi build`](Image-Management#base-image) builds) and images built on it.** Coi automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. Docker and Docker Compose then work out of the box without any additional configuration, and Docker commands work without `sudo`: the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership. `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false` and the built-in `hardened` profile turn Docker support off.
 
-In `coi-default` and images built on it, Docker commands also work without `sudo` - the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership.
+With any other image, Docker, Docker Compose and access without `sudo` depend on what its own build installs and configures (see [Image Management - Creating Custom Images](Image-Management#creating-custom-images)).
 
 If Docker commands fail, verify that:
 
-1. Your Coi image was built with the latest `coi build`
-2. You are using `coi shell` (not raw `incus exec`)
+1. None of the settings above turns Docker support off
+2. Your image has Docker installed: `coi-default` built with the latest `coi build`, an image built on it, or an image whose own build installs Docker
+3. You are using `coi shell` (not raw `incus exec`)
 
 ## How Do I Add Extra Context Files (Agents, Rules, Configs) Into My Container?
 
