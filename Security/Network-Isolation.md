@@ -307,7 +307,7 @@ Need a fixed name→address mapping (a DB at `10.0.0.5`, an internal service rea
 
 ## nftables Setup
 
-Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
+Restricted/allowlist modes, learn mode and open mode's cloud metadata block need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
 
 **→ See [nftables Setup](nftables-Setup)** for the quick open-mode workaround, the install + sudoers steps, how the FORWARD-chain rules work, and orphaned-rule cleanup.
 
@@ -333,4 +333,4 @@ Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`
 - [Profiles](Profiles) - Per-profile network mode settings
 - [Port Publishing](Port-Publishing) - Reaching container services at `localhost:<port>` without weakening isolation
 - [Static Host Entries](Static-Host-Entries) - custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
-- [nftables Setup](nftables-Setup) - installing nftables + the sudoers rule for restricted/allowlist modes
+- [nftables Setup](nftables-Setup) - installing nftables + the sudoers rule for restricted/allowlist modes, learn mode and open mode's cloud metadata block
