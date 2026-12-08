@@ -12,7 +12,7 @@ A Docker container with a volume mount gives you filesystem isolation - but that
 | **Credential isolation** | Manual (you decide what to mount) | Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host; the AI tool and every process it starts can read them) |
 | **Reverse shell detection** | No | Optional (real-time process monitoring; off by default, needs `[monitoring] enabled`) |
 | **Data exfiltration detection** | No | Optional (filesystem I/O monitoring, plus nftables network logging with `[monitoring.nft] enabled`; off by default, needs `[monitoring] enabled`) |
-| **Network filtering** | Basic (`--network none` or full access) | Granular (restricted/allowlist/open modes) |
+| **Network filtering** | Basic (`--network none` or full access) | Granular (restricted/allowlist/open/learn modes) |
 | **C2 port detection** | No | Optional (nftables logs connections to known C2 ports, does not block them; off by default, needs `[monitoring] enabled` and `[monitoring.nft] enabled`) |
 | **Cloud metadata protection** | No | Yes (169.254.169.254 blocked) |
 | **Supply-chain attack prevention** | No | Yes (`.git/hooks`, `.vscode`, `.husky` read-only) |
@@ -59,7 +59,7 @@ Coi also includes [security monitoring](Security-Monitoring) that does not exist
 | Aspect | Distrobox | Coi |
 |--------|-----------|-----|
 | **Home directory** | Shared with host | Isolated per slot |
-| **Network** | Shared with host | Isolated (restricted/allowlist/open) |
+| **Network** | Shared with host | Isolated (restricted/allowlist/open/learn) |
 | **Host filesystem** | Broadly accessible | Only workspace mounted |
 | **Credentials** | Fully exposed | By default, only the AI tool's own credentials, copied in if they exist on the host |
 | **Security monitoring** | None | Optional (real-time threat detection; off by default, needs `[monitoring] enabled`) |

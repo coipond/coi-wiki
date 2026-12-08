@@ -181,7 +181,7 @@ Coi is probably overkill when:
 
 - [Limits and Non-Goals](Limits-and-Non-Goals) - What Coi does not protect by default, and its non-goals
 - [Security Monitoring](Security-Monitoring) - Full event catalog, severity levels, and monitoring configuration
-- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, and open network modes
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, open and learn network modes
 - [Security Best Practices](Security-Best-Practices) - Recommended settings for different risk levels
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How ephemeral and persistent sessions work
 - [FAQ](FAQ) - Common questions about Coi's security model and comparisons with other tools

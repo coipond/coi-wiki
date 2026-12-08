@@ -651,7 +651,7 @@ See the [Profiles](Profiles) wiki page for complete documentation including conf
 ## See Also
 
 - [Profiles](Profiles) - Reusable config bundles that extend per-project settings
-- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, and open network modes
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, open and learn network modes
 - [Supported Tools](Supported-Tools) - Tool-specific configuration options
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How containers and sessions use your config
 - [Security Best Practices](Security-Best-Practices) - Recommended security settings
