@@ -134,6 +134,13 @@ When `max_duration` is set and `auto_stop = true`:
 
 After the stop, coi records the stop reason `max_duration` on a container that is not ephemeral (an ephemeral one is deleted on the stop), and a `coi shell` or `coi run` session that reuses the container clears it (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)).
 
+`coi run` prints these lines on stderr; its stdout and exit code are unchanged:
+
+- when the run starts: `[limits] Container will auto-stop after <duration>`, or with `auto_stop = false`: `[limits] Runtime limit is <duration>; auto_stop is disabled, the container will not be stopped`;
+- when the limit is reached: `[limits] Runtime limit reached (<duration>), stopping container gracefully...` (or `forcefully`), then `[limits] Container stopped due to runtime limit`.
+
+So a run that coi stopped at the limit can be told apart from an agent failure, although both can end with `Command exited with code 143`.
+
 Example:
 ```toml
 # Auto-stop after 2 hours
