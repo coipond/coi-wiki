@@ -1,6 +1,6 @@
 # nftables Setup
 
-Network isolation (restricted/allowlist modes) and open mode's cloud metadata block require nftables. If you see the error "nft is not available or passwordless sudo is not configured", you have two options.
+Network isolation (restricted/allowlist modes), learn mode (see [Learn Mode](Network-Isolation#learn-mode)), and open mode's cloud metadata block require nftables. If you see the error "nft is not available or passwordless sudo is not configured", you have two options.
 
 > This page covers the egress-isolation firewall (the FORWARD-chain rules that enforce network modes). The separate ruleset used by the security monitor is documented in [nftables Monitoring Internals](nftables-Monitoring-Internals).
 
@@ -54,8 +54,9 @@ Always validate with `visudo` first: a syntax error in `/etc/sudoers.d` disables
 - Restricted mode: Allow gateway (forward chain), allow port 53 to the `dns_servers` and block it to all else (only if `dns_servers` is set), block RFC1918 and 100.64.0.0/10 (with `allow_local_network_access`: allow them instead, on `allowed_ports` if set; with `block_private_networks = false`: no block), block 169.254.0.0/16 unless `block_metadata_endpoint = false`, allow all else (with `allowed_ports`: only those ports and ping, block the rest). A project config cannot set `allow_local_network_access = true`, `block_private_networks = false` or `block_metadata_endpoint = false` (see [Restricted Mode](Network-Isolation#restricted-mode-default))
 - Allowlist mode: Block all DNS, allow gateway DHCP only, block RFC1918, 100.64.0.0/10 and 169.254.0.0/16 (except the ports of private `[[network.hosts]]` entries; with `allow_local_network_access`: allow RFC1918 and 100.64.0.0/10 instead, on `allowed_ports` if set, and block 169.254.0.0/16 unless `block_metadata_endpoint = false`), allow the allowlisted IPs on their ports, block all else
 - Open mode: block 169.254.0.0/16 unless `block_metadata_endpoint = false`, allow all else
+- Learn mode: as open mode, and record each new connection (see [Learn Mode](Network-Isolation#learn-mode))
 - Traffic to the host itself (restricted and allowlist mode, unless `allow_host_access` is set): allow replies, DHCP, ping and (restricted mode only) DNS to the gateway, allow the ports of `[[network.hosts]]` and `allowed_domains` entries that name a host address, block all else; see [Container Access to Host Services](Network-Isolation#container-access-to-host-services)
-- In open mode with `block_metadata_endpoint = false` and `use_sudo` not set to `false`, if `nft` is unavailable, `iptables` is available and the host's FORWARD policy is DROP, Coi falls back to iptables rules for the network the container's `eth0` is attached to, so container traffic can still be forwarded (restricted/allowlist always require nft)
+- In open or learn mode with `block_metadata_endpoint = false` and `use_sudo` not set to `false`, if `nft` is unavailable, `iptables` is available and the host's FORWARD policy is DROP, Coi falls back to iptables rules for the network the container's `eth0` is attached to, so container traffic can still be forwarded (restricted/allowlist always require nft)
 
 ## Bridge Forwarding Rules at Launch
 
