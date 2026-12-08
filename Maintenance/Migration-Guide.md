@@ -2,6 +2,52 @@
 
 This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
+# Upgrading to 0.18
+
+0.18.0 makes config files strict, renames the tmux setting, changes what the security monitor flags and checks the NIC anti-spoofing of reused persistent containers. Fix your config files first: coi no longer loads a file with an unknown or removed key.
+
+```bash
+coi update          # get the 0.18.0 binary
+coi version         # confirm 0.18.0
+coi build --force   # rebuild the image to get the /tmp size limit
+```
+
+## Breaking: Config
+
+- **Config files refuse unknown keys** - `~/.coi/config.toml`, `$COI_CONFIG` and a project `.coi/config.toml` fail to load and name each unknown key, as profiles already did. Removed sections fail too: delete `[network.logging]`. See [Configuration](Configuration).
+- **`[shell] use_tmux` is renamed to `[shell.tmux] enabled`** - the old key fails to load:
+
+  ```toml
+  # Before
+  [shell]
+  use_tmux = false
+
+  # After
+  [shell.tmux]
+  enabled = false
+  ```
+
+- **Removed config-shaped flags fail as plain unknown flags** - `--tmux`, `--tool`, `--image`, `--persistent`, `coi build --compression` and `coi shutdown --timeout` no longer print a migration hint. For their config replacements, see [Config-Shaped CLI Flags Were Removed](#1-config-shaped-cli-flags-were-removed); `--tmux` maps to `[shell.tmux] enabled`.
+
+## Breaking: Commands
+
+- **`coi list` rejects positional arguments** - `coi list foo` exits `2` instead of ignoring `foo`. Filter with `--running`, `--stopped` or `--status`. See [Container Operations - List Containers](Container-Operations#list-containers).
+
+## Breaking: Network Isolation
+
+- **`restricted` and `allowlist` modes need NIC anti-spoofing on `eth0`, also on a reused persistent container** - coi sets the missing keys when it restarts the container and refuses to start when it cannot. `open` mode still only warns. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for the keys and how to set them by hand.
+
+## Breaking: Security Monitor
+
+- **A connection attempt the firewall rejects is a WARNING, not a HIGH threat** - it no longer pauses the container. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. `coi monitor` rates them the same way. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **Writes to the `code` user's persistence and credential files are flagged** - `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile`, the user crontab and the tool credential files coi copies in. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+
+## Notes
+
+- **Right-click no longer opens tmux's menu** - a right-click goes to the program in the pane, Shift+right-click reaches the terminal's menu, and the wheel still scrolls. Set `[shell.tmux] right_click_menu = true` to keep tmux's menu; in a persistent container it comes back after the tmux server restarts.
+- **The `hardened` profile uses `allowlist` network mode** - with a default host list; `coi profile info hardened` shows it. See [Profiles - Built-in `hardened` Profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos).
+- **`/tmp` files are no longer removed after one hour unused** - `[limits.disk] tmp_max_age` (default `"7d"`) and `tmp_max_size` (default `"4GiB"`) replace that rule; `"0"` turns a limit off. The size limit takes effect after `coi build --force`. See [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
+
 # Upgrading to 0.17
 
 0.17.0 changes network isolation and what the security monitor flags, reuses persistent containers by default and builds the image from Ubuntu 26.04 LTS by default. The image changes reach only images built with 0.17.0.
