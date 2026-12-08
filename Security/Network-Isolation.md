@@ -178,7 +178,7 @@ This turns "installed a malicious package that now scans the LAN" into a far sma
 
 ### Per-Destination Ports (`allowed_domains` with `:ports`)
 
-In allowlist mode, `allowed_ports` is one port set for every allowlisted host that names no port. When destinations legitimately need different ports, scope each `allowed_domains` entry individually with a `:ports` suffix - a single port, a comma list, or a `lo-hi` range:
+When destinations legitimately need different ports, scope each `allowed_domains` entry individually with a `:ports` suffix - a single port, a comma list, or a `lo-hi` range:
 
 ```toml
 [network]
@@ -193,7 +193,7 @@ allowed_domains = [
 ]
 ```
 
-Each destination is then reachable only on its own ports, which `allowed_ports` neither widens nor narrows: with `allowed_ports = [80, 443]`, `"api.anthropic.com:443"` is reachable on 443 only and `"api.anthropic.com"` on 80 and 443. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
+Each destination is then reachable only on its own ports, which `allowed_ports` neither widens nor narrows. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
 
 A port suffix does not open a private address: an entry in a private range stays blocked as described in [Allowlist Mode](#allowlist-mode). With `allow_local_network_access = true`, a suffix on an RFC1918 or 100.64.0.0/10 entry does not limit it either: local access accepts those ranges on every port, or on the global `allowed_ports` if set, and the entry's own ports are reachable as well; port 53 stays blocked in every case. To reach one LAN service only on its ports, keep local access off and use a `[[network.hosts]]` entry with `ports` (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). A 169.254.0.0/16 entry keeps its ports: when it is reachable (`allow_local_network_access = true` and `block_metadata_endpoint = false`), only its own ports are open. An entry that names an address of the host itself is the exception: the host opens it on its ports, within the limits in [Container Access to Host Services](#container-access-to-host-services).
 

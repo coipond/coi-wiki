@@ -111,7 +111,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[security]` | section | Security settings (`host_immutable`, `protected_paths`, `additional_protected_paths`, `writable_paths`, `secret_paths`, …). From a project profile only the add-only `additional_protected_paths` and `secret_paths` are honored; the rest are **trusted-scope only** |
 | `[monitoring]` | section | Security monitoring settings |
 | `[timezone]` | section | Timezone settings (`mode`, `name`) |
-| `[shell]` | section | Shell settings (`[shell.tmux]`: `enabled`, default `true`; `right_click_menu`, default `false`) |
+| `[shell.tmux]` | section | tmux settings (`enabled`, default `true`; `right_click_menu`, default `false`) |
 | `[[sockets]]` | array | Forward host Unix sockets into the container (`host`, `container`, `env`); gated behind `coi trust` from a project profile |
 | `[ports]` | section | Publish container TCP ports on the host (`pool`, `[[ports.map]]`); gated behind `coi trust` from a project profile. See [Port Publishing](Port-Publishing) |
 | `[clean]` | section | `coi clean` settings (`stopped_older_than`, see [Clean Up](Container-Operations#clean-up)). **Trusted-scope only** — ignored (with a warning) in a project profile |
