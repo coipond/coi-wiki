@@ -14,7 +14,7 @@ coi shell
 ```
 
 ```toml
-# Explicit tool selection (config or profile; the --tool flag was removed)
+# Explicit tool selection (config or profile)
 [tool]
 name = "claude"
 ```
@@ -54,12 +54,12 @@ Open-source AI coding agent from [opencode.ai](https://opencode.ai).
 name = "opencode"
 ```
 
-A per-tool [profile](Profiles) is the ergonomic equivalent of the removed `--tool` flag: `coi shell --profile opencode-dev` carries the tool's whole setup, not just its name.
+A per-tool [profile](Profiles) selects the tool from the command line: `coi shell --profile opencode-dev` carries the tool's whole setup, not just its name.
 
 **Configuration:**
 
 - Config file: `~/.config/opencode/opencode.json` (XDG-compliant location)
-- Session storage: opencode's data dirs (`~/.local/share/opencode/` with its SQLite session database, and `~/.local/state/opencode/`) are mounted from per-workspace host dirs under `~/.coi/tool-data/opencode/<workspace-hash>/`, so they survive ephemeral containers and stay out of the workspace. Data that an older coi kept in the workspace (`.local/share/opencode/`, `.local/state/opencode/`) is moved once, to opencode (`tool-data/opencode/`); [opencode2](#opencode2-opencode-v2) never takes it. If the move fails, coi warns and the data stays in the workspace. If opencode2 on 0.16.0 already took it, see [Migration Guide - Upgrading to 0.16](Migration-Guide#upgrading-to-016) to move it back.
+- Session storage: opencode's data dirs (`~/.local/share/opencode/` with its SQLite session database, and `~/.local/state/opencode/`) are mounted from per-workspace host dirs under `~/.coi/tool-data/opencode/<workspace-hash>/`, so they survive ephemeral containers and stay out of the workspace. Data in the workspace (`.local/share/opencode/`, `.local/state/opencode/`) is moved once, to opencode (`tool-data/opencode/`); [opencode2](#opencode2-opencode-v2) never takes it. If the move fails, coi warns and the data stays in the workspace. If opencode2 already took it, see [Migration Guide - Upgrading to 0.16](Migration-Guide#upgrading-to-016) to move it back.
 - Resume: `coi shell --resume` with `[tool] name = "opencode"` configured (or `--continue`, both are aliases). As for the other tools, it needs a saved session for the workspace, and when you pass both flags, a session ID wins over a flag without one (see [`--resume` Flag](Container-Lifecycle-and-Sessions#--resume-flag)). In that session, coi opens the workspace's latest opencode session with `opencode --session <id>`; when it finds none, it starts opencode with `--continue`.
 - Permissions: in bypass mode (the default) coi also starts opencode with `--auto`, which approves everything that is not explicitly denied. Otherwise an `ask` rule in the host or workspace `opencode.json`, an agent's permission or `OPENCODE_PERMISSION` would win over coi's `"*": "allow"`, as OpenCode applies the last matching rule. `--auto` needs OpenCode 1.18 or later; `coi build` installs a newer one. With `permission_mode = "interactive"` coi does not pass `--auto`.
 
@@ -119,7 +119,7 @@ opencode2 launches like [opencode](#opencode): same flags and the same config di
 - Launch: coi starts opencode2 with `--standalone` (`coi run --prompt`, which needs bypass mode, runs `opencode2 run --standalone --auto`), so no background `opencode serve --service` outlives the session: opencode2's own server exits with it.
 - Config files: coi copies the host's `opencode.json` and `cli.json` (v2's TUI config) instead of opencode's `opencode.json` and `tui.json`. `opencode.jsonc` is not copied: v2 loads it after `opencode.json`, so its settings would win over the sandbox settings coi merges into `opencode.json`.
 - Permissions: in bypass mode (the default) coi also starts opencode2 with `--auto`, which approves everything that is not explicitly denied. Otherwise a v2 `permissions` rule with `ask`, in the host or the workspace config, would win over coi's v1 `permission` setting. With `permission_mode = "interactive"` coi does not pass `--auto`.
-- Session storage: the same data dirs as opencode, mounted from `~/.coi/tool-data/opencode2/<workspace-hash>/` on the host. opencode2 never takes the data an older coi kept in the workspace (see [opencode](#opencode)), and OpenCode v1 history is not imported.
+- Session storage: the same data dirs as opencode, mounted from `~/.coi/tool-data/opencode2/<workspace-hash>/` on the host. opencode2 never takes the data in the workspace (see [opencode](#opencode)), and OpenCode v1 history is not imported.
 - Plan files: OpenCode v2's Plan agent writes plans to `~/.opencode/plan`. coi mounts that dir from `~/.coi/tool-data/opencode2/<workspace-hash>/plan/` on the host, so plans survive ephemeral containers. A workspace's own `.opencode/plan` is not touched. A persistent container that does not have this mount yet gets it the next time coi starts it (not with `coi shell --container`). The plans it already holds in `~/.opencode/plan` are copied to the host dir first; a plan of the same name already there is kept, and coi warns that the container's copy stays hidden. If the copy fails, coi warns and the plans stay in the container, hidden by the mount.
 - coi's saved sessions are kept apart from opencode's (`sessions-opencode2`). A saved opencode2 session never includes `service.json` (it holds the background server's password), even if opencode2 was started by hand without `--standalone`.
 - Resume: `coi shell --resume` (or `--continue`) needs a saved opencode2 session for the workspace, as for the other tools (see [`--resume` Flag](Container-Lifecycle-and-Sessions#--resume-flag)); opencode's saved sessions do not count, so after you switch from opencode it fails with `no previous session to resume for this workspace` until the first opencode2 session is saved. coi cannot look up the opencode2 session inside it, so it starts opencode2 with `--continue`.
@@ -282,7 +282,7 @@ Tool selection is config-only: coi has no `--tool` flag. For per-invocation swit
 name = "opencode"
 ```
 
-> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. See [Configuration](Configuration#per-repository-configuration) for details.
+> **Note:** Project config is `.coi/config.toml`. A `.coi.toml` in the project root makes Coi stop with an error that gives the move command. See [Configuration](Configuration#per-repository-configuration) for details.
 
 ### Global Default (~/.coi/config.toml)
 
