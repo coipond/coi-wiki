@@ -53,20 +53,21 @@ mode = "open"
 
 ### Learn Mode
 
-Runs as open mode and suggests an `allowed_domains` list for allowlist mode from the destinations the container reached (trusted projects only):
+Runs as open mode and suggests an `allowed_domains` list for allowlist mode from the destinations the container reached:
 
 ```toml
 [network]
 mode = "learn"
 ```
 
-- Filters traffic as [open mode](#open-mode) does, with the same nftables requirements. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as in open mode (JSON: `"mode": "learn"`)
+- Filters traffic as [open mode](#open-mode) does: only 169.254.0.0/16 (cloud metadata) is blocked, unless `block_metadata_endpoint = false`. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (only the metadata endpoint blocked)`, or `open (no egress filtering)` with `block_metadata_endpoint = false` (JSON: `"mode": "learn"`)
+- Needs nftables plus passwordless sudo for `nft`. Without them (also with `use_sudo = false`), a session with `block_metadata_endpoint = true` (the default) does not start: coi prints the reason and the fix. With `block_metadata_endpoint = false` the session starts but records nothing, so coi prints no suggestion
 - A project `./.coi/config.toml` or project profile cannot set it: Coi ignores it with a warning, as it does `mode = "open"`
-- Records, on the host, the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct address, protocol and port combinations per session; past that, new ones are not recorded. It records nothing when `nft` is not usable (possible only with `block_metadata_endpoint = false`). Each session starts with an empty record, also in a reused container
-- When `coi shell` returns or `coi run` finishes, coi prints the suggestion on stderr: a header that says to review every entry, then an `allowed_domains = [...]` block with one entry per address and the protocols and ports seen in a comment. `coi shell` also saves it to `~/.coi/logs/<container>.allowed-domains.toml`, next to the [session log](Session-Logs)
-- The suggestion covers only what the container reached until `coi shell` returned. When the container keeps running (detached, `--background`, or kept running after `exit`), coi keeps recording, but never prints or saves those later destinations: the next `coi shell` on that container starts an empty record
+- Records, on the host, the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct address, protocol and port combinations per session. Each session starts with an empty record, also in a reused container
+- When `coi shell` returns or `coi run` finishes, coi prints the suggestion on stderr (see the example below). `coi shell` also saves it to `~/.coi/logs/<container>.allowed-domains.toml`, next to the [session log](Session-Logs)
+- The suggestion covers only what the container reached until `coi shell` returned. When the container keeps running (detached, `--background`, or kept running after `exit`), coi keeps recording, but never prints or saves those later destinations
 - Leaves out private (RFC1918, 100.64.0.0/10), link-local (169.254.0.0/16), loopback and multicast addresses. With nothing left, coi prints nothing
-- coi never applies the list. The agent in the container chose what it reached, so review every entry before you paste it under `[network]` with `mode = "allowlist"` (see [Allowlist Mode](#allowlist-mode)). The entries are addresses, not names, and an address behind a CDN can change: where you know the name, list the name instead. To keep only the ports seen, add a [`:ports` suffix](#per-destination-ports-allowed_domains-with-ports)
+- coi never applies the list: review every entry before you paste it under `[network]` with `mode = "allowlist"` (see [Allowlist Mode](#allowlist-mode)). The entries are addresses, not names, and an address behind a CDN can change: where you know the name, list the name instead. To keep only the ports seen, add a [`:ports` suffix](#per-destination-ports-allowed_domains-with-ports)
 
 Example output:
 
@@ -95,6 +96,7 @@ use_sudo = false
 With `use_sudo = false`, Coi never invokes `sudo` for network operations:
 
 - **`open` mode** runs, but Coi cannot block 169.254.0.0/16 and warns on every session unless you set `block_metadata_endpoint = false`.
+- **`learn` mode** runs only with `block_metadata_endpoint = false`, and then records nothing (see [Learn Mode](#learn-mode)).
 - **`restricted` / `allowlist`** modes fail fast with a clear error — they
   cannot be enforced without sudo, and Coi does not silently downgrade to
   open (fail-closed). Switch to `mode = "open"` to proceed.
