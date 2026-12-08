@@ -53,7 +53,7 @@ Writing a name into `/etc/hosts` only makes it resolve — the firewall still de
 
 | Network mode | Public IP | Private IP (RFC1918, 100.64.0.0/10) | Metadata / link-local (169.254.0.0/16) |
 |--------------|-----------|----------------------|----------------------------------------|
-| `open`       | Resolves (no firewall change needed) | Resolves | Resolves, but the firewall rejects it unless `block_metadata_endpoint = false` |
+| `open`, `learn` | Resolves (no firewall change needed) | Resolves | Resolves, but the firewall rejects it unless `block_metadata_endpoint = false` |
 | `restricted` | Resolves (public egress already allowed) | Resolves **+** a targeted per-address allow is punched through the private-network block | **Refused** (cloud-metadata SSRF) |
 | `allowlist`  | Resolves **+** the address is added to the firewall allow set (scoped to its ports) | Resolves **+** a targeted allow on the entry's `ports` (required) is punched through the private-network block; with `allow_local_network_access = true` the private networks (RFC1918 and 100.64.0.0/10) are already open, so no extra rule | **Refused** (cloud-metadata SSRF) |
 

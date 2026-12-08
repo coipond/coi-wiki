@@ -65,13 +65,15 @@ Coi copies these files rather than bind-mounting live config directories. This m
 
 ### Network Isolation
 
-Network access is controlled by host-side nftables rules in Coi's own tables. The filter rules in the `ip coi` table (a forward-hook chain, plus an input chain for traffic to the host itself) are scoped by container IP address. In restricted and allowlist modes, Coi also adds two ingress chains to the `netdev coi` table, bound to the container's host-side veth. The IPv6 drop chain drops all IPv6 from the container. The boot block is temporary: it limits the container's traffic from the moment the container starts until Coi's other rules are in place. See [nftables Setup](nftables-Setup#key-points). Three modes are available:
+Network access is controlled by host-side nftables rules in Coi's own tables. The filter rules in the `ip coi` table (a forward-hook chain, plus an input chain for traffic to the host itself) are scoped by container IP address. In restricted and allowlist modes, Coi also adds two ingress chains to the `netdev coi` table, bound to the container's host-side veth. The IPv6 drop chain drops all IPv6 from the container. The boot block is temporary: it limits the container's traffic from the moment the container starts until Coi's other rules are in place. See [nftables Setup](nftables-Setup#key-points). Four modes are available:
 
 **`restricted` (default)** - Internet access is allowed, but by default all RFC1918 private network ranges and 100.64.0.0/10 (CGNAT, tailnets) are blocked. With these defaults, the container can reach public services but not your internal network, databases, CI systems, or other machines on your subnet. Cloud metadata endpoints (169.254.0.0/16) are also blocked by default. `[network] allow_local_network_access = true`, `block_private_networks = false` and `block_metadata_endpoint = false` change these blocks; a project config or project profile cannot weaken them (see [Restricted Mode](Network-Isolation#restricted-mode-default)). Connections to known C2/backdoor ports are flagged by security monitoring when it is enabled.
 
 **`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
 
 **`open`** - No network filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`block_metadata_endpoint`). The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `use_sudo = false` is set).
+
+**`learn`** - Runs as `open` and records the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct combinations per session. When `coi shell` returns or `coi run` finishes, coi prints a suggested `allowed_domains` list for `allowlist` mode; review it before use. Needs nftables plus passwordless sudo for `nft` (see [Learn Mode](Network-Isolation#learn-mode)).
 
 See [Network Isolation](Network-Isolation) for the full configuration reference.
 
@@ -181,7 +183,7 @@ Coi is probably overkill when:
 
 - [Limits and Non-Goals](Limits-and-Non-Goals) - What Coi does not protect by default, and its non-goals
 - [Security Monitoring](Security-Monitoring) - Full event catalog, severity levels, and monitoring configuration
-- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, and open network modes
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, open and learn network modes
 - [Security Best Practices](Security-Best-Practices) - Recommended settings for different risk levels
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How ephemeral and persistent sessions work
 - [FAQ](FAQ) - Common questions about Coi's security model and comparisons with other tools

@@ -80,7 +80,7 @@ The Coi install script detects and offers to fix this automatically.
 
 ### Set Up Nftables
 
-Nftables (`nft`) plus passwordless sudo for it is required for Coi's network isolation modes (`restricted`, `allowlist`) and for open mode's cloud metadata block. Without it, only `mode = "open"` with `block_metadata_endpoint = false` works.
+Nftables (`nft`) plus passwordless sudo for it is required for Coi's network isolation modes (`restricted`, `allowlist`), for learn mode, and for open mode's cloud metadata block. Without it, only `mode = "open"` with `block_metadata_endpoint = false` works.
 
 ```bash
 sudo pacman -S nftables

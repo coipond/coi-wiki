@@ -87,7 +87,7 @@ Any section from the full config is valid in a project config:
 | `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`forward_env` and `profile` are trusted-scope only; ignored with a warning from a project config, and `forward_env` also from a project profile). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file` and `pre_launch` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
-| `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports` are **trusted-scope config only** — ignored from project config) |
+| `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `mode = "learn"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports` are **trusted-scope config only** — ignored from project config) |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
 | `[ports]` | Publish container TCP ports on the host — `pool` + `[[ports.map]]` (gated behind `coi trust`; see [Port Publishing](Port-Publishing)) |
@@ -241,7 +241,7 @@ code_user = "code"
 forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [network]
-# mode = "restricted"        # "restricted" (default), "open", or "allowlist"
+# mode = "restricted"        # "restricted" (default), "open", "allowlist", or "learn"
 # block_private_networks = true                      # Block RFC1918 / 100.64.0.0/10 from the container
 # block_metadata_endpoint = true                     # Reject 169.254.0.0/16 (cloud metadata) in every mode
 # allowed_domains = ["github.com", "pypi.org"]       # Only used in "allowlist" mode
@@ -651,7 +651,7 @@ See the [Profiles](Profiles) wiki page for complete documentation including conf
 ## See Also
 
 - [Profiles](Profiles) - Reusable config bundles that extend per-project settings
-- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, and open network modes
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, open and learn network modes
 - [Supported Tools](Supported-Tools) - Tool-specific configuration options
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How containers and sessions use your config
 - [Security Best Practices](Security-Best-Practices) - Recommended security settings

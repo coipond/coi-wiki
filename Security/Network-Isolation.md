@@ -2,7 +2,7 @@
 
 Coi provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes) and open mode's cloud metadata block require nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` and `block_metadata_endpoint = false` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
+**Requirements:** Network isolation (restricted/allowlist modes), learn mode (see [Learn Mode](#learn-mode)), and open mode's cloud metadata block require nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` and `block_metadata_endpoint = false` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
 
 ## Network Modes
 
@@ -53,11 +53,41 @@ mode = "open"
 - To fix it, set up nftables as in [nftables Setup](nftables-Setup#option-2-install-and-configure-nftables-recommended) and do not set `use_sudo = false`, or set `block_metadata_endpoint = false` in `~/.coi/config.toml` or a profile under `~/.coi/profiles` (a project `.coi/config.toml` cannot turn the block off)
 - With `block_metadata_endpoint = false`, the [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (no egress filtering)` (JSON: `"metadata_endpoint": "not_blocked"`)
 
+### Learn Mode
+
+Runs as open mode and suggests an `allowed_domains` list for allowlist mode from the destinations the container reached:
+
+```toml
+[network]
+mode = "learn"
+```
+
+- Filters traffic as [open mode](#open-mode) does: only 169.254.0.0/16 (cloud metadata) is blocked, unless `block_metadata_endpoint = false`. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (only the metadata endpoint blocked)`, or `open (no egress filtering)` with `block_metadata_endpoint = false` (JSON: `"mode": "learn"`)
+- Needs nftables plus passwordless sudo for `nft`. Without them (also with `use_sudo = false`), a session with `block_metadata_endpoint = true` (the default) does not start: coi prints the reason and the fix. With `block_metadata_endpoint = false` the session starts but records nothing, so coi prints no suggestion
+- A project `./.coi/config.toml` or project profile cannot set it: Coi ignores it with a warning, as it does `mode = "open"`
+- Records, on the host, the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct address, protocol and port combinations per session. Each session starts with an empty record, also in a reused container
+- When `coi shell` returns or `coi run` finishes, coi prints the suggestion on stderr (see the example below). `coi shell` also saves it to `~/.coi/logs/<container>.allowed-domains.toml`, next to the [session log](Session-Logs)
+- The suggestion covers only what the container reached until `coi shell` returned. When the container keeps running (detached, `--background`, or kept running after `exit`), coi keeps recording, but never prints or saves those later destinations
+- Leaves out private (RFC1918, 100.64.0.0/10), link-local (169.254.0.0/16), loopback and multicast addresses. With nothing left, coi prints nothing
+- coi never applies the list: review every entry before you paste it under `[network]` with `mode = "allowlist"` (see [Allowlist Mode](#allowlist-mode)). The entries are addresses, not names, and an address behind a CDN can change: where you know the name, list the name instead. To keep only the ports seen, add a [`:ports` suffix](#per-destination-ports-allowed_domains-with-ports)
+
+Example output:
+
+```text
+# Suggested by coi network learn mode from the destinations this session
+# reached. The agent in the container chose them: review every entry before
+# you use it. Paste under [network] with mode = "allowlist".
+allowed_domains = [
+  "198.51.100.7", # 198.51.100.7 tcp/22, 198.51.100.7 tcp/443
+  "203.0.113.10", # 203.0.113.10 tcp/443
+]
+```
+
 ## Running Without Sudo (`use_sudo = false`)
 
-Restricted/allowlist enforcement requires Coi to run `nft` via passwordless
-sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline that sudoers
-rule, set:
+Restricted/allowlist enforcement and learn mode require Coi to run `nft` via
+passwordless sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline
+that sudoers rule, set:
 
 ```toml
 [network]
@@ -69,14 +99,16 @@ block_metadata_endpoint = false
 With `use_sudo = false`, Coi never invokes `sudo` for network operations:
 
 - **`open` mode** runs only with `block_metadata_endpoint = false`. Otherwise it fails to start, because Coi cannot block 169.254.0.0/16 (see [Open Mode](#open-mode)).
+- **`learn` mode** runs only with `block_metadata_endpoint = false`, and then records nothing (see [Learn Mode](#learn-mode)).
 - **`restricted` / `allowlist`** modes fail fast with a clear error — they
   cannot be enforced without sudo, and Coi does not silently downgrade to
   open (fail-closed). Switch to `mode = "open"` with
   `block_metadata_endpoint = false` to proceed.
-- **`coi health`** reports the nft check as OK in open mode with
+- **`coi health`** reports the nft check as OK in open or learn mode with
   `block_metadata_endpoint = false`, and as a warning (not a hard failure)
   if you pair `use_sudo = false` with a mode or setting that needs nft:
-  restricted, allowlist, or open mode with `block_metadata_endpoint = true`.
+  restricted, allowlist, or open or learn mode with
+  `block_metadata_endpoint = true`.
 - **nft network monitoring** is skipped (it requires `sudo nft`).
 
 The setting can only make Coi do less — it never weakens isolation — so it is
@@ -88,7 +120,7 @@ sudoers modification at all.
 ```toml
 # ~/.coi/config.toml
 [network]
-mode = "restricted"  # restricted | open | allowlist
+mode = "restricted"  # restricted | open | allowlist | learn
 
 # Allowlist mode configuration
 # Supports both domain names and raw IPv4 addresses
@@ -275,7 +307,7 @@ Need a fixed name→address mapping (a DB at `10.0.0.5`, an internal service rea
 
 ## nftables Setup
 
-Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
+Restricted/allowlist modes, learn mode and open mode's cloud metadata block need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
 
 **→ See [nftables Setup](nftables-Setup)** for the quick open-mode workaround, the install + sudoers steps, how the FORWARD-chain rules work, and orphaned-rule cleanup.
 
@@ -301,4 +333,4 @@ Restricted/allowlist modes need nftables plus a passwordless-sudo rule for `nft`
 - [Profiles](Profiles) - Per-profile network mode settings
 - [Port Publishing](Port-Publishing) - Reaching container services at `localhost:<port>` without weakening isolation
 - [Static Host Entries](Static-Host-Entries) - custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
-- [nftables Setup](nftables-Setup) - installing nftables + the sudoers rule for restricted/allowlist modes
+- [nftables Setup](nftables-Setup) - installing nftables + the sudoers rule for restricted/allowlist modes, learn mode and open mode's cloud metadata block
