@@ -418,7 +418,7 @@ coi health
 
 **What to do:**
 
-1. Delete the leftover container: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped, together with every other stopped Coi container (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
+1. Delete the leftover container: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
 2. Run `coi clean`. It clears the immutable bits of containers that no longer exist, using the records in `~/.coi/immutable-locks/`. When it finds stopped Coi containers, it first asks before it deletes them; if you answer no, it stops before it clears the bits.
 
 ## Incus Is Not Available

@@ -403,7 +403,8 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 [clean]
 # stopped_older_than = "7d"  # coi clean deletes only stopped containers whose last start
-#                             # (Incus last_used_at) is older; unset (default) = all stopped.
+#                             # (Incus last_used_at) is older; unset (default) = all stopped,
+#                             # except persistent ones.
 #                             # Trusted scope only (see Clean Up in Container Operations)
 
 [monitoring]
