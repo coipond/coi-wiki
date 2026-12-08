@@ -316,7 +316,7 @@ In `open` mode, coi does not need the keys: when it cannot set them on a new con
 - **`[[sockets]]`** — forward arbitrary host Unix sockets into the container (credential-broker building block). See [Configuration](Configuration); gated by `coi trust`.
 - **`[defaults.env_commands]`** — mint short-lived secrets by running a host command at session start and injecting its stdout as an env var. **Trusted-scope config only.** See [Configuration](Configuration).
 - **`coi trust` / `coi untrust` / `coi trust --list`** — manage approvals for out-of-workspace mounts and forwarded sockets.
-- **`coi audit`** — stream the structured (JSON Lines) threat-event audit log for a session. See [Audit Log](Audit-Log).
+- **`coi audit`** — stream the structured (JSON Lines) audit log for a session. See [Audit Log](Audit-Log).
 - **pi tool support** — `coi shell --tool pi` (in 0.10+ the flag is gone: set `[tool] name = "pi"` instead). See [Supported Tools](Supported-Tools).
 - **Stronger monitoring** — host-side fanotify file monitoring, Sigma + runtime-loadable exec-pattern detection (`coi update patterns`), fork-bomb / spawn-rate detection, UID-namespace isolation per container.
 - **`coi profile create default`** scaffolds a documented starter config.
