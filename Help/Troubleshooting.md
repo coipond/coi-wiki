@@ -207,7 +207,7 @@ always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` p
 
 **Note:** Unlike HIGH threats (pause), a CRITICAL threat that kills the container requires starting a new session. This is intentional - the container state may be compromised.
 
-## Docker Compose Fails Inside Session Containers
+## Docker or Docker Compose Fails Inside Session Containers
 
 **Symptom:** `docker` or `docker compose` commands fail inside containers started with `coi shell`.
 

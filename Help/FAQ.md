@@ -20,7 +20,7 @@ Browse by category or use the troubleshooting quick links below.
 
 **coi shell fails with "security.privileged=true"** - Remove privileged mode from the Incus default profile. See [Coi Refuses to Start](Troubleshooting#coi-refuses-to-start-securityprivilegedtrue).
 
-**Docker Compose fails inside the container** - Update Coi to get the three-step launch fix. See [Docker Compose Fails Inside Session Containers](Troubleshooting#docker-compose-fails-inside-session-containers).
+**Docker or Docker Compose fails inside the container** - Docker support is off: remove the setting that turns it off. See [Docker or Docker Compose Fails Inside Session Containers](Troubleshooting#docker-or-docker-compose-fails-inside-session-containers).
 
 **DNS fails during `coi build`** - systemd-resolved issue on Ubuntu. Coi auto-fixes this; see [DNS Issues During Build](Troubleshooting#dns-issues-during-build) for permanent fix.
 
