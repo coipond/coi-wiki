@@ -17,7 +17,7 @@ Coi automatically mounts security-sensitive paths as read-only by default. This 
 | `.git/commondir` | Names the dir git reads config and hooks from | Read-only mount |
 | `.husky` | Husky git hooks manager | Read-only mount |
 | `.vscode` | VS Code `tasks.json` can auto-execute, `settings.json` can inject shell args | Read-only mount |
-| `.coi` | Project Coi config — an agent could otherwise weaken the next session's settings | Read-only mount |
+| `.coi` | Project Coi config — an agent could otherwise weaken the next session's settings | Read-only mount, when present |
 | `.claude/settings.json` | Claude Code project settings carry `hooks` the host auto-executes | Read-only mount |
 | `.claude/settings.local.json` | Same auto-executed `hooks` risk as `settings.json` | Read-only mount |
 | `.codex/config.toml` | Codex project config can define commands/hooks that a later session auto-executes | Read-only mount |
@@ -25,11 +25,13 @@ Coi automatically mounts security-sensitive paths as read-only by default. This 
 | `.mcp.json`, `.gemini/settings.json`, `.cursor/hooks.json` | MCP and agent configs that host tools load without a prompt | Read-only mount, when present |
 | `.idea` | JetBrains startup tasks | Read-only mount, when present |
 | `.devcontainer`, `.devcontainer.json` | Dev container `initializeCommand` | Read-only mount, when present |
-| `.npmrc`, `.yarnrc.yml`, `.pnpmfile.cjs`, `.pnpmfile.mjs` | npm, yarn and pnpm config | Read-only mount, when present |
-| `.irbrc`, `irbrc`, `_irbrc`, `.pryrc` | irb and pry rc files | Read-only mount, when present |
-| `mise.toml`, `.mise.toml`, `mise.local.toml`, `.mise.local.toml`, `.tool-versions` | mise config | Read-only mount, when present |
+| `.npmrc`, `.yarnrc.yml`, `.pnpmfile.cjs`, `.pnpmfile.mjs` | npm, yarn and pnpm load them without a prompt: an edited one can run code on the host | Read-only mount, when present |
+| `.irbrc`, `irbrc`, `_irbrc`, `.pryrc` | irb and pry load them without a prompt: an edited one can run code on the host | Read-only mount, when present |
+| `mise.toml`, `.mise.toml`, `mise.local.toml`, `.mise.local.toml`, `.tool-versions` | mise loads them without a prompt: an edited one can run code on the host | Read-only mount, when present |
 
-The host tool configs (the rows from `.pre-commit-config.yaml` on) are run or loaded by host tools without a prompt. Coi protects one only when it exists at session start. It does not create an absent one, so the container can create it. In the container, `git checkout` and `git pull` cannot update a tracked one. Change it on the host after the session stops (with `host_immutable`, the default, it is [immutable on the host](#host-side-immutable-protection) while a session runs), or remove it from the protected list with `writable_paths` in `~/.coi/config.toml` or `$COI_CONFIG`.
+A path marked "when present" is protected only when it exists at session start. Coi does not create an absent one, so the container can create it. For the other rows, [How It Works](#how-it-works) says which absent paths Coi creates.
+
+The host tool configs (the rows from `.pre-commit-config.yaml` on) are run or loaded by host tools without a prompt. In the container, `git checkout` and `git pull` cannot update a tracked one. Change it on the host after the session stops (with `host_immutable`, the default, it is [immutable on the host](#host-side-immutable-protection) while a session runs), or remove it from the protected list with `writable_paths` in `~/.coi/config.toml` or `$COI_CONFIG`.
 
 In addition to this static list, Coi dynamically discovers and protects the per-worktree git config file (`.git/worktrees/<name>/config.worktree`) of each linked worktree at session setup, since those are config sinks too when `extensions.worktreeConfig` is enabled. An absent one is created empty, so it is protected too. `writable_paths` and `disable_protection` apply to these files as to the static list, but a file listed in `writable_paths` is still created empty when absent. It also protects each existing `.git/worktrees/<name>/commondir`, which names the dir git reads config and hooks from in that worktree.
 
