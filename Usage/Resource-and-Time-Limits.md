@@ -134,6 +134,11 @@ When `max_duration` is set and `auto_stop = true`:
 
 After the stop, coi records the stop reason `max_duration` on a container that is not ephemeral (an ephemeral one is deleted on the stop), and a `coi shell` or `coi run` session that reuses the container clears it (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)).
 
+`coi run` prints on stderr (its stdout and exit code are unchanged):
+
+- when the run starts: `[limits] Container will auto-stop after <duration>`, or with `auto_stop = false`: `[limits] Runtime limit is <duration>; auto_stop is disabled, the container will not be stopped`;
+- when the limit is reached: `[limits] Runtime limit reached (<duration>), stopping container gracefully...` (or `forcefully`), then `[limits] Container stopped due to runtime limit` once the container is stopped. If the stop fails, coi prints an error line instead, for example `[limits] Container still running after stop attempts; runtime limit may not be enforced`. With `auto_stop = false`: `[limits] Runtime limit reached (<duration>) but auto_stop is disabled`, and the container keeps running.
+
 Example:
 ```toml
 # Auto-stop after 2 hours

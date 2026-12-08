@@ -192,7 +192,7 @@ model = "opus"
 model = "opus"          # alias like "opus", or a full ID like "claude-opus-4-8"
 ```
 
-The old location is no longer accepted: a profile `config.toml` with a root `model` now fails schema validation, and a global `[defaults] model` is silently ignored. The value is passed through to Claude Code verbatim as `ANTHROPIC_MODEL`.
+The old location is no longer accepted: a profile `config.toml` with a root `model` now fails schema validation, and a global `[defaults] model` fails to load as an unknown key. The value is passed through to Claude Code verbatim as `ANTHROPIC_MODEL`.
 
 ## Notes
 
@@ -217,7 +217,7 @@ coi health --verbose
 |--------------|----------------------------------------------------------|
 | `--image` | `[container] image = "..."` |
 | `--persistent` | `[container] persistent = true` |
-| `--tmux` / `--tmux=false` | `[shell] use_tmux = true/false` |
+| `--tmux` / `--tmux=false` | `[shell.tmux] enabled = true/false` |
 | `--tool <name>` | `[tool] name = "..."` (a per-tool [profile](Profiles) carries the tool's whole setup) |
 | `coi build --compression` | `[container.build] compression = "..."` |
 | `coi shutdown --timeout` | `[container] shutdown_timeout = <seconds>` |

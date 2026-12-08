@@ -29,6 +29,8 @@ Two exceptions:
 - **On-only flags.** `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection` can only be turned on. Once a layer sets one to `true`, a later layer's `false` does not turn it off. This applies to config files, profiles and profile inheritance alike. For example, with `preserve_workspace_path = true` in `~/.coi/config.toml`, a profile that sets `preserve_workspace_path = false` still mounts the workspace at its host path. To turn the flag off, remove the `true` from the earlier layer.
 - **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias launch. coi then applies the profile's `[container]` section again, but not its other sections. So the profile still wins for `[container]` (image, persistent, storage pool, build), and that project config wins for the rest (for example `[limits]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, security or git settings this way: coi strips the weakening keys from it first.
 
+A config file or profile with a key coi does not know (a typo, or a removed or renamed key) fails to load, and the error names each unknown key.
+
 There is no environment-variable config layer (as of v0.10.0): the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG`, `COI_TRUST_ALL`, `COI_CONTAINER_PREFIX` and test/debug toggles still exist (see [Environment Variables](#environment-variables)), but they select config files, gate trust, or diagnose — they do not set config keys. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
 
 ## Per-Repository Configuration
@@ -214,9 +216,10 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other va
 # effort_level = "medium"    # "low", "medium", "high", "xhigh", "max", or "auto"
                              # unset (default): user controls it interactively
 
-[shell]
-# use_tmux = true            # false = run the tool directly without a tmux
+[shell.tmux]
+# enabled = true             # false = run the tool directly without a tmux
 #                            # session (was the removed `--tmux` flag)
+# right_click_menu = false   # true: right-click opens tmux's menu (split, swap, kill, zoom...)
 
 [paths]
 sessions_dir = "~/.coi/sessions"
@@ -255,7 +258,9 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 #                                                      # (restricted mode; IPv4; not valid in allowlist mode).
 #                                                      # Trusted scope only.
 # allowed_ports = [80, 443]                            # Restrict outbound destination ports (restricted and
-#                                                      # allowlist modes, LAN included). Trusted scope only.
+#                                                      # allowlist modes, LAN included). In allowlist mode, an
+#                                                      # entry with its own ports uses those instead.
+#                                                      # Trusted scope only.
 
 # Static /etc/hosts entries with mode-aware firewall reachability (v0.11.0).
 # TRUSTED-SCOPE ONLY: entries in a project ./.coi/config.toml are ignored with a
@@ -264,8 +269,8 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # ip        = "10.0.0.5"              # IPv4 address
 # hostnames = ["db.internal", "db"]   # one or more names for that address
 
-# [network.logging] was removed: a config file or profile that still sets it loads
-# with a warning naming the file. For network threat events use [monitoring.nft]
+# [network.logging] was removed: a config file or profile that still sets it fails
+# to load. For network threat events use [monitoring.nft]
 # (see the Security Monitoring wiki page).
 
 [mounts]
@@ -400,7 +405,8 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 [clean]
 # stopped_older_than = "7d"  # coi clean deletes only stopped containers whose last start
-#                             # (Incus last_used_at) is older; unset (default) = all stopped.
+#                             # (Incus last_used_at) is older; unset (default) = all stopped,
+#                             # except persistent ones.
 #                             # Trusted scope only (see Clean Up in Container Operations)
 
 [monitoring]
@@ -487,7 +493,7 @@ coi shell --json           # Print the effective grants as one JSON line on stde
 |--------------|--------------------|
 | `--image` | `[container] image = "..."` |
 | `--persistent` | `[container] persistent = true` |
-| `--tmux` / `--tmux=false` | `[shell] use_tmux = true/false` |
+| `--tmux` / `--tmux=false` | `[shell.tmux] enabled = true/false` |
 | `--tool <name>` | `[tool] name = "..."` (a per-tool [profile](Profiles) also carries the tool's whole setup) |
 | `coi build --compression` | `[container.build] compression = "..."` |
 | `coi shutdown --timeout` | `[container] shutdown_timeout = <seconds>` |
@@ -621,7 +627,7 @@ pre_launch = ["claude update"]
 - Commands run as the container user, in the workspace, with the session's environment. Their output shows in the session.
 - Each command gets **5 minutes**; after that it is stopped (anything it left running in the background may keep running). A failing or timed-out command is reported and the next one runs; the tool **always starts**. Ctrl+C skips the current command and the remaining ones, and the tool starts right away.
 - Commands get no terminal input, so they must not prompt.
-- It applies to `coi shell` (new sessions, re-launching into an existing tmux session, and `use_tmux = false`), not to headless `coi run`.
+- It applies to `coi shell` (new sessions, re-launching into an existing tmux session, and `[shell.tmux] enabled = false`), not to headless `coi run`.
 - **Trusted-scope only.** Commands that run automatically at every session start are honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` — never from a project's `.coi/config.toml` or a project profile, where they are ignored with a warning (a cloned repo can't switch them on).
 
 `pre_launch` and `binary` combine: the `pre_launch` commands finish first, then `binary` (or the default tool) starts.
