@@ -209,19 +209,19 @@ always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` p
 
 ## Docker Compose Fails Inside Session Containers
 
-**Symptom:** `docker compose up` or `docker-compose` commands fail inside containers started with `coi shell`. Docker itself may work fine, but Compose specifically errors out.
+**Symptom:** `docker` or `docker compose` commands fail inside containers started with `coi shell`.
 
-**Cause:** Compose needs the Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on the session container, set before the container starts.
+**Cause:** Docker support is off, so Coi does not set the Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on the session container. For the settings that turn it off, see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally).
 
-**Fix:** Coi launches the container in three steps: `incus init` → configure flags → `incus start`. The Docker support flags are applied before the container starts when Docker support is on (the default; for the settings that turn it off, see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
+**Fix:** Remove the setting that turns Docker support off; `[container] docker = true` in a project config does not turn it back on. With Docker support on (the default), Coi launches the container in three steps: `incus init` → configure flags → `incus start`, so the flags are set before the container starts.
 
-## "missing or unsuitable terminal" Under kitty (and foot/rio/contour/st)
+## "missing or unsuitable terminal" With a Non-Standard TERM
 
-**Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error in a terminal that exports a non-standard `TERM` — kitty (`TERM=xterm-kitty`), plus `foot`, `rio`, `contour`, and `st-*` terminals.
+**Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error.
 
-**Cause:** These terminals advertise a `TERM` value that is not present in the container's terminfo database, so tmux refuses to start the session.
+**Cause:** Your terminal exports a `TERM` value that the container's terminfo database lacks, so tmux refuses to start the session. Coi maps to `xterm-256color` every `xterm-*` value except `xterm`, `xterm-color` and `xterm-256color` (for example kitty's `xterm-kitty`), and values that start with `wezterm`, `alacritty`, `kitty`, `foot`, `rio`, `contour`, `st-`, `tmux-256color` or `screen-256color`. Other values reach the container unchanged.
 
-**Fix:** Coi maps these `TERM` values to `xterm-256color` inside the container, so `coi shell` runs without `env TERM=xterm-256color`.
+**Fix:** Start the session with a `TERM` value the container has: `env TERM=xterm-256color coi shell`.
 
 ## "Permission denied" or "I have no name!" in Container
 
@@ -259,9 +259,9 @@ Confirm `auto_pause_on_high: true` and `auto_kill_on_critical: true` (the text o
 
 **Symptom:** `sudo nft list ruleset` shows hundreds or thousands of stale rules. System may slow down processing a bloated ruleset.
 
-**Cause:** Containers killed via signals, `coi shutdown` without proper cleanup, or crashed containers can leave their rules behind.
+**Cause:** Coi removes a container's firewall rules when the container ends through Coi: normal exit, shutdown, kill, or security responder auto-kill. A container that ends any other way leaves its rules behind.
 
-**Fix:** Coi cleans up firewall rules on all termination paths (normal exit, shutdown, kill, security responder auto-kill). To clean up existing stale rules:
+**Fix:** To clean up stale rules:
 
 ```bash
 # Dry run - see what would be cleaned

@@ -59,7 +59,7 @@ A per-tool [profile](Profiles) selects the tool from the command line: `coi shel
 **Configuration:**
 
 - Config file: `~/.config/opencode/opencode.json` (XDG-compliant location)
-- Session storage: opencode's data dirs (`~/.local/share/opencode/` with its SQLite session database, and `~/.local/state/opencode/`) are mounted from per-workspace host dirs under `~/.coi/tool-data/opencode/<workspace-hash>/`, so they survive ephemeral containers and stay out of the workspace. When opencode's host dir for the workspace does not exist yet, coi moves the data in the workspace (`.local/share/opencode/`, `.local/state/opencode/`) there (`tool-data/opencode/`); [opencode2](#opencode2-opencode-v2) never takes it. If the move fails, coi warns and the data stays in the workspace. If the OpenCode v1 sessions are under `~/.coi/tool-data/opencode2/<workspace-hash>/share/`, see [Migration Guide - Upgrading to 0.16](Migration-Guide#upgrading-to-016) to move it back.
+- Session storage: opencode's data dirs (`~/.local/share/opencode/` with its SQLite session database, and `~/.local/state/opencode/`) are mounted from per-workspace host dirs under `~/.coi/tool-data/opencode/<workspace-hash>/`, so they survive ephemeral containers and stay out of the workspace. When the workspace's host dir does not exist yet, coi moves opencode's data from the workspace (`.local/share/opencode/`, `.local/state/opencode/`) into it; [opencode2](#opencode2-opencode-v2) never takes that data. If the move fails, coi warns and the data stays in the workspace. OpenCode v1 sessions can also be in opencode2's host dir (`~/.coi/tool-data/opencode2/<workspace-hash>/share/`): [Migration Guide - Upgrading to 0.16](Migration-Guide#upgrading-to-016) says how they got there and how to copy them to opencode's.
 - Resume: `coi shell --resume` with `[tool] name = "opencode"` configured (or `--continue`, both are aliases). As for the other tools, it needs a saved session for the workspace, and when you pass both flags, a session ID wins over a flag without one (see [`--resume` Flag](Container-Lifecycle-and-Sessions#--resume-flag)). In that session, coi opens the workspace's latest opencode session with `opencode --session <id>`; when it finds none, it starts opencode with `--continue`.
 - Permissions: in bypass mode (the default) coi also starts opencode with `--auto`, which approves everything that is not explicitly denied. Otherwise an `ask` rule in the host or workspace `opencode.json`, an agent's permission or `OPENCODE_PERMISSION` would win over coi's `"*": "allow"`, as OpenCode applies the last matching rule. `--auto` needs OpenCode 1.18 or later; `coi build` installs a newer one. With `permission_mode = "interactive"` coi does not pass `--auto`.
 
@@ -282,7 +282,7 @@ Tool selection is config-only: coi has no `--tool` flag. For per-invocation swit
 name = "opencode"
 ```
 
-> **Note:** Project config is `.coi/config.toml`. A `.coi.toml` in the project root makes Coi stop with an error that gives the move command. See [Configuration](Configuration#per-repository-configuration) for details.
+> **Note:** A `.coi.toml` in the project root makes Coi stop with an error that gives the move command. See [Configuration](Configuration#per-repository-configuration) for details.
 
 ### Global Default (~/.coi/config.toml)
 
