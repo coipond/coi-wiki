@@ -166,7 +166,7 @@ An auto-pause records the reason `monitor:<threat title>` on the container. `coi
 
 `coi unfreeze` also takes an [alias](Container-Lifecycle-and-Sessions#aliases-and-slots): `coi unfreeze <alias>` unfreezes the frozen container of that alias, and `<alias>-<N>` names its slot `N`.
 
-With `auto_pause_on_high` enabled, a HIGH threat on a container that is already frozen, by an earlier auto-pause or by [`coi freeze`](Container-Operations#freeze-containers), is only logged, with the action `logged (already paused)` (see [Audit Log](Audit-Log)). After `coi unfreeze`, the next HIGH threat pauses the container again.
+With `auto_pause_on_high` enabled, a HIGH threat on a frozen container is only logged, with the action `logged (already paused)` (see [Audit Log](Audit-Log)), whoever froze it: an earlier auto-pause, [`coi freeze`](Container-Operations#freeze-containers) or `incus pause`. On a running container, also after `coi unfreeze`, a HIGH threat pauses it, except a repeat of a threat seen in the last 30 seconds (see [Threat Deduplication](#threat-deduplication)).
 
 **Note:** Only containers in the Frozen state can be unfrozen. Review the audit log before unfreezing to understand what triggered the pause.
 
