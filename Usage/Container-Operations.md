@@ -144,7 +144,7 @@ coi freeze <alias>
 coi freeze
 
 # Freeze slot 2 of this workspace
-coi freeze --slot=2
+coi freeze --slot 2
 ```
 
 - Without a container name, `coi freeze` freezes the running container of the current workspace: the one of `--slot`, or the only running one. Without `--slot`, when the workspace has more than one running container, it lists them and exits `2`; pick one with `--slot` or a container name. When the workspace has no running container, it exits `4`.
