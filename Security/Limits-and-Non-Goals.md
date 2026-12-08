@@ -57,7 +57,7 @@ Before you trust Coi with a repository you did not write:
 
 - [Threat Model: Containment Limits](Threat-Model-Containment-Limits) - The shared-kernel residual risk
 - [Architecture and Security Model](Architecture-and-Security-Model) - How the isolation layers fit together
-- [Network Isolation](Network-Isolation) - `restricted`, `allowlist` and `open` modes, `dns_servers`, `allowed_ports`
+- [Network Isolation](Network-Isolation) - `restricted`, `allowlist`, `open` and `learn` modes, `dns_servers`, `allowed_ports`
 - [Security Monitoring](Security-Monitoring) - What monitoring detects and how it responds
 - [Security Best Practices](Security-Best-Practices) - Protected paths and safe commit practices
 - [Profiles](Profiles) - The built-in `hardened` profile

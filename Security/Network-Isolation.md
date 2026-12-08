@@ -51,6 +51,34 @@ mode = "open"
 - Blocks 169.254.0.0/16 (cloud metadata) by default; set `block_metadata_endpoint = false` to reach it
 - Without nftables plus passwordless sudo for `nft` (also with `use_sudo = false`), coi cannot block it and warns: `coi shell` in the session log, `coi run` on stderr. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (no egress filtering)` (JSON: `"metadata_endpoint": "not_blocked"`)
 
+### Learn Mode
+
+Runs as open mode and suggests an `allowed_domains` list for allowlist mode from the destinations the session reached (trusted projects only):
+
+```toml
+[network]
+mode = "learn"
+```
+
+- Filters traffic as [open mode](#open-mode) does, with the same nftables requirements. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as in open mode (JSON: `"mode": "learn"`)
+- A project `./.coi/config.toml` or project profile cannot set it: Coi ignores it with a warning, as it does `mode = "open"`
+- Records, on the host, the address, protocol and port of each new IPv4 TCP or UDP connection the container opens. It records nothing when `nft` is not usable (possible only with `block_metadata_endpoint = false`). Each session starts with an empty record, also in a reused container
+- When `coi shell` returns or `coi run` finishes, coi prints the suggestion on stderr: a header that says to review every entry, then an `allowed_domains = [...]` block with one entry per address and the protocols and ports seen in a comment. `coi shell` also saves it to `~/.coi/logs/<container>.allowed-domains.toml`, next to the [session log](Session-Logs)
+- Leaves out private (RFC1918, 100.64.0.0/10), link-local (169.254.0.0/16), loopback and multicast addresses. With nothing left, coi prints nothing
+- coi never applies the list. The agent in the container chose what it reached, so review every entry before you paste it under `[network]` with `mode = "allowlist"` (see [Allowlist Mode](#allowlist-mode)). The entries are addresses, not names, and an address behind a CDN can change: where you know the name, list the name instead. To keep only the ports seen, add a [`:ports` suffix](#per-destination-ports-allowed_domains-with-ports)
+
+Example output:
+
+```text
+# Suggested by coi network learn mode from the destinations this session
+# reached. The agent in the container chose them: review every entry before
+# you use it. Paste under [network] with mode = "allowlist".
+allowed_domains = [
+  "198.51.100.7", # 198.51.100.7 tcp/22, 198.51.100.7 tcp/443
+  "203.0.113.10", # 203.0.113.10 tcp/443
+]
+```
+
 ## Running Without Sudo (`use_sudo = false`)
 
 Restricted/allowlist enforcement requires Coi to run `nft` via passwordless
@@ -83,7 +111,7 @@ sudoers modification at all.
 ```toml
 # ~/.coi/config.toml
 [network]
-mode = "restricted"  # restricted | open | allowlist
+mode = "restricted"  # restricted | open | allowlist | learn
 
 # Allowlist mode configuration
 # Supports both domain names and raw IPv4 addresses
