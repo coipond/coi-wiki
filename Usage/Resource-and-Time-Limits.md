@@ -139,7 +139,7 @@ After the stop, coi records the stop reason `max_duration` on a container that i
 - when the run starts: `[limits] Container will auto-stop after <duration>`, or with `auto_stop = false`: `[limits] Runtime limit is <duration>; auto_stop is disabled, the container will not be stopped`;
 - when the limit is reached: `[limits] Runtime limit reached (<duration>), stopping container gracefully...` (or `forcefully`), then `[limits] Container stopped due to runtime limit`.
 
-So a run that coi stopped at the limit can be told apart from an agent failure, although both can end with `Command exited with code 143`.
+So a run that coi stopped at the limit can be told apart from an agent failure.
 
 Example:
 ```toml

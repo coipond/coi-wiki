@@ -258,7 +258,9 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 #                                                      # (restricted mode; IPv4; not valid in allowlist mode).
 #                                                      # Trusted scope only.
 # allowed_ports = [80, 443]                            # Restrict outbound destination ports (restricted and
-#                                                      # allowlist modes, LAN included). Trusted scope only.
+#                                                      # allowlist modes, LAN included). In allowlist mode, only
+#                                                      # for entries that name no port of their own.
+#                                                      # Trusted scope only.
 
 # Static /etc/hosts entries with mode-aware firewall reachability (v0.11.0).
 # TRUSTED-SCOPE ONLY: entries in a project ./.coi/config.toml are ignored with a
