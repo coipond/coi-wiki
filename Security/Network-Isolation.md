@@ -2,7 +2,7 @@
 
 Coi provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes) requires nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
+**Requirements:** Network isolation (restricted/allowlist modes) and learn mode's recording require nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
 
 ## Network Modes
 
@@ -83,8 +83,8 @@ allowed_domains = [
 
 ## Running Without Sudo (`use_sudo = false`)
 
-Restricted/allowlist enforcement requires Coi to run `nft` via passwordless
-sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline that sudoers
+Restricted/allowlist enforcement and learn mode's recording require Coi to run
+`nft` via passwordless sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline that sudoers
 rule, set:
 
 ```toml
