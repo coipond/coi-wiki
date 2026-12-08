@@ -311,10 +311,10 @@ Install additional runtimes inside your container or build script:
 ```bash
 mise use --global go@latest      # Install Go
 mise use --global ruby@3         # Install Ruby
-mise use node@22                 # Install Node.js 22 (per-project)
+mise use node@22                 # Install Node.js 22 (per-project, see below)
 ```
 
-Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically. Workspaces containing `mise.toml` or `.tool-versions` are automatically trusted inside the container (via `MISE_TRUSTED_CONFIG_PATHS`), so you do not need to run `mise trust` manually.
+Create a `.mise.toml` in your project root to pin runtime versions per-project. mise is activated in all shell sessions (interactive and non-interactive), so tools are available to AI agents automatically. Workspaces containing `mise.toml` or `.tool-versions` are automatically trusted inside the container (via `MISE_TRUSTED_CONFIG_PATHS`), so you do not need to run `mise trust` manually. With the default `[security]` settings, a `mise.toml`, `.mise.toml`, `mise.local.toml`, `.mise.local.toml` or `.tool-versions` at the workspace root that exists at session start is read-only in the container, so the per-project `mise use` above cannot change it there. To change it, see [Security Best Practices - Default Protected Paths](Security-Best-Practices#default-protected-paths).
 
 **Note:** System Node.js (v22 LTS) is retained for Claude CLI and core tooling alongside mise-managed runtimes.
 

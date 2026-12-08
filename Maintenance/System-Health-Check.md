@@ -24,7 +24,7 @@ coi health --verbose
 |-------|-----|
 | Permissions | Adds you to the `incus-admin` group, which is root-equivalent on the host (log out and back in for it to take effect; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group)) |
 | IP forwarding | Enables IPv4 forwarding (`net.ipv4.ip_forward=1`) |
-| nft | Configures passwordless sudo for `nft`, needed for restricted/allowlist network isolation |
+| nft | Configures passwordless sudo for `nft`, needed for restricted/allowlist network isolation and open mode's `block_metadata_endpoint` |
 | iptables sudo | **Shown, not applied** — prints the command for you to run (see below) |
 
 ```bash
@@ -186,7 +186,7 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 
 ## Notes
 
-**Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If `nft` is not available or passwordless sudo is not configured, the nft check provides Colima-specific guidance (set `mode = "open"`). AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
+**Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` in the OS info. If `nft` is not available or passwordless sudo is not configured, the nft check provides Colima-specific guidance (set `mode = "open"` and `block_metadata_endpoint = false`). AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
 
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks fail. Fix with: `incus profile unset default security.privileged`
 

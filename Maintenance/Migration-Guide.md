@@ -2,6 +2,56 @@
 
 This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
+# Upgrading to 0.18
+
+0.18.0 makes config files strict, renames the tmux setting, changes what the security monitor flags and checks the NIC anti-spoofing of reused persistent containers. Fix your config files first: coi no longer loads a file with an unknown or removed key.
+
+```bash
+coi update          # get the 0.18.0 binary
+coi version         # confirm 0.18.0
+coi build --force   # rebuild the image (needed for the /tmp size limit)
+```
+
+## Breaking: Config
+
+- **Config files refuse unknown keys** - `~/.coi/config.toml`, `$COI_CONFIG` and a project `.coi/config.toml` fail to load and name each unknown key, as profiles already did. Removed sections fail too: delete `[network.logging]`. See [Configuration](Configuration).
+- **`[shell] use_tmux` is renamed to `[shell.tmux] enabled`** - the old key fails to load:
+
+  ```toml
+  # Before
+  [shell]
+  use_tmux = false
+
+  # After
+  [shell.tmux]
+  enabled = false
+  ```
+
+- **Removed config-shaped flags fail as plain unknown flags** - `--tmux`, `--tool`, `--image`, `--persistent`, `coi build --compression` and `coi shutdown --timeout` no longer print a migration hint. For their config replacements, see [Config-Shaped CLI Flags Were Removed](#1-config-shaped-cli-flags-were-removed); `--tmux` maps to `[shell.tmux] enabled`.
+
+## Breaking: Commands
+
+- **`coi list` rejects positional arguments** - `coi list foo` exits `2` instead of ignoring `foo`. Filter with `--running`, `--stopped` or `--status`. See [Container Operations - List Containers](Container-Operations#list-containers).
+
+## Breaking: Network Isolation
+
+- **`restricted` and `allowlist` modes need NIC anti-spoofing on `eth0`, also on a reused persistent container** - the egress rules depend on the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). coi sets the missing keys when `coi shell` or `coi run` restarts a stopped container, and refuses to start when it cannot (for example on a macvlan or unmanaged `eth0`): use a bridged `eth0` or `network.mode = "open"`. It also refuses a running container, or one named with `--container`, that lacks them. `open` mode still only warns. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what the keys block.
+  - Running container: stop it with `coi container stop <name>`, then run `coi shell` or `coi run` again.
+  - `--container`: stop the container, then set the keys yourself, or run without `--container`. For an `eth0` inherited from a profile: `incus config device override <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`. For an `eth0` already defined on the container: `incus config device set <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`.
+
+## Breaking: Security Monitor
+
+- **In `restricted` and `allowlist` mode, a connection attempt the firewall rejects is a WARNING, not a HIGH threat** - it no longer pauses the container. This covers the checks for a private address, an address outside the allowlist and a suspicious port; the CRITICAL checks (such as the metadata endpoint) are not affected. When coi cannot get the container's IP address, rejected attempts stay HIGH. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **Writes to the `code` user's persistence and credential files are flagged** - `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile`, the user crontab and the tool credential files coi copies in. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+
+## Notes
+
+- **Right-click no longer opens tmux's menu** - a right-click goes to the program in the pane, Shift+right-click reaches the terminal's menu, and the wheel still scrolls. Set `[shell.tmux] right_click_menu = true` to keep tmux's menu. A persistent container that already ran a 0.18.0 session gets the menu back only after its tmux server restarts: stop it with `coi container stop <name>` and start a new session.
+- **The `hardened` profile uses `allowlist` network mode** - with a default host list; `coi profile info hardened` shows it. See [Profiles - Built-in `hardened` Profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos).
+- **`/tmp` files are no longer removed after one hour unused** - `[limits.disk] tmp_max_age` (default `"7d"`) and `tmp_max_size` (default `"4GiB"`) replace that rule; `"0"` turns a limit off. The size limit needs an image rebuilt with `coi build --force`; a persistent container keeps its image until it is recreated. See [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size).
+- **Session start fails when a protected path cannot be protected** - `coi shell` and `coi run` stop with an error instead of continuing without that path protected. See [Security Best Practices - How It Works](Security-Best-Practices#how-it-works).
+- **`coi container exec --capture` keeps the command's exit code** - an Incus error no longer collapses it to `1` or prefixes the JSON `stderr`. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
+
 # Upgrading to 0.17
 
 0.17.0 changes network isolation and what the security monitor flags, reuses persistent containers by default and builds the image from Ubuntu 26.04 LTS by default. The image changes reach only images built with 0.17.0.
@@ -151,7 +201,7 @@ The old location is no longer accepted: a profile `config.toml` with a root `mod
 
 # Upgrading from 0.9 to 0.10
 
-0.10 completes a single principle: the configuration hierarchy is exactly `defaults → user config ($COI_CONFIG) → project config → profile` — nothing else. All config-shaped CLI flags and both legacy env-var config layers are gone. Using a removed flag fails with a migration hint naming the exact replacement key, so `coi update` + running your usual command tells you precisely what to move where.
+0.10 completes a single principle: the configuration hierarchy is exactly `defaults → user config ($COI_CONFIG) → project config → profile` — nothing else. All config-shaped CLI flags and both legacy env-var config layers are gone. Through 0.17, a removed flag failed with a migration hint naming the exact replacement key; from 0.18.0 it fails as an unknown flag, so use the table below to find the replacement.
 
 ```bash
 coi update          # get the 0.10 binary
@@ -255,11 +305,7 @@ In `restricted` and `allowlist` mode:
 - IPv6 egress is blocked host-side, so the container cannot re-enable it with a sysctl.
 - The boot-time network block fails closed.
 - The egress rules also filter traffic to the host itself, including the bridge gateway.
-- The egress rules depend on the three `eth0` keys. A reused persistent container that lacks them gets them when `coi shell` or `coi run` restarts it from stopped.
-- When coi cannot set the keys (for example on a macvlan or unmanaged `eth0`), `coi shell` and `coi run` stop with an error, for a new and a reused container. Use a bridged `eth0` or `network.mode = "open"`.
-- `coi shell` does not attach to a running container, or to one named with `--container`, whose `eth0` lacks the keys. Stop a running container (`coi container stop <name>`) and launch again. For `--container`, stop the container, then set the keys yourself, or launch without `--container`:
-  - `eth0` inherited from a profile: `incus config device override <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`
-  - `eth0` already defined on the container: `incus config device set <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`
+- When coi cannot set the keys on a new container (for example on a macvlan or unmanaged `eth0`), `coi shell` and `coi run` stop with an error. Use a bridged `eth0` or `network.mode = "open"`. For a reused persistent container, see [Upgrading to 0.18](#upgrading-to-018).
 
 A setup notices these changes if it used IPv6 egress, container-to-container or host-gateway traffic, or egress during boot before the mode's rules are in place, or if its `eth0` cannot take the keys.
 
@@ -270,7 +316,7 @@ In `open` mode, coi does not need the keys: when it cannot set them on a new con
 - **`[[sockets]]`** — forward arbitrary host Unix sockets into the container (credential-broker building block). See [Configuration](Configuration); gated by `coi trust`.
 - **`[defaults.env_commands]`** — mint short-lived secrets by running a host command at session start and injecting its stdout as an env var. **Trusted-scope config only.** See [Configuration](Configuration).
 - **`coi trust` / `coi untrust` / `coi trust --list`** — manage approvals for out-of-workspace mounts and forwarded sockets.
-- **`coi audit`** — stream the structured (JSON Lines) threat-event audit log for a session. See [Audit Log](Audit-Log).
+- **`coi audit`** — stream the structured (JSON Lines) audit log for a session. See [Audit Log](Audit-Log).
 - **pi tool support** — `coi shell --tool pi` (in 0.10+ the flag is gone: set `[tool] name = "pi"` instead). See [Supported Tools](Supported-Tools).
 - **Stronger monitoring** — host-side fanotify file monitoring, Sigma + runtime-loadable exec-pattern detection (`coi update patterns`), fork-bomb / spawn-rate detection, UID-namespace isolation per container.
 - **`coi profile create default`** scaffolds a documented starter config.

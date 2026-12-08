@@ -324,11 +324,11 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [limits.cpu]
 count = ""           # "2", "0-3", "0,1,3" or "" for unlimited
-allowance = ""       # "50%", "25ms/100ms" or "" for unlimited
+allowance = "50%"    # relative CPU weight "50%" or time slice "25ms/100ms"; "100%" = Incus default weight
 priority = 0         # 0-10
 
 [limits.memory]
-limit = ""           # "512MiB", "2GiB", "50%" or "" for unlimited
+limit = "80%"        # "512MiB", "2GiB", "80%" of host memory; "100%" for unlimited
 enforce = "soft"     # "hard" or "soft"
 swap = "true"        # "true", "false", or size like "1GiB"
 
@@ -344,7 +344,7 @@ tmp_max_size = "4GiB" # Above this, remove the least recently used /tmp files; "
 
 [limits.runtime]
 max_duration = ""    # "2h", "30m" or "" for unlimited
-max_processes = 0    # 0 for unlimited
+max_processes = 10000 # processes and threads; 0 for unlimited
 auto_stop = true
 stop_graceful = true
 
@@ -371,8 +371,8 @@ writable_hooks = false  # Allow container to write .git/hooks
 
 [security]
 # host_immutable = true        # Apply chattr +i to protected paths (default: true)
-# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".git/commondir", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json", ".codex/config.toml"]
-# additional_protected_paths = [".idea", "Makefile"]
+# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".git/commondir", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json", ".codex/config.toml", ".pre-commit-config.yaml", "lefthook.yml", ".lefthook.yml", "lefthook-local.yml", ".lefthook-local.yml", ".lefthook", ".lefthook-local", ".mcp.json", ".gemini/settings.json", ".cursor/hooks.json", ".idea", ".devcontainer", ".devcontainer.json", ".npmrc", ".yarnrc.yml", ".pnpmfile.cjs", ".pnpmfile.mjs", ".irbrc", "irbrc", "_irbrc", ".pryrc", "mise.toml", ".mise.toml", "mise.local.toml", ".mise.local.toml", ".tool-versions"]
+# additional_protected_paths = [".gradle", "Makefile"]
 # writable_paths = [".claude/settings.json"]  # Remove entries from the effective protected paths so the
 #                                             # container can write them (default: none). Trusted scope only.
 # secret_paths = [".env", "*.pem"]            # Workspace-relative globs masked inside the container (contents

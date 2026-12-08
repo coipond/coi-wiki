@@ -17,10 +17,21 @@ Coi automatically mounts security-sensitive paths as read-only by default. This 
 | `.git/commondir` | Names the dir git reads config and hooks from | Read-only mount |
 | `.husky` | Husky git hooks manager | Read-only mount |
 | `.vscode` | VS Code `tasks.json` can auto-execute, `settings.json` can inject shell args | Read-only mount |
-| `.coi` | Project Coi config — an agent could otherwise weaken the next session's settings | Read-only mount |
+| `.coi` | Project Coi config — an agent could otherwise weaken the next session's settings | Read-only mount, when present |
 | `.claude/settings.json` | Claude Code project settings carry `hooks` the host auto-executes | Read-only mount |
 | `.claude/settings.local.json` | Same auto-executed `hooks` risk as `settings.json` | Read-only mount |
 | `.codex/config.toml` | Codex project config can define commands/hooks that a later session auto-executes | Read-only mount |
+| `.pre-commit-config.yaml`, `lefthook.yml`, `.lefthook.yml`, `lefthook-local.yml`, `.lefthook-local.yml`, `.lefthook`, `.lefthook-local` | pre-commit and lefthook run them on `git commit` | Read-only mount, when present |
+| `.mcp.json`, `.gemini/settings.json`, `.cursor/hooks.json` | MCP and agent configs that host tools load without a prompt | Read-only mount, when present |
+| `.idea` | JetBrains startup tasks | Read-only mount, when present |
+| `.devcontainer`, `.devcontainer.json` | Dev container `initializeCommand` | Read-only mount, when present |
+| `.npmrc`, `.yarnrc.yml`, `.pnpmfile.cjs`, `.pnpmfile.mjs` | npm, yarn and pnpm load them without a prompt: an edited one can run code on the host | Read-only mount, when present |
+| `.irbrc`, `irbrc`, `_irbrc`, `.pryrc` | irb and pry load them without a prompt: an edited one can run code on the host | Read-only mount, when present |
+| `mise.toml`, `.mise.toml`, `mise.local.toml`, `.mise.local.toml`, `.tool-versions` | mise loads them without a prompt: an edited one can run code on the host | Read-only mount, when present |
+
+A path marked "when present" is protected only when it exists at session start. Coi does not create an absent one, so the container can create it. For the other rows, [How It Works](#how-it-works) says which absent paths Coi creates.
+
+The host tool configs (the rows from `.pre-commit-config.yaml` on) are run or loaded by host tools without a prompt. In the container, `git checkout` and `git pull` cannot update a tracked one. Change it on the host after the session stops (with `host_immutable`, the default, it is [immutable on the host](#host-side-immutable-protection) while a session runs), or remove it from the protected list with `writable_paths` in `~/.coi/config.toml` or `$COI_CONFIG`.
 
 In addition to this static list, Coi dynamically discovers and protects the per-worktree git config file (`.git/worktrees/<name>/config.worktree`) of each linked worktree at session setup, since those are config sinks too when `extensions.worktreeConfig` is enabled. An absent one is created empty, so it is protected too. `writable_paths` and `disable_protection` apply to these files as to the static list, but a file listed in `writable_paths` is still created empty when absent. It also protects each existing `.git/worktrees/<name>/commondir`, which names the dir git reads config and hooks from in that worktree.
 
@@ -47,7 +58,7 @@ An absent entry of `protected_paths` or `additional_protected_paths` is created 
 - `.git/hooks`, `.husky` and `.vscode`: created as empty dirs.
 - `.git/config`, `.git/config.worktree`, `.git/info/attributes`, `.git/commondir`, `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml`: created as empty placeholder files, only when the parent dir exists. For the `.claude` and `.codex` files Coi creates the parent dir first. An absent `.git/commondir` gets the content `./`.
 
-Coi skips any other absent path (for example `.coi` or `Makefile`). It never creates `.git`, so in a workspace that is not a git repository it skips the `.git/...` paths. It does not create or protect an entry that `writable_paths` also lists. With `[git] writable_hooks = true` it does not create or protect `.git/hooks`. With `disable_protection = true` it creates and protects no path.
+Coi skips any other absent path (for example `.coi`, `.npmrc` or `Makefile`). It never creates `.git`, so in a workspace that is not a git repository it skips the `.git/...` paths. It does not create or protect an entry that `writable_paths` also lists. With `[git] writable_hooks = true` it does not create or protect `.git/hooks`. With `disable_protection = true` it creates and protects no path.
 
 A default run in a git repository that has a `.git/info` dir, none of the other default `protected_paths` entries (such as `.coi`, `.idea`, `.npmrc` or `mise.toml`) and no submodules, nested repositories or linked worktrees protects `.git/hooks`, `.git/config`, `.git/config.worktree`, `.git/info/attributes`, `.git/commondir`, `.husky`, `.vscode`, `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml`, and reports their number:
 
@@ -113,7 +124,7 @@ Protect additional paths without replacing the defaults:
 ```toml
 # ~/.coi/config.toml or .coi/config.toml
 [security]
-additional_protected_paths = [".idea", "Makefile", ".gradle"]
+additional_protected_paths = ["Makefile", ".gradle"]
 ```
 
 ### Replace Default Paths
@@ -129,7 +140,7 @@ protected_paths = [".git/hooks"]  # Only protect .git/hooks
 
 ### Disable Protection
 
-> **Warning:** Disabling protection removes all `.git/hooks`, `.vscode`, and `.husky` read-only enforcement. An AI tool operating in a compromised project can then modify your git hooks to execute arbitrary code on every commit. Only use this if you fully understand and accept the supply-chain risk.
+> **Warning:** Disabling protection removes the read-only enforcement of every protected path, such as `.git/hooks`, `.vscode` and `.husky`. An AI tool operating in a compromised project can then modify your git hooks to execute arbitrary code on every commit. Only use this if you fully understand and accept the supply-chain risk.
 
 Not recommended, but available if needed:
 
@@ -287,7 +298,7 @@ In addition to path protection, Coi provides [network isolation](Network-Isolati
 
 - **Restricted mode** (default): Blocks access to private networks (RFC1918, 100.64.0.0/10) and the cloud metadata range (169.254.0.0/16) by default; settings change this (see [Restricted Mode](Network-Isolation#restricted-mode-default))
 - **Allowlist mode**: Only allows access to specific domains
-- **Open mode**: No restrictions except the cloud metadata endpoint, blocked by default only when nftables plus passwordless sudo for `nft` are available and `use_sudo` is not `false`; otherwise it is reachable and coi warns (use only for trusted projects)
+- **Open mode**: No restrictions except the cloud metadata endpoint, blocked by default. The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for trusted projects
 
 ## Real-Time Security Monitoring
 

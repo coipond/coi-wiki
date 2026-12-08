@@ -80,7 +80,7 @@ The Coi install script detects and offers to fix this automatically.
 
 ### Set Up Nftables
 
-Nftables (`nft`) plus passwordless sudo for it is required for Coi's network isolation modes (`restricted`, `allowlist`). Without it, only `mode = "open"` works.
+Nftables (`nft`) plus passwordless sudo for it is required for Coi's network isolation modes (`restricted`, `allowlist`) and for open mode's cloud metadata block. Without it, only `mode = "open"` with `block_metadata_endpoint = false` works.
 
 ```bash
 sudo pacman -S nftables
@@ -250,12 +250,13 @@ echo "$USER ALL=(ALL) NOPASSWD: $(command -v nft)" | sudo tee /etc/sudoers.d/coi
 sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
 
-Or use open network mode (add `use_sudo = false` if you want Coi to never invoke sudo):
+Or use open network mode without the cloud metadata block (add `use_sudo = false` if you want Coi to never invoke sudo):
 
 ```toml
 # ~/.coi/config.toml
 [network]
 mode = "open"
+block_metadata_endpoint = false
 ```
 
 ### Verify Everything
