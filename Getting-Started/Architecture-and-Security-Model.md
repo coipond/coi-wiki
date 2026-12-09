@@ -109,7 +109,7 @@ Detected threats are classified by severity and trigger automatic responses:
 | HIGH | Log, alert, and pause the container |
 | CRITICAL | Log, alert, and kill the container (pause a persistent one) |
 
-All events are written to `~/.coi/audit/<container-name>.jsonl` for forensic review after a session.
+Detected threats are written to `~/.coi/audit/<container-name>.jsonl` for forensic review after a session; threats from the nftables monitor go to `<container-name>-nft.jsonl` (see [Audit Log](Audit-Log)).
 
 See [Security Monitoring](Security-Monitoring) for the full event catalog and configuration.
 
