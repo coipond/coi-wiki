@@ -48,7 +48,7 @@ For each of them it mounts `hooks`, `config`, `config.worktree`, `info/attribute
 
 When you start a session, Coi:
 1. Finds the protected paths in your workspace and creates the absent ones it can (see below)
-2. Mounts them as separate read-only devices over the workspace mount
+2. Mounts them as separate read-only devices over the workspace mount, except those covered by a `secret_paths` mask (see below)
 3. Reports how many paths were protected in the startup output
 
 When Incus refuses to mount an existing protected path read-only (for example because a `[[mounts]]` entry uses the same container path), `coi shell` and `coi run` stop with an error instead of starting the session with that path writable. The error contains `cannot protect protected paths` and names each path that could not be protected with Incus's reason. This also covers the protected paths in the git common dir of a linked worktree workspace. An invalid entry (empty, absolute or outside the workspace) or a read-only workspace gives a warning instead, and entries naming the same path (`.vscode`, `./.vscode/`) are protected once.
@@ -60,13 +60,15 @@ An absent entry of `protected_paths` or `additional_protected_paths` is created 
 
 Coi skips any other absent path (for example `.coi`, `.npmrc` or `Makefile`). It never creates `.git`, so in a workspace that is not a git repository it skips the `.git/...` paths. It does not create or protect an entry that `writable_paths` also lists. With `[git] writable_hooks = true` it does not create or protect `.git/hooks`. With `disable_protection = true` it creates and protects no path.
 
+A protected path at or below a `secret_paths` mask is not mounted as its own device: the read-only mask covers it and hides its content. Coi does not create it when absent. When it exists, it still counts in the `Protected paths (mounted read-only):` number, and with `host_immutable` it still gets the host-side immutable attribute. Example: `.npmrc` is in the default `protected_paths` and, with `--profile hardened`, in `secret_paths`.
+
 A default run in a git repository that has a `.git/info` dir, none of the other default `protected_paths` entries (such as `.coi`, `.idea`, `.npmrc` or `mise.toml`) and no submodules, nested repositories or linked worktrees protects `.git/hooks`, `.git/config`, `.git/config.worktree`, `.git/info/attributes`, `.git/commondir`, `.husky`, `.vscode`, `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml`, and reports their number:
 
 ```text
 Protected paths (mounted read-only): 10
 ```
 
-The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)).
+The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)). A protected path that a `secret_paths` mask covers has no device of its own, so it is not in `protected`; its mask is in `masked`. When `devices_unread` is `true`, the lists show the config instead: such a path, if it exists, is also in `protected`.
 
 ### Parent Dirs Are Pinned
 
