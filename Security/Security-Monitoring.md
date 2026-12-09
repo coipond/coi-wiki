@@ -243,14 +243,15 @@ command line the monitor matches:
   4 levels deep is matched as a whole.
 
 Where a whole command is matched, a pattern counts only at the start of a word,
-not glued to a letter, digit, `_`, `.` or `-` before it. A path before it still
-counts as a word start: `/usr/bin/nc -e` and `/bin/sh -i` match.
+not glued to an ASCII letter, digit, `_`, `.` or `-` before it. A path before
+it still counts as a word start: `/usr/bin/nc -e` and `/bin/sh -i` match.
 
 `/dev/tcp/` and `/dev/udp/` are the exception: a shell opens them in a
-redirection, which can follow any word, so they match at the start of a word
-anywhere in the command line of a shell process, also in the arguments of a
-command in its `-c` payload. Only an occurrence with an endpoint counts, and
-not one whose host is a literal loopback address (`/dev/tcp/localhost/5432`); a
+redirection, which can follow any word, so they are matched in the whole
+command line of a shell process, also in the arguments of a command in its `-c`
+payload. They match when the command line has an occurrence at the start of a
+word and an occurrence with an endpoint whose host is not a literal loopback
+address (`/dev/tcp/localhost/5432`); these can be two different occurrences. A
 bare `/dev/tcp/` never matches. In other programs they never match.
 
 A match of `socat` or `powershell` counts only when the process's whole command
