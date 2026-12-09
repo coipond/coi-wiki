@@ -66,11 +66,11 @@ Disabling swap (`"false"`) is useful for latency-sensitive workloads where you w
 
 `read` and `write` throttle I/O throughput. Size values set a bytes-per-second ceiling and are written without a `/s` suffix — `"10MiB"` means 10 MiB per second; `"10MiB/s"` is rejected by validation. `"1000iops"` sets an operations-per-second ceiling. SI units use lowercase k (`"100kB"`), IEC units uppercase K (`"100KiB"`). These are enforced by Linux cgroup blkio and apply to block device I/O (not tmpfs, which is memory-backed).
 
-**Do not set a very low read rate** (as of v0.10.0): disk limits apply to the container's root disk while it boots, so a pathological ceiling like `read = "100kB"` can starve startup past the readiness window and fail the session with "container failed to become ready" — the error names the active `[limits.disk]` values when this happens. If a slow host legitimately needs a longer boot window, raise `[container] ready_timeout` (seconds, default 30) rather than removing the limit.
+**Do not set a very low read rate**: disk limits apply to the container's root disk while it boots, so a pathological ceiling like `read = "100kB"` can starve startup past the readiness window and fail the session with "container failed to become ready" — the error names the active `[limits.disk]` values when this happens. If a slow host legitimately needs a longer boot window, raise `[container] ready_timeout` (seconds, default 30) rather than removing the limit.
 
 ### Disk Size Quota
 
-`size` (as of v0.12.0) caps the container's entire root filesystem — a hard quota on how much disk the container can consume, applied to the Incus root disk device (`size=`). A value like `"20GiB"` bounds everything under `/`, including a disk-backed `/tmp`, `/home`, build artifacts, and Docker layers.
+`size` caps the container's entire root filesystem — a hard quota on how much disk the container can consume, applied to the Incus root disk device (`size=`). A value like `"20GiB"` bounds everything under `/`, including a disk-backed `/tmp`, `/home`, build artifacts, and Docker layers.
 
 Because Incus only enforces a root-disk quota on quota-capable storage pools — btrfs, zfs, or lvm — coi checks the container's pool driver up front and refuses to launch with a clear error if `size` is set on a pool that can't enforce it (notably the `dir` driver, which silently ignores the quota). This is deliberate: a quota you believe is active but isn't is worse than none. If you hit this, either create a btrfs/zfs/lvm storage pool (`incus storage create …`) and point coi at it via `[container] storage_pool`, or remove `size`.
 
