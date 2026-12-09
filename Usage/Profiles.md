@@ -369,6 +369,8 @@ coi profile info hardened           # summary of its settings (full list below)
 | `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
 | `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
 
+`.npmrc` is also in the default `protected_paths`: under `--profile hardened` the `secret_paths` mask covers it, and it is not mounted as its own read-only device ([Security Best Practices - How It Works](Security-Best-Practices#how-it-works)).
+
 **Network:** only these hosts are reachable, plus the API hosts of the session's tool (`[tool] name`, from your config or the profile); all DNS egress is blocked:
 
 - Package registries: `rubygems.org`, `index.rubygems.org`, `registry.npmjs.org`, `pypi.org`, `files.pythonhosted.org`, `proxy.golang.org`, `sum.golang.org`
