@@ -60,7 +60,7 @@ An absent entry of `protected_paths` or `additional_protected_paths` is created 
 
 Coi skips any other absent path (for example `.coi`, `.npmrc` or `Makefile`). It never creates `.git`, so in a workspace that is not a git repository it skips the `.git/...` paths. It does not create or protect an entry that `writable_paths` also lists. With `[git] writable_hooks = true` it does not create or protect `.git/hooks`. With `disable_protection = true` it creates and protects no path.
 
-A protected path at or below a `secret_paths` mask is not mounted as its own device: the read-only mask covers it and hides its content. Coi does not create it when absent. It still counts in the `Protected paths (mounted read-only):` number, and with `host_immutable` it still gets the host-side immutable attribute. Example: `.npmrc` is in the default `protected_paths` and, with `--profile hardened`, in `secret_paths`.
+A protected path at or below a `secret_paths` mask is not mounted as its own device: the read-only mask covers it and hides its content. Coi does not create it when absent. When it exists, it still counts in the `Protected paths (mounted read-only):` number, and with `host_immutable` it still gets the host-side immutable attribute. Example: `.npmrc` is in the default `protected_paths` and, with `--profile hardened`, in `secret_paths`.
 
 A default run in a git repository that has a `.git/info` dir, none of the other default `protected_paths` entries (such as `.coi`, `.idea`, `.npmrc` or `mise.toml`) and no submodules, nested repositories or linked worktrees protects `.git/hooks`, `.git/config`, `.git/config.worktree`, `.git/info/attributes`, `.git/commondir`, `.husky`, `.vscode`, `.claude/settings.json`, `.claude/settings.local.json` and `.codex/config.toml`, and reports their number:
 
@@ -68,7 +68,7 @@ A default run in a git repository that has a `.git/info` dir, none of the other 
 Protected paths (mounted read-only): 10
 ```
 
-The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)).
+The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)). A protected path that a `secret_paths` mask covers has no device of its own, so it is not in `protected`: the mask is in `masked` (unless `devices_unread` is `true`).
 
 ### Parent Dirs Are Pinned
 
