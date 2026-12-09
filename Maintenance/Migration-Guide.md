@@ -42,7 +42,7 @@ coi build --force   # rebuild the image (needed for the /tmp size limit)
 ## Breaking: Security Monitor
 
 - **In `restricted` and `allowlist` mode, a connection attempt the firewall rejects is a WARNING, not a HIGH threat** - it no longer pauses the container. This covers the checks for a private address, an address outside the allowlist and a suspicious port; the CRITICAL checks (such as the metadata endpoint) are not affected. When coi cannot get the container's IP address, rejected attempts stay HIGH. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
-- **Writes to the `code` user's persistence and credential files are flagged** - `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile`, the user crontab and the tool credential files coi copies in, of the `code` user (`code` by default, set by `[incus] code_user`). A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+- **Writes to persistence and credential files are flagged** - the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file coi copies in, in the `code` user's home or in `/root`. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
 
 ## Notes
 
