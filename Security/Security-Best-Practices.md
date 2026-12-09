@@ -68,7 +68,7 @@ A default run in a git repository that has a `.git/info` dir, none of the other 
 Protected paths (mounted read-only): 10
 ```
 
-The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)). A protected path that a `secret_paths` mask covers has no device of its own, so it is not in `protected`: the mask is in `masked` (unless `devices_unread` is `true`).
+The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)). A protected path that a `secret_paths` mask covers has no device of its own, so it is not in `protected`; its mask is in `masked`. When `devices_unread` is `true`, the lists show the config instead: such a path, if it exists, is also in `protected`.
 
 ### Parent Dirs Are Pinned
 
