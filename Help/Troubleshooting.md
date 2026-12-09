@@ -408,13 +408,13 @@ coi health
 
 **Symptom:** `coi shell`, `coi run`, or `coi build` prints this warning on stderr:
 
-```
+```text
 WARNING: Incus <version> is older than the recommended 7.6, which includes security fixes. Coi still runs on it. Please upgrade Incus to 7.6 or newer, for example from the Zabbly repository: https://github.com/zabbly/incus
 ```
 
-**Cause:** The Incus server meets the required minimum 6.1 but is older than the recommended 7.6, so it lacks security fixes. Coi warns but does not block - containers still start. Below 6.1 these commands stop with an error instead.
+**Cause:** The Incus server meets the required minimum 6.1 but is older than the recommended 7.6, so it lacks security fixes. Below 6.1 these commands stop with an error instead.
 
-**What to do:** Upgrade Incus to 7.6 or newer, for example from the Zabbly repository (see the [Linux Setup Guide](Linux-Setup-Guide#ubuntu--debian)).
+**What to do:** Upgrade Incus to 7.6 or newer: see the [Linux Setup Guide](Linux-Setup-Guide) or the [macOS Setup Guide](macOS-Setup-Guide).
 
 **Verification:**
 
