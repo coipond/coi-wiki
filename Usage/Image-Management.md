@@ -287,7 +287,7 @@ Root inside the container is unaffected, as are hosts that do not restrict unpri
 
 ## No snapd in the Image
 
-The Ubuntu base image ships snapd, which contacts the Snap Store as soon as a container starts. In `restricted` and `allowlist` modes the [security monitor](Security-Monitoring) could flag that connection and pause the container. So `coi build` removes snapd and pins it in apt: `snap` is not available, and apt does not install snapd or a package that needs it (such as Ubuntu's `firefox` and `chromium` packages). Install such tools another way (mise, a release binary).
+The Ubuntu base image ships snapd, which contacts the Snap Store as soon as a container starts. In `restricted` and `allowlist` modes the [security monitor](Security-Monitoring) could flag that connection and pause the container, if security monitoring is on (`[monitoring] enabled = true`, off by default; see [Enabling Security Monitoring](Security-Monitoring#enabling-security-monitoring)). So `coi build` removes snapd and pins it in apt: `snap` is not available, and apt does not install snapd or a package that needs it (such as Ubuntu's `firefox` and `chromium` packages). Install such tools another way (mise, a release binary).
 
 Images built with a coi release after 0.16.0 have no snapd. Older images keep it until `coi build --force`.
 
