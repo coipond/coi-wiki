@@ -262,7 +262,7 @@ Unlike Colima/Lima, OrbStack's VM does not map UIDs at the VM level, and its mac
 - On OrbStack versions before 2.2.2, asking for a shift mount on the share failed the container start outright.
 - On OrbStack 2.2.2 and later, the share accepts idmapped mounts but maps ownership wrongly — the container starts clean and every write into `/workspace` fails with `Permission denied`, with nothing explaining why. (Root cause is upstream: [orbstack/orbstack#2530](https://github.com/orbstack/orbstack/issues/2530).)
 
-Coi handles both cases automatically: it detects the FUSE-backed source before start and uses a `raw.idmap` UID mapping instead of shift — for the workspace, any `[[mount]]`s from the share, and a git worktree whose main repository lives on the share. No `disable_shift` configuration is needed (it is available as a manual override). A reused persistent container is re-checked: the mapping is re-decided and creation-time shift devices are converted.
+Coi handles both cases automatically: it detects the FUSE-backed source before start and uses a `raw.idmap` UID mapping instead of shift — for the workspace, any `[[mount]]`s from the share, and a git worktree whose main repository lives on the share. No `disable_shift` configuration is needed (it is available as a manual override). A reused persistent container is re-checked: the mapping is re-decided, and when the new decision is `raw.idmap`, creation-time shift devices are converted.
 
 ### Storage on OrbStack
 
