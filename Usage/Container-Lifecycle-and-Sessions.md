@@ -227,7 +227,7 @@ coi-abc12345-2    # second slot
 coi-abc12345-3    # third slot
 ```
 
-The hash is stable per identity. Without `session_name`, the same workspace path always gets the same hash; a path through a symlink is a different path and gets a different hash. With `session_name`, the same name gets the same hash from any workspace location. One workspace launched with and without `session_name`, or with two different names, gets two hashes and so two separate containers. coi applies `session_name` from trusted scope only and ignores it in a project's `.coi` config (see [Named Sessions](#named-sessions-session_name)).
+The hash is stable per identity. Without `session_name`, the same workspace path always gets the same hash; a path through a symlink is a different path and gets a different hash. With `session_name`, the same name gets the same hash from any workspace location. One workspace launched with and without `session_name`, or with two different names, gets two hashes and so two separate containers. coi applies `session_name` from trusted scope only (see [Named Sessions](#named-sessions-session_name)).
 
 ### Slot Allocation
 
