@@ -227,7 +227,7 @@ coi-abc12345-2    # second slot
 coi-abc12345-3    # third slot
 ```
 
-The hash is stable — the same workspace always gets the same prefix.
+Without `session_name`, the same workspace path always gets the same hash; a path through a symlink is a different path and gets a different hash. One workspace launched with and without `session_name` gets two hashes and so two separate containers. coi applies `session_name` from trusted scope only (see [Named Sessions](#named-sessions-session_name)).
 
 ### Slot Allocation
 
