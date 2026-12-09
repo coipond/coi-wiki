@@ -7,7 +7,7 @@
 
 ## Overview
 
-Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into all container network activity. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures every network event at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
+Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
 
 ## Architecture
 
@@ -44,13 +44,13 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **WARNING Level:**
 
 - **DNS query anomalies** - Queries to unexpected DNS servers
-- **High DNS volume** - >100 queries/minute (potential DNS tunneling)
+- **High DNS volume** - >100 logged port-53 packets/minute by default (potential DNS tunneling)
 
 ### Complete Network Visibility
 
 - **Short-lived connections** - HTTP requests <2 seconds that polling would miss
 - **Blocked attempts** - Connection attempts rejected by firewall (still logged)
-- **DNS queries** - All port 53 traffic (volume and destination servers)
+- **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen
 - **All connection attempts** - Even connections that fail immediately
 
 ## Installation & Setup
@@ -111,7 +111,7 @@ auto_kill_on_critical = true     # Kill container on CRITICAL threats (pause a p
 [monitoring.nft]
 enabled = true                   # Enable nftables network monitoring (disabled by default)
 rate_limit_per_second = 100      # Log volume limit for normal traffic
-dns_query_threshold = 100        # Alert if >N DNS queries/minute
+dns_query_threshold = 100        # Alert if >N port-53 packets/minute
 log_dns_queries = true           # Separate DNS logging (port 53)
 lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
 ```
