@@ -1,6 +1,6 @@
 # Architecture and Security Model
 
-Coi is a session manager for AI coding tools built on Incus system containers. It combines container isolation with an active security monitoring layer to address the specific risks that arise when giving an AI agent broad system access to a development environment. This page explains the threat model Coi was designed for, how its defense layers work, and where its boundaries are.
+Coi is a session manager for AI coding tools built on Incus system containers. It combines container isolation with an opt-in security monitoring layer to address the specific risks that arise when giving an AI agent broad system access to a development environment. This page explains the threat model Coi was designed for, how its defense layers work, and where its boundaries are.
 
 ## The Problem
 
@@ -137,7 +137,7 @@ Host machine
 │   ├── /workspace/.git/hooks  ← read-only (supply-chain protection)
 │   └── (rest of filesystem: isolated, ephemeral)
 │
-├── Security monitor (watches container from host)
+├── Security monitor (opt-in; watches container from host)
 │   ├── Process watcher
 │   ├── Filesystem watcher
 │   └── Network watcher → ~/.coi/audit/<name>.jsonl
