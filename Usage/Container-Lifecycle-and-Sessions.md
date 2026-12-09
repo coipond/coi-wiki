@@ -227,7 +227,7 @@ coi-abc12345-2    # second slot
 coi-abc12345-3    # third slot
 ```
 
-The hash is stable — the same workspace always gets the same prefix.
+The hash is stable per identity: without `session_name`, the same workspace always gets the same hash; with it, the same name gets the same hash from any workspace location. The same workspace launched with and without `session_name`, or with two different names, gets two hashes and so two separate containers (see [Named Sessions](#named-sessions-session_name)).
 
 ### Slot Allocation
 
