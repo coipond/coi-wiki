@@ -242,12 +242,16 @@ command line the monitor matches:
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
   4 levels deep is matched as a whole.
 
+Where a whole command is matched, a pattern counts only at the start of a word,
+not glued to a letter, digit, `_`, `.` or `-` before it. A path before it still
+counts as a word start: `/usr/bin/nc -e` and `/bin/sh -i` match.
+
 `/dev/tcp/` and `/dev/udp/` are the exception: a shell opens them in a
-redirection, which can follow any word, so they match anywhere in the command
-line of a shell process, also in the arguments of a command in its `-c`
-payload. Only an occurrence with an endpoint counts, and not one whose host is
-a literal loopback address (`/dev/tcp/localhost/5432`); a bare `/dev/tcp/`
-never matches. In other programs they never match.
+redirection, which can follow any word, so they match at the start of a word
+anywhere in the command line of a shell process, also in the arguments of a
+command in its `-c` payload. Only an occurrence with an endpoint counts, and
+not one whose host is a literal loopback address (`/dev/tcp/localhost/5432`); a
+bare `/dev/tcp/` never matches. In other programs they never match.
 
 A match of `socat` or `powershell` counts only when the process's whole command
 line, not only the matched part, also has a network indicator. A match of
