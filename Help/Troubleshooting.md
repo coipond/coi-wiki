@@ -404,6 +404,33 @@ coi health
 
 **Note:** This check is skipped on macOS/darwin and on any failure to read the kernel version.
 
+## Incus Version Warning on Startup
+
+**Symptom:** `coi shell`, `coi run`, or `coi build` prints this warning on stderr:
+
+```text
+WARNING: Incus <version> is older than the recommended 7.6, which includes security fixes. Coi still runs on it. Please upgrade Incus to 7.6 or newer, for example from the Zabbly repository: https://github.com/zabbly/incus
+```
+
+**Cause:** The Incus server meets the required minimum 6.1 but is older than the recommended 7.6, so it lacks security fixes. Below 6.1 these commands stop with an error instead.
+
+**What to do:** Upgrade Incus to 7.6 or newer: see the [Linux Setup Guide](Linux-Setup-Guide) or the [macOS Setup Guide](macOS-Setup-Guide).
+
+**Verification:**
+
+```bash
+incus version
+# "Server version" should show 7.6 or higher
+
+coi health
+# Should show:
+#   [OK]   Incus             : Running (version <version>)
+# On Incus older than 7.6 the check also stays [OK], with the note
+# "works, but 7.6+ is recommended; older Incus lacks security fixes"
+```
+
+**Note:** No warning appears when Coi cannot read the Incus server version.
+
 ## Container Fails to Start
 
 **Symptom:** `coi shell` / `coi run` stops with a start error, or a container that briefly looked up stops again during startup.
