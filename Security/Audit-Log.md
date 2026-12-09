@@ -14,7 +14,7 @@ Threat events from the security monitor are logged to `~/.coi/audit/<container-n
 {"id":"9b1d7e02-5a3c-4c8f-b6d4-0e2a8c471f36","timestamp":"2026-02-18T10:25:30.892017400Z","level":"high","category":"network","title":"Unexpected network connection","description":"Connection to 192.168.1.100:22: Private address (should be blocked by firewall)","evidence":{"network":{"connection":{"protocol":"tcp","local_addr":"10.47.62.5:51234","remote_addr":"192.168.1.100:22","state":"ESTABLISHED","suspicious":true,"suspect_reason":"Private address (should be blocked by firewall)"},"reason":"Private address (should be blocked by firewall)","remote_host":"192.168.1.100"}},"action":"alerted"}
 ```
 
-Network events from nftables are logged separately to `~/.coi/audit/<container-name>-nft.jsonl`.
+The nftables monitor logs separately to `~/.coi/audit/<container-name>-nft.jsonl`. It records only the connections it flags as threats, not every connection.
 
 Besides threat events, `<container-name>.jsonl` also contains [policy decision records](#policy-decision-records) and one monitoring snapshot per poll interval (`timestamp`, `container`, `network`, `processes`, `filesystem`, `resources`, `threats`). Snapshots embed the threats detected in that poll, so a plain `grep` on `"level"` matches them too. To select only threat events:
 
@@ -41,7 +41,7 @@ A policy record has the threat-event fields (see [Audit Log Field Reference](#au
 
 `evidence.policy.source` is the untrusted config file that set the resource (`trust_gate` and `untrusted_config`). `evidence.policy.network` (`network_policy` only) holds the policy the firewall rules enforce, not the raw config values: `mode`, `allowed_domains`, `allowed_ports`, `allow_local_network_access`, `allow_host_access`, `block_private_networks` and `block_metadata_endpoint`.
 
-Monitor pause and kill records are threat events, not policy records. No policy record is written for a firewall verdict on a connection (network events from nftables go to `<container-name>-nft.jsonl`) or for a write denied inside the container.
+Monitor pause and kill records are threat events, not policy records. No policy record is written for a firewall verdict on a connection or for a write denied inside the container. A connection appears in `<container-name>-nft.jsonl` only when the nftables monitor flags it.
 
 ### Audit Log Field Reference
 

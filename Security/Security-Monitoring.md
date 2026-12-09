@@ -372,7 +372,7 @@ Or use the provided setup script:
 1. Coi injects nftables rules that log packet metadata to systemd-journal
 2. The monitoring daemon streams logs from journald in real-time
 3. Suspicious patterns trigger alerts based on destination IPs and ports
-4. All events are recorded to the audit log
+4. Flagged events are recorded to the audit log
 5. Rules are automatically cleaned up when containers are killed or stopped
 
 ### Environment Scanning Detection

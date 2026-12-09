@@ -202,7 +202,7 @@ NetworkEvent{
 
 ## Audit Logging
 
-Network events are logged to:
+Network events that the detector flags as threats are logged to (other events are not recorded):
 
 ```text
 ~/.coi/audit/<container-name>-nft.jsonl

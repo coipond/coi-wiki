@@ -306,7 +306,7 @@ In addition to passive protections, Coi includes active [Security Monitoring](Se
 
 - **Detects threats in real-time**: Reverse shells, credential scanning, data exfiltration
 - **Responds automatically**: Pause or kill containers based on threat severity
-- **Logs everything**: Audit trail in JSON Lines format for post-session review
+- **Keeps an audit log**: Threat events and periodic snapshots in JSON Lines format for post-session review; the nftables monitor records only the connections it flags (see [Audit Log](Audit-Log))
 
 Enable monitoring in config:
 
