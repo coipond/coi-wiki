@@ -250,9 +250,11 @@ it still counts as a word start: `/usr/bin/nc -e` and `/bin/sh -i` match.
 redirection, which can follow any word, so they are matched in the whole
 command line of a shell process, also in the arguments of a command in its `-c`
 payload. They match when the command line has an occurrence at the start of a
-word and an occurrence with an endpoint whose host is not a literal loopback
-address (`/dev/tcp/localhost/5432`); these can be two different occurrences. A
-bare `/dev/tcp/` never matches. In other programs they never match.
+word and an occurrence with an endpoint that is not a probe of this machine;
+these can be two different occurrences. A probe of this machine is a literal
+`localhost`, loopback or unspecified address (such as `127.0.0.1` or `0.0.0.0`)
+followed by a port, as in `/dev/tcp/localhost/5432`. A bare `/dev/tcp/` never
+matches. In other programs they never match.
 
 A match of `socat` or `powershell` counts only when the process's whole command
 line, not only the matched part, also has a network indicator. A match of
