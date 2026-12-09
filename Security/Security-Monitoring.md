@@ -99,7 +99,7 @@ The monitoring system detects multiple threat categories:
 | Credential file reads | A process opens `/etc/shadow`, `/etc/gshadow` or one of root's SSH private keys (`/root/.ssh/id_rsa`, `id_ecdsa`, `id_ed25519`, `id_dsa`) | HIGH | Pause |
 | Critical system file writes | A process writes to `/etc/shadow`, `/etc/sudoers` or `/root/.ssh/authorized_keys` | CRITICAL | Kill |
 | System persistence writes | A process writes to `/etc/passwd`, `/etc/gshadow`, `/etc/crontab` or root's `.bashrc`, `.profile` or `.bash_profile` | HIGH | Pause |
-| User persistence and credential file writes | A process creates, writes or replaces (renames over) the container's `code` user's `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab, or a tool credential file in the `code` user's home or in `/root` (see the note below) | HIGH | Pause |
+| User persistence and credential file writes | A process creates, writes or replaces (renames over) the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file in the `code` user's home or in `/root` (see the note below) | HIGH | Pause |
 
 **Note:** Reads of `/etc/shadow` by `sudo`, `su` and PAM's `unix_chkpwd` are not flagged, so `sudo` in the container does not pause it; `sudoedit` (`sudo -e`) reads are flagged.
 
