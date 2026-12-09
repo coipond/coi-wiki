@@ -207,21 +207,21 @@ always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` p
 
 **Note:** Unlike HIGH threats (pause), a CRITICAL threat that kills the container requires starting a new session. This is intentional - the container state may be compromised.
 
-## Docker Compose Fails Inside Session Containers
+## Docker or Docker Compose Fails Inside Session Containers
 
-**Symptom:** `docker compose up` or `docker-compose` commands fail inside containers started with `coi shell`. Docker itself may work fine, but Compose specifically errors out.
+**Symptom:** `docker` or `docker compose` commands fail inside containers started with `coi shell`.
 
-**Cause:** Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) were not being set on session containers. This was a race condition where `incus launch` started the container before the configuration was applied.
+**Cause:** Docker support is off, so Coi does not set the Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on the session container. For the settings that turn it off, see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally).
 
-**Fix:** Coi launches the container in three steps: `incus init` → configure flags → `incus start`. The Docker support flags are applied before the container starts when Docker support is on (the default; for the settings that turn it off, see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)).
+**Fix:** Remove the setting that turns Docker support off; `[container] docker = true` in a project config does not turn it back on. With Docker support on (the default), Coi launches the container in three steps: `incus init` → configure flags → `incus start`, so the flags are set before the container starts.
 
-## "missing or unsuitable terminal" Under kitty (and foot/rio/contour/st)
+## "missing or unsuitable terminal" With a Non-Standard TERM
 
-**Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error in a terminal that exports a non-standard `TERM` — kitty (`TERM=xterm-kitty`), plus `foot`, `rio`, `contour`, and `st-*` terminals.
+**Symptom:** `coi shell` fails immediately with a "missing or unsuitable terminal" error.
 
-**Cause:** These terminals advertise a `TERM` value that is not present in the container's terminfo database, so tmux refused to start the session.
+**Cause:** Your terminal exports a `TERM` value that the container's terminfo database lacks, so tmux refuses to start the session. Coi maps to `xterm-256color` every `xterm-*` value except `xterm`, `xterm-color` and `xterm-256color` (for example kitty's `xterm-kitty`), and values that start with `wezterm`, `alacritty`, `kitty`, `foot`, `rio`, `contour`, `st-`, `tmux-256color` or `screen-256color`. Other values reach the container unchanged.
 
-**Fix:** Handled automatically now — Coi maps these `TERM` values to `xterm-256color` inside the container. Update to the latest version and run `coi shell` normally. The old workaround `env TERM=xterm-256color coi shell` is no longer needed.
+**Fix:** Start the session with a `TERM` value the container has: `env TERM=xterm-256color coi shell`.
 
 ## "Permission denied" or "I have no name!" in Container
 
@@ -229,7 +229,7 @@ always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` p
 
 **Cause:** The container's `code` user has a default UID/GID of 1000 baked into the base image, but your `code_uid` config is set to a different value. The mismatch means files owned by UID 1000 are inaccessible to the new UID.
 
-**Fix:** Coi now automatically remaps the container user's UID/GID when `code_uid` differs from the image default, running `groupmod`, `usermod`, and `chown` during session setup. Update to the latest version.
+**Fix:** Coi remaps the container user's UID/GID when `code_uid` differs from the image default, running `groupmod`, `usermod`, and `chown` during session setup.
 
 If you need to fix this manually for a persistent container:
 
@@ -243,11 +243,11 @@ incus exec <container-name> -- chown -R <your-uid>:<your-uid> /home/code
 
 **Symptom:** Security features like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
 
-**Cause:** In older versions, the multi-layer config merge (global → project → CLI) used plain `bool` fields. When a higher-priority config file omitted a boolean field, it defaulted to `false` and overwrote the `true` value from a lower-priority config. This meant security-critical defaults could be silently lost.
+**Cause:** A config layer of higher priority sets the field to `false`, or another setting overrides it: for example, `allow_local_network_access = true` turns private-network blocking off while `block_private_networks` stays `true`.
 
-**Fix:** This was fixed by converting 13 boolean config fields to pointer types (`*bool`), so omitted fields are `nil` (no override) rather than `false`. Update to the latest version.
+**Fix:** A field that a config file omits does not override the value from a lower-priority layer. Find the layer that sets the field to `false`, or the overriding setting, and remove it. A project config's `block_private_networks = false` is ignored with a warning.
 
-**Verification:** After updating, check that your security settings are applied:
+**Verification:** Check that your security settings are applied:
 
 ```bash
 coi health --format json | jq '.checks.monitoring_configuration.details'
@@ -259,9 +259,9 @@ Confirm `auto_pause_on_high: true` and `auto_kill_on_critical: true` (the text o
 
 **Symptom:** `sudo nft list ruleset` shows hundreds or thousands of stale rules. System may slow down processing a bloated ruleset.
 
-**Cause:** This could happen when containers were killed via signals, `coi shutdown` was used without proper cleanup, or containers crashed. Older versions had paths where deferred firewall cleanup was skipped.
+**Cause:** Coi removes a container's firewall rules when the container ends through Coi: normal exit, shutdown, kill, or security responder auto-kill. A container that ends any other way leaves its rules behind.
 
-**Fix:** Coi now cleans up firewall rules on all termination paths (normal exit, shutdown, kill, security responder auto-kill). To clean up existing stale rules:
+**Fix:** To clean up stale rules:
 
 ```bash
 # Dry run - see what would be cleaned
@@ -315,31 +315,31 @@ Warning: could not ensure bridge forwarding rules: could not determine bridge na
 
   Replace `incusbr0` with the bridge name from the warning.
 
-Older versions printed `Warning: could not ensure bridge forwarding rules: failed to add iptables rule: sudo: a password is required` (twice in restricted and allowlist mode) even when the chain accepted the bridge's traffic. Coi now prints nothing in that case.
+When Coi can read the FORWARD chain through `nft` and the chain accepts the bridge's traffic, Coi prints no warning, even if it cannot run `iptables` through sudo.
 
 ## Settings.json Overwritten (Lost API Credentials)
 
 **Symptom:** Your `~/.claude/settings.json` is overwritten with sandbox/bypass settings after running `coi shell`. Custom settings like AWS Bedrock credentials, environment variables, or personal preferences are lost.
 
-**Cause:** Older versions would overwrite the entire settings file with sandbox permissions rather than merging.
+**Cause:** The existing `~/.claude/settings.json` is not valid JSON. Coi then warns `Existing <file> has invalid JSON, overwriting with sandbox settings` and writes only the sandbox settings.
 
-**Fix:** Coi now performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
+**Fix:** When the file is valid JSON, Coi performs a deep merge of settings, preserving your existing configuration while adding sandbox permissions. Your `env` variables, `allowedTools`, and other custom settings are preserved.
 
-If your settings were already lost, restore from backup or recreate them. Going forward, updates should preserve your configuration.
+Fix the JSON before the next session. If your settings are already lost, restore them from backup or recreate them.
 
 ## Sandbox Context Duplicated in ~/.claude/CLAUDE.md
 
-**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container keeps growing — the Coi sandbox context appears multiple times — and Claude Code eventually warns the file exceeds its 40k-character limit.
+**Symptom:** `~/.claude/CLAUDE.md` inside a persistent container holds the Coi sandbox context multiple times, and Claude Code warns the file exceeds its 40k-character limit.
 
-**Cause:** Versions before v0.11.1 appended the sandbox context block on every session without checking for a prior copy, so a persistent container reused across many sessions accumulated one copy per session (one report hit 16 copies / 108k characters).
+**Cause:** The file holds unmarked copies of the sandbox context block (one report hit 16 copies / 108k characters).
 
-**Fix:** As of v0.11.1 the block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — old unmarked copies are removed. Just update Coi and start a session; no manual cleanup needed.
+**Fix:** The block is delimited by `# BEGIN COI Sandbox Context` / `# END COI Sandbox Context` markers and injection is idempotent: each session replaces the managed block with a single fresh copy while preserving your own content. Already-bloated files are healed automatically on the next session — unmarked copies are removed. Start a session; no manual cleanup needed.
 
 ## Cross-Device Link Error When Saving Session
 
 **Symptom:** Session save fails with `EXDEV` (cross-device link) error, typically when `/tmp` and the session storage directory are on different filesystems or mount points.
 
-**Fix:** Coi now falls back to a recursive copy when `os.Rename` fails with `EXDEV`. Update to the latest version. The saved session leaves out symlinks and special files (FIFOs, sockets, device nodes).
+**Fix:** Coi falls back to a recursive copy when `os.Rename` fails with `EXDEV`. The saved session leaves out symlinks and special files (FIFOs, sockets, device nodes).
 
 ## Parent Dir of a Protected Path Cannot Be Renamed or Removed
 
@@ -541,9 +541,9 @@ systemctl is-enabled udisks2.service
 
 ## Chrome Sandbox, Rootless Podman or Flatpak Fail With a User-Namespace Error
 
-**Symptom:** After rebuilding the image on 0.15.0 or later, running as the non-root user: Chrome reports it has no usable sandbox, rootless `podman` / `buildah` cannot set up their user namespace, `flatpak` apps will not start, or a plain `unshare -Ur` fails with `write failed /proc/self/uid_map: Operation not permitted`.
+**Symptom:** Running as the non-root user: Chrome reports it has no usable sandbox, rootless `podman` / `buildah` cannot set up their user namespace, `flatpak` apps will not start, or a plain `unshare -Ur` fails with `write failed /proc/self/uid_map: Operation not permitted`.
 
-**Cause:** The host restricts unprivileged user namespaces (Ubuntu 24.04+, `kernel.apparmor_restrict_unprivileged_userns = 1`), and the restriction applies inside containers. Ubuntu exempts specific programs through AppArmor profiles, but the coi image no longer loads the guest's AppArmor profiles - see [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container).
+**Cause:** The host restricts unprivileged user namespaces (Ubuntu 24.04+, `kernel.apparmor_restrict_unprivileged_userns = 1`), and the restriction applies inside containers. Ubuntu exempts specific programs through AppArmor profiles, but the coi image masks `apparmor.service`, so the guest's AppArmor profiles are not loaded - see [Image Management - AppArmor Inside the Container](Image-Management#apparmor-inside-the-container).
 
 **What to do:**
 
@@ -558,7 +558,7 @@ systemctl is-enabled udisks2.service
 # On the host - 1 means unprivileged user namespaces are restricted
 cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns
 
-# Inside a container built on 0.15.0+ - should report "masked"
+# Inside a session container - should report "masked"
 systemctl is-enabled apparmor.service
 ```
 
