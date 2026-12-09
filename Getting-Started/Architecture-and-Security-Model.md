@@ -71,9 +71,9 @@ Network access is controlled by host-side nftables rules in Coi's own tables. Th
 
 **`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
 
-**`open`** - No network filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`block_metadata_endpoint`). The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `use_sudo = false` is set).
+**`open`** - No network filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`[network] block_metadata_endpoint`). The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `[network] block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `[network] use_sudo = false` is set).
 
-**`learn`** - Runs as `open` and records the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct combinations per session. When `coi shell` returns or `coi run` finishes, coi prints a suggested `allowed_domains` list for `allowlist` mode; review it before use. Needs nftables plus passwordless sudo for `nft` (see [Learn Mode](Network-Isolation#learn-mode)).
+**`learn`** - Runs as `open` and records the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct combinations per session. When `coi shell` returns or `coi run` finishes, coi prints a suggested `[network] allowed_domains` list for `allowlist` mode; review it before use. Needs nftables plus passwordless sudo for `nft` (see [Learn Mode](Network-Isolation#learn-mode)).
 
 See [Network Isolation](Network-Isolation) for the full configuration reference.
 
