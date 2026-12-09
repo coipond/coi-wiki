@@ -44,7 +44,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **WARNING Level:**
 
 - **DNS query anomalies** - Queries to unexpected DNS servers
-- **High DNS volume** - >100 logged port-53 packets/minute by default (potential DNS tunneling)
+- **High DNS volume** - >100 port-53 log entries/minute by default (potential DNS tunneling)
 
 ### Complete Network Visibility
 
@@ -111,7 +111,7 @@ auto_kill_on_critical = true     # Kill container on CRITICAL threats (pause a p
 [monitoring.nft]
 enabled = true                   # Enable nftables network monitoring (disabled by default)
 rate_limit_per_second = 100      # Log volume limit for normal traffic
-dns_query_threshold = 100        # Alert if >N port-53 packets/minute
+dns_query_threshold = 100        # Alert if >N port-53 log entries/minute
 log_dns_queries = true           # Separate DNS logging (port 53)
 lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
 ```

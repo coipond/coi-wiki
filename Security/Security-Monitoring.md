@@ -115,7 +115,7 @@ The monitoring system detects multiple threat categories:
 | Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
 | Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL, except, in restricted and allowlist mode, a private address that the firewall does not allow on that port (see the note on check order below) | Kill |
-| DNS anomalies | More than `dns_query_threshold` logged packets to port 53 per minute, or a query to a resolver that the firewall does not permit on port 53 (in `open` mode, any resolver). See the note on DNS checks below | WARNING | Alert |
+| DNS anomalies | More than `dns_query_threshold` log entries for port 53 per minute, or, in restricted mode, a query to a resolver that the firewall does not permit on port 53 (in `open` mode, any resolver). See the note on DNS checks below | WARNING | Alert |
 
 **Note:** The process-level monitor checks the same ports with a different severity (see [Process-Level Threats](#process-level-threats)).
 
@@ -127,7 +127,7 @@ The monitoring system detects multiple threat categories:
 
 **Note:** The nftables monitor sees only traffic that the host forwards. It does not see connections from the container to the Incus bridge gateway or to any other address of the host, such as DNS queries to the gateway.
 
-**Note:** The DNS checks see only DNS traffic that the host forwards, not queries to the gateway. The volume check counts logged packets to port 53, not queries: with `log_dns_queries` on (the default), each UDP packet is logged twice and counts twice, and TCP packets to port 53 count too. A packet that an earlier check reports, such as private network access or an address outside the allowlist, is not counted and gets no resolver check. When coi cannot get the gateway IP, the resolver check does not run.
+**Note:** The DNS checks see only DNS traffic that the host forwards, not queries to the gateway. The volume check counts log entries for port 53, not queries: one packet can be logged by more than one nftables rule and then counts more than once, and TCP packets to port 53 count too. A packet that an earlier check reports, such as private network access or an address outside the allowlist, is not counted and gets no resolver check. In allowlist mode, the firewall rejects every forwarded DNS query, but the resolver check reports none: a resolver outside the allowlist is reported as an address outside the allowlist, and a query to an allowlisted resolver is not reported. When coi cannot get the gateway IP, the resolver check does not run.
 
 **Note:** In restricted and allowlist mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private network and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor, except on a private address, which the private network check rates first. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. [`coi monitor`](Audit-Log) rates a rejected attempt to a suspicious port other than 4444 and 5555 as the process-level monitor does: WARNING, and HIGH for a burst of rejected attempts. It does not run the private-address and allowlist checks, so it reports a connection to such an address only when another check flags it, such as the suspicious-port check. When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
 
@@ -322,7 +322,7 @@ rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring
 rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
-dns_query_threshold = 100         # Alert if >N port-53 packets/min
+dns_query_threshold = 100         # Alert if >N port-53 log entries/min
 log_dns_queries = true            # Separate DNS logging
 ```
 
@@ -408,7 +408,7 @@ If containers are killed without proper cleanup (e.g., force-kill, crash), nftab
 [monitoring.nft]
 enabled = true                    # Enable nftables monitoring
 rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
-dns_query_threshold = 100         # Alert if >N port-53 packets/min
+dns_query_threshold = 100         # Alert if >N port-53 log entries/min
 log_dns_queries = true            # Separate DNS logging
 ```
 
