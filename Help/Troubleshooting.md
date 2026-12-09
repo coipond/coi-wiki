@@ -55,7 +55,7 @@ Note: `/workspace/.tmp` is on your host filesystem, so files persist after the s
 **Coi's built-in protection:**
 
 - `/tmp` defaults to the container's root virtual disk - no RAM cap, shares the storage pool
-- Old `/tmp` files removed by age and total size (`tmp_max_age`, `tmp_max_size`; see [`/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size))
+- Old `/tmp` files removed by age and total size (`tmp_max_age`, `tmp_max_size`; see [Resource and Time Limits - `/tmp` Cleanup](Resource-and-Time-Limits#tmp-cleanup-tmp_max_age-tmp_max_size))
 - Optional RAM-backed tmpfs available by setting `tmpfs_size = "4GiB"` in `[limits.disk]`
 
 ## DNS Issues During Build
@@ -423,7 +423,7 @@ coi health
 
 ## Incus Is Not Available
 
-**Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3` (see [Exit Codes](Container-Operations#exit-codes)).
+**Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3` (see [Container Operations - Exit Codes](Container-Operations#exit-codes)).
 
 **What to do:** follow the message:
 
