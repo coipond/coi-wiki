@@ -31,7 +31,7 @@ Two exceptions:
 
 A config file or profile with a key coi does not know (a typo, or a removed or renamed key) fails to load, and the error names each unknown key.
 
-There is no environment-variable config layer (as of v0.10.0): the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG`, `COI_TRUST_ALL`, `COI_CONTAINER_PREFIX` and test/debug toggles still exist (see [Environment Variables](#environment-variables)), but they select config files, gate trust, or diagnose — they do not set config keys. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
+There is no environment-variable config layer: the legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed — they silently outranked explicit config. `$COI_CONFIG`, `COI_TRUST_ALL`, `COI_CONTAINER_PREFIX` and test/debug toggles still exist (see [Environment Variables](#environment-variables)), but they select config files, gate trust, or diagnose — they do not set config keys. CLI flags are operational only (`--workspace`, `--slot`, `--resume`/`--continue`, `--profile`) and never carry configuration.
 
 ## Per-Repository Configuration
 
@@ -44,7 +44,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure Coi for
 - The `.coi/` directory can also contain build scripts, profile directories, and other project assets
 - Useful for teams: commit `.coi/` to the repo so every developer gets the same container image, environment, and resource limits without touching their personal config
 
-> **Migration from 0.7.x:** Project config has moved from `.coi.toml` to `.coi/config.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the migration command: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
+> **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
 
 ### Example `.coi/config.toml`
 
@@ -233,7 +233,7 @@ group = "incus-admin"
 code_uid = 1000
 code_user = "code"
 # disable_shift = false      # Force UID shifting off; raw.idmap is used instead. Rarely
-                             # needed as of v0.11.1: Coi checks the workspace/mount source
+                             # needed: Coi checks the workspace/mount source
                              # filesystems itself and skips shift for FUSE-family/9p sources
                              # (OrbStack/Colima/Lima host shares), with an automatic
                              # raw.idmap fallback when an idmapped-mount start fails anyway.
@@ -262,7 +262,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 #                                                      # entry with its own ports uses those instead.
 #                                                      # Trusted scope only.
 
-# Static /etc/hosts entries with mode-aware firewall reachability (v0.11.0).
+# Static /etc/hosts entries with mode-aware firewall reachability.
 # TRUSTED-SCOPE ONLY: entries in a project ./.coi/config.toml are ignored with a
 # warning. See the Static Host Entries wiki page for the per-mode reachability rules.
 # [[network.hosts]]
@@ -296,7 +296,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 # Publish container TCP ports on the host via an Incus proxy device (the same
 # primitive as [[sockets]], pointed the other way), so agent-started services
-# are reachable at localhost:<port> (as of v0.10.1). Loopback-only by default;
+# are reachable at localhost:<port>. Loopback-only by default;
 # gated behind `coi trust` from an untrusted project ./.coi/config.toml.
 # See the Port Publishing wiki page for allocation, preflight, and trust details.
 # [ports]
@@ -310,8 +310,8 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # listen = "127.0.0.1"           # optional host listen address (default loopback;
 #                                # "0.0.0.0" opts into LAN exposure)
 
-# Copy credential FILES from host into the container at session setup (as of
-# v0.10.0) — for tools that read credentials from disk rather than an env var
+# Copy credential FILES from host into the container at session setup — for
+# tools that read credentials from disk rather than an env var
 # or a socket. Files are pushed (not mounted), chowned to the container user,
 # and optionally chmod'd; a missing host file is skipped with a log line.
 # Reference a named bundle from Coi's built-in catalog (the same catalog
@@ -446,7 +446,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 ## Environment Variables
 
-There is no env-var config layer (as of v0.10.0). The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed entirely — a stray value in a shell profile could silently defeat explicit config. Their replacements are ordinary config keys:
+There is no env-var config layer. The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_*` overrides were removed entirely — a stray value in a shell profile could silently defeat explicit config. Their replacements are ordinary config keys:
 
 | Removed variable | Config replacement |
 |------------------|--------------------|
@@ -466,7 +466,7 @@ Two diagnostic env vars also exist and, like `COI_CONFIG`, never configure anyth
 
 ## CLI Flags
 
-Only operational, per-invocation flags remain on the CLI (as of v0.10.0). Everything config-shaped — image, persistence, tool selection, tmux, network, mounts, environment, SSH, monitoring, timezone, resource limits — lives exclusively in config files or [profiles](Profiles). Using a removed flag fails with a migration hint naming the exact replacement key.
+Only operational, per-invocation flags remain on the CLI. Everything config-shaped — image, persistence, tool selection, tmux, network, mounts, environment, SSH, monitoring, timezone, resource limits — lives exclusively in config files or [profiles](Profiles). Using a removed flag fails with a migration hint naming the exact replacement key.
 
 **Operational flags (global):**
 
