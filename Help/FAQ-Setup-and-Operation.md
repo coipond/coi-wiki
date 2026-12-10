@@ -79,6 +79,8 @@ If Docker commands fail, verify that:
 
 Use `[[mounts.default]]` in your config to mount host directories into the container. The key rule is: mount subdirectories, not the parent config directory (e.g., mount `~/.claude/skills`, not `~/.claude`).
 
+For skills, use [`[tool] skills`](Configuration#installing-skills-skills) instead of a mount: it works for every tool, and a skills mount skips it.
+
 See the [Configuration - Mounting Additional Files](Configuration#mounting-additional-files) section for full examples, common patterns (Claude skills/commands/plugins, opencode agents), and security guidance.
 
 ## Why Run an AI Agent Locally Instead of in the Cloud?
