@@ -20,7 +20,9 @@ work.
 
 For cron and other unattended automation, `coi run` can execute the AI agent
 against a predefined prompt, run it to completion, and exit with the agent's
-own status code — no external orchestrator, no TTY, no interaction:
+own status code (`124` when `[limits.runtime] max_duration` stopped the
+container, see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop))
+— no external orchestrator, no TTY, no interaction:
 
 ```bash
 coi run --prompt "Update all dependencies and open a PR"   # inline prompt text
@@ -69,7 +71,7 @@ of a profile's config.
 
 ## Cron Example
 
-Because the run exits with the agent's status code, it drops straight into cron. Coi's own failures use the codes in [Exit Codes](Container-Operations#exit-codes).
+Because the run exits with the agent's status code, it drops straight into cron. A run that `[limits.runtime] max_duration` stopped exits with code `124` (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)). Coi's own failures use the codes in [Exit Codes](Container-Operations#exit-codes).
 
 ```cron
 # Nightly maintenance at 03:00, logged for review
@@ -134,7 +136,7 @@ out-of-band after launch (e.g. `tmux load-buffer <path>` + `paste-buffer`, or
 | `--container <ctr>` | **Required.** Existing container to build the launch spec for. |
 | `--session-id <id>` | **Required.** Session id for the launch. Validated as a safe token (letters, digits, `.`, `_`, `-`; starts alphanumeric; max 64) since it becomes a filename component and is joined into the shell-run command. |
 | `--prompt-file <host>` | Host file whose contents are staged as the tool's initial prompt. |
-| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt`; codex, opencode, opencode2, pi, omp, goose and declared tools reject it). |
+| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt-file`; codex, opencode, opencode2, pi, omp, goose and declared tools reject it). |
 | `--json` | Print the spec as JSON (the machine-readable form orchestrators consume). |
 
 ### Resume Strategies (at Most One)

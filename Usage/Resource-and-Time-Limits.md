@@ -32,6 +32,7 @@ max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)
 max_processes = 10000    # Max processes: default 10000, 0 (unlimited)
 auto_stop = true         # Auto-stop when max_duration reached
 stop_graceful = true     # Graceful (true) vs force (false) stop
+restart_on_max_duration = false  # Restart a coi shell still open in your terminal after a max_duration stop
 ```
 
 All limits are configured via config files or [profiles](Profiles). There are no CLI flags for resource limits.
@@ -95,7 +96,7 @@ Two limits remove old files from `/tmp`:
 
 ### Runtime Limits
 
-`max_duration` stops the container after the specified time has elapsed since session start. Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
+`max_duration` stops the container after the specified time has elapsed since session start (for a session that [`restart_on_max_duration`](#restarting-a-coi-shell-session-at-max_duration) starts again, since the restart). Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
 
 `max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. The default is `10000`; `0` means unlimited. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
 
@@ -134,10 +135,12 @@ When `max_duration` is set and `auto_stop = true`:
 
 After the stop, coi records the stop reason `max_duration` on a container that is not ephemeral (an ephemeral one is deleted on the stop), and a `coi shell` or `coi run` session that reuses the container clears it (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)).
 
-`coi run` prints on stderr (its stdout and exit code are unchanged):
+`coi run` prints on stderr (its stdout is unchanged):
 
 - when the run starts: `[limits] Container will auto-stop after <duration>`, or with `auto_stop = false`: `[limits] Runtime limit is <duration>; auto_stop is disabled, the container will not be stopped`;
 - when the limit is reached: `[limits] Runtime limit reached (<duration>), stopping container gracefully...` (or `forcefully`), then `[limits] Container stopped due to runtime limit` once the container is stopped. If the stop fails, coi prints an error line instead, for example `[limits] Container still running after stop attempts; runtime limit may not be enforced`. With `auto_stop = false`: `[limits] Runtime limit reached (<duration>) but auto_stop is disabled`, and the container keeps running.
+
+When the limit stopped the container, `coi run` prints `Command stopped: max_duration reached` instead of `Command exited with code <N>` or `Command completed successfully` (with `--prompt`, `--prompt-file` or `--prompt-name`: `Agent stopped: max_duration reached` instead of `Agent exited with code <N>` or `Prompt run completed successfully`), and exits with code `124`, as `timeout(1)` does. The code is `124` whatever the command returned, also when the command exits `0` on the stop signal. With `auto_stop = false`, or when the stop fails, `coi run` exits with the command's exit code (see [Container Operations - Exit Codes](Container-Operations#exit-codes)).
 
 Example:
 ```toml
@@ -146,6 +149,14 @@ Example:
 max_duration = "2h"
 auto_stop = true
 ```
+
+### Restarting a `coi shell` Session at `max_duration`
+
+With `restart_on_max_duration = true` (default `false`), a `coi shell` still running in your terminal when `max_duration` stops its container starts the session again: coi runs itself again with the same arguments plus `--resume=<id> --slot=<slot>`. A persistent container is started again; an ephemeral one is replaced by a new container on the same slot (see [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions#--resume-flag)). The stop ends every process and connection left in the container, and the limit counts again from the new start. It needs `auto_stop = true`. It does not apply to a session you detached from, to `coi attach`, to `coi shell --background` or to `coi run`.
+
+A session stopped before its first message has no conversation to resume: the container comes up and the tool's resume fails. In a tmux session (the default) the pane falls back to a shell; with `[shell.tmux] enabled = false` the tool ends and `coi shell` exits.
+
+coi first waits up to 30 seconds for the supervisor of the stopped container to exit, then prints on stderr `max_duration reached: restarting session <id> (restart_on_max_duration)` and restarts. If the supervisor does not exit, coi prints no such line and fails with `max_duration restart: the supervisor of <container> did not exit; start the session again with: coi shell --resume=<id>`.
 
 ## Precedence
 
@@ -182,7 +193,7 @@ coi applies `[limits]` when it creates a container. A [persistent](Container-Lif
 A container that is already running is not changed, because another session may use it. When `coi shell` reuses a running container, coi prints a warning that names the limits that differ, for example:
 
 ```text
-Warning: this running container has different resource limits than the current config (limits.memory); restart it (coi shutdown, then relaunch) to apply them
+Warning: this running container has different resource limits than the current config (limits.memory); stop it (coi container stop <container>) and launch again to apply them
 ```
 
 **A value set by hand is replaced.** A value set with `incus config set` (or `incus config device set` on the root disk) on a key coi manages is replaced or removed at the next start of a stopped persistent container. To keep a value, set it in `[limits]` in a config file or a [profile](Profiles). coi leaves keys it does not manage alone. `max_duration` is not an Incus key, so it is not affected.

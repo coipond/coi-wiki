@@ -127,7 +127,7 @@ The monitoring system detects multiple threat categories:
 
 **Note:** The nftables monitor excludes the Incus bridge gateway IP from its private network check.
 
-**Note:** In restricted and allowlist mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private network and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor, except on a private address, which the private network check rates first. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. [`coi monitor`](Audit-Log) rates a rejected attempt to a suspicious port other than 4444 and 5555 as the process-level monitor does: WARNING, and HIGH for a burst of rejected attempts. It does not run the private-address and allowlist checks, so it reports a connection to such an address only when another check flags it, such as the suspicious-port check. When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
+**Note:** In restricted and allowlist mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private network and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor, except on a private address, which the private network check rates first. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. [`coi monitor`](Audit-Log) runs the network checks of the process-level monitor and rates rejected attempts as it does, with the same exemptions for a private address the firewall deliberately allows on that port and for a host and port you permitted explicitly (see the notes above). It checks with the `[network]` and `[monitoring]` settings of the `coi shell` session that started the container's [supervisor](#background-and-detached-sessions) after the container last started; a later `coi shell` that attaches to the running container does not change them. Without such a session, for example for a `coi run` container, a `coi shell` session with `[monitoring] enabled` off and no `[limits.runtime] max_duration`, or a container started again with `coi container start`, it uses the config that coi loads in the current directory (see [Configuration Hierarchy](Configuration#configuration-hierarchy)). When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
 
 ## Threat Levels
 
@@ -240,7 +240,16 @@ command line the monitor matches:
   address, in either order: a copied or renamed `socat`;
 - each command of a shell's `-c` payload, also behind `eval` and wrappers such
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
-  4 levels deep is matched as a whole.
+  4 levels deep is matched as a whole. Comments (from a `#` that starts a word
+  to the end of the line) and here-document bodies (the lines after a `<<WORD`
+  or `<<-WORD` operator, also with a quoted delimiter such as `<<'EOF'`, up to
+  the delimiter line) are text, not commands. The command that has the
+  here-document, such as `cat > notes.md <<EOF`, and the commands before and
+  after it are still matched. A `<<` inside `[ ]`, `${ }`, `$[ ]` or `(( ))`,
+  or after an unquoted `[` that is not closed, is not a here-document operator,
+  so the lines after it are matched as commands. When a shell runs a body as
+  code (`bash <<EOF`, `cat <<EOF | sh`), each program it starts is a process
+  of its own, matched on its own command line.
 
 Where a whole command is matched, a pattern counts only at the start of a word,
 not glued to an ASCII letter, digit, `_`, `.` or `-` before it. A path before
@@ -269,6 +278,9 @@ for example:
   `grep -rn /dev/tcp/ docs`), a commit message
   (`git commit -m "detect nc -e"`), an agent prompt, or the arguments of a
   script (`perl tools/scan.pl --pattern fsockopen`);
+- pattern text other than `/dev/tcp/` and `/dev/udp/` (see above) in a shell
+  payload's comment or here-document body, e.g. a `cat > notes.md <<EOF` whose
+  body has a `bash -i` line, or `# note: bash -i`;
 - installing a tool (`apt-get install socat`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;

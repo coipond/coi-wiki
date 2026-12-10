@@ -39,6 +39,15 @@ coi list --json                    # shorthand for --format json (see below)
 
 The JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about a marked container only when they reuse it in persistent mode without `--container`: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
 
+With `--all`, the JSON output also has a `saved_sessions` array with the saved sessions of the configured tool (in `~/.coi/sessions-<tool>/`), when it has at least one. Each entry has `ID`, `SavedAt` and `Workspace`, and these keys, which `coi shell` writes to the session's `metadata.json` when the session starts:
+
+- `coi_version`: the coi version that ran the session.
+- `tool`: the name of the AI tool, for example `claude`.
+- `image_alias`: the image alias the container was created from (`user.coi.image`).
+- `image_fingerprint`: the fingerprint of the image the container was created from (`volatile.base_image`).
+
+Each of the four keys is left out when it is empty, for example when the session has no readable `metadata.json`, when its metadata has no such key, or when coi cannot read the container's `user.coi.image` or `volatile.base_image`. The AI tool's own version is not recorded.
+
 ### Stop and Freeze Reason
 
 When the security monitor pauses a container, the runtime limit stops it, `coi freeze` freezes it, `coi container stop` stops a coi container, or `coi shutdown` stops any container, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
@@ -300,7 +309,7 @@ With `[container] persistent = true`, `coi run` reuses its stopped container on 
 > **Note: Build the Image First in CI**
 > Without an interactive terminal (CI, scripts, piped input), `coi run` cannot prompt to build a missing image and fails immediately. Run `coi build` before using `coi run` in CI environments.
 
-`coi run` exits with the command's exit code; Coi's own failures use the codes in [Exit Codes](#exit-codes).
+`coi run` exits with the command's exit code, or `124` when `[limits.runtime] max_duration` stopped the container (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)); Coi's own failures use the codes in [Exit Codes](#exit-codes).
 
 ## Advanced Container Operations
 
@@ -535,12 +544,13 @@ Scripts (CI, cron) can test Coi's exit code:
 |------|---------|-------------|
 | `0` | Success | |
 | `1` | Unclassified failure | Any command, for an error that has no code of its own |
-| `2` | Bad flags, arguments or format | Command checks, for example an invalid `--format` or `--slot`, `coi kill --slot`, `coi attach` with both a container name and a positive `--slot`, `coi kill --all` with container names, `coi shutdown --slot`, `coi shutdown --all` with container names, `coi freeze` with both a container name and `--slot`, or conflicting `coi run --prompt` options. Also a wrong number of arguments for a command that checks it (for example `coi build x` or `coi list foo`, or `coi kill`, `coi shutdown` or `coi persist` without container names). An unknown command and flag parse errors (an unknown flag, a flag value of the wrong type) exit `1`. |
+| `2` | Bad flags, arguments or format | Command checks, for example an invalid `--format` or `--slot`, `coi kill --slot`, `coi attach` with both a container name and a positive `--slot`, `coi kill --all` with container names, `coi shutdown --slot`, `coi shutdown --all` with container names, `coi freeze` with both a container name and `--slot`, or conflicting `coi run --prompt` options. Also a wrong number of positional arguments for a command that is not a command group: an extra one (for example `coi build x`, `coi list foo` or `coi version x`), or no container name and no `--all` for `coi kill`, `coi shutdown` or `coi persist`. A command group such as `coi container`, given an argument that names no subcommand (`coi container foo`), prints its help and exits `0`. An unknown command and flag parse errors (an unknown flag, a flag value of the wrong type) exit `1`. |
 | `3` | Incus is not installed or not reachable | `coi shell`, `coi run`, `coi build`, `coi image list` and `coi df`, which check Incus first. Other commands can exit `3` when an Incus call fails because Incus is missing or its daemon does not answer. See [Incus Is Not Available](Troubleshooting#incus-is-not-available). |
 | `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist, and `coi freeze <name>` when no container has that name and the name starts with the container prefix. Other commands can exit `4` when Incus reports `instance not found`. |
 | `5` | The configuration could not be loaded, parsed or validated | Every command that loads the configuration. `coi health` runs with the default config instead; `coi validate` and `coi schema` do not load it. |
+| `124` | The runtime limit stopped the container | `coi run`, when `[limits.runtime] max_duration` stopped the container, whatever the command returned. With `--prompt`, `--prompt-file` or `--prompt-name`, also when coi fails while it prepares the agent after the limit is reached. See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop). |
 
-`coi run` exits with the command's exit code (with `--prompt`, the agent's), so a `2`-`5` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. When coi cannot read the command's exit code (see [Execute Commands](#execute-commands)), it exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
+`coi run` exits with the command's exit code (with `--prompt`, `--prompt-file` or `--prompt-name`, the agent's) unless `max_duration` stopped the container, so a `2`-`5` or `124` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. When coi cannot read the command's exit code (see [Execute Commands](#execute-commands)), it exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
 
 ## Use Cases
 

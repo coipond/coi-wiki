@@ -88,7 +88,7 @@ Any section from the full config is valid in a project config:
 | `[container]` | Image, persistence, alias, storage pool, shutdown/readiness timeouts (but `session_name` and `docker = true` are **trusted-scope config only** — ignored from project config; `docker = false` is honored) |
 | `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`forward_env` and `profile` are trusted-scope only; ignored with a warning from a project config, and `forward_env` also from a project profile). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
-| `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file` and `pre_launch` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
+| `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
 | `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `mode = "learn"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports` are **trusted-scope config only** — ignored from project config) |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
@@ -194,6 +194,10 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other va
 # TRUSTED-SCOPE ONLY: ignored (with a warning) from a project ./.coi/config.toml
 # or a project profile. See "Running commands before the agent" below.
 # pre_launch = ["claude update"]
+# Host skill folders (each holding a SKILL.md), copied read-only into the
+# selected tool's skills directory at every launch. TRUSTED-SCOPE ONLY.
+# See "Installing Skills" below.
+# skills = ["~/skills/release"]
 # Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
 # Supports ~ expansion. If empty, the built-in template is used.
 # context_file = "~/my-sandbox-context.md"
@@ -354,6 +358,7 @@ max_duration = ""    # "2h", "30m" or "" for unlimited
 max_processes = 10000 # processes and threads; 0 for unlimited
 auto_stop = true
 stop_graceful = true
+restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
@@ -519,7 +524,7 @@ Each mount entry accepts these fields:
 | `readonly` | bool | `false` | Mount the path read-only |
 | `shift` | bool | *(inherit)* | Override UID/GID shifting for this mount (see [Per-mount UID/GID shifting](#per-mount-uidgid-shifting) below) |
 
-> **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with Coi's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/skills` or `~/.config/opencode/agents` instead.
+> **Warning:** Always mount subdirectories, not the parent config directory. Mounting `~/.claude` or `~/.config/opencode` directly will conflict with Coi's own config injection and can silently overwrite your credentials and settings. Mount `~/.claude/commands` or `~/.config/opencode/agents` instead.
 
 ```toml
 # Mount specific subdirectories - NOT the parent config dir
@@ -529,16 +534,11 @@ container = "/home/code/.config/opencode/agents"
 readonly = true
 ```
 
-**Mounting Claude Code skills, commands, and plugins:**
+**Mounting Claude Code commands and plugins:**
 
-Coi copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
+Coi copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `commands` and `plugins` are not included by default. Mount them individually as read-only for security:
 
 ```toml
-[[mounts.default]]
-host = "~/.claude/skills"
-container = "/home/code/.claude/skills"
-readonly = true
-
 [[mounts.default]]
 host = "~/.claude/commands"
 container = "/home/code/.claude/commands"
@@ -551,6 +551,8 @@ readonly = true
 ```
 
 **Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/coipond/coi/issues/260) for background on this pattern.
+
+> **Note:** To give a built-in tool skills, use [`[tool] skills`](#installing-skills-skills), not a mount. Do not combine the two: a mount at the tool's skills directory (`~/.claude/skills` for claude), at one of its parents below home (`~/.claude`), or at a path inside it skips the `[tool] skills` install with a warning.
 
 **Common use cases:**
 
@@ -633,6 +635,26 @@ pre_launch = ["claude update"]
 - **Trusted-scope only.** Commands that run automatically at every session start are honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` — never from a project's `.coi/config.toml` or a project profile, where they are ignored with a warning (a cloned repo can't switch them on).
 
 `pre_launch` and `binary` combine: the `pre_launch` commands finish first, then `binary` (or the default tool) starts.
+
+## Installing Skills (`skills`)
+
+`[tool] skills` lists skill folders on the host, each holding a `SKILL.md`. Every time `coi shell` or `coi run` in prompt mode (`--prompt`, `--prompt-file`, `--prompt-name`) starts, coi copies each folder into the selected tool's skills directory in the container ([Supported Tools → Skills](Supported-Tools#skills) lists the directory of each tool):
+
+```toml
+# ~/.coi/config.toml (or a profile under ~/.coi/profiles)
+[tool]
+skills = ["~/skills/release"]
+```
+
+- Paths are absolute or start with `~`. A folder keeps its name, so `~/skills/release` lands in `~/.claude/skills/release` for claude.
+- The copied files are read-only. A copy from an earlier launch is replaced. Edits inside the container do not change the skill folders on the host.
+- The list follows the selected tool, so a profile that switches tool needs no per-tool skills mount.
+- Skipped with a warning: a path that is not absolute or not a directory, `/`, and a second folder with the same name. A tool without a skills directory skips the whole list with a warning.
+- **Do not combine it with a skills mount.** A mount at the tool's skills directory (`~/.claude/skills` for claude), at one of its parents below home (`~/.claude`), or at a path inside it skips the whole install with this warning, so the install never writes through a mount:
+  `Warning: [tool] skills skipped: a mount overlaps <dir>`
+- A failed install only warns; the session starts.
+- A `skills` list in a profile replaces the list from `~/.coi/config.toml`; it does not add to it.
+- **Trusted-scope only.** Honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` or `$(dirname $COI_CONFIG)/profiles`; ignored with a warning in a project's `.coi/config.toml` or a project profile, because it copies host folders into the container.
 
 ## Protected Branches
 

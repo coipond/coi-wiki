@@ -14,13 +14,12 @@ Understanding how containers and sessions work in Coi.
 
 3. **On cleanup** (when you exit/detach):
    - Session data (tool config directory) is saved to `~/.coi/sessions-<tool>/`; a save that fails keeps the previous saved copy, and a save that stops early replaces it with what it pulled (see the next item)
-   - coi saves the directory in one stream from a running container. When that is unavailable (for example the container is stopped), it falls back to `incus file pull`. In a running container the fallback skips FIFOs, sockets and devices, which are never session data. An entry the pull is stuck on for 15 seconds, or cannot open (a socket in a stopped container), is skipped with a warning. After 2 minutes of such waits, more than 16 entries that cannot be opened, or 30 minutes in total, the save stops. What it pulled up to then becomes the saved copy and replaces the previous one, even when that is only the empty tool config directory; only when not even that directory was pulled does the save fail and keep the previous copy
+   - coi saves the directory in one stream from a running container. When that is unavailable (for example the container is stopped), it falls back to `incus file pull`. In a running container the fallback skips FIFOs, sockets and devices, which are never session data. An entry the pull is stuck on for 15 seconds, or cannot open (a socket in a stopped container), is skipped with a warning. After 2 minutes of such waits, more than 16 entries that cannot be opened, or 30 minutes in total, the save stops. What it pulled up to then becomes the saved copy and replaces the previous one, even when that is only the empty tool config directory; only when not even that directory was pulled does the save fail and keep the previous copy. Each way has an 8 GiB limit on file content. Past it, the one-stream save gives up and coi falls back to the file pull. The file pull fails and keeps nothing on the host, so the save fails and keeps the previous copy
    - If persistent mode is NOT enabled: the container is deleted after saving only if it was stopped (`close` / `sudo poweroff`); after `exit` or a detach it is left running (reconnect with `coi attach`, stop with `coi shutdown`)
    - If coi cannot reach Incus at cleanup, it leaves the container untouched and does not save the session data; when Incus is back, use `coi attach` or `coi shell --resume`
    - If saving the session data fails (for example the host disk is full), a stopped non-persistent container is still deleted by default, and the conversation since the last saved copy is lost; the message names why the save failed. With `[container] keep_on_failed_save = true` (config or profile), coi keeps the stopped container instead and prints how to save it later (fix the cause, then `coi shell --resume=<session-id>` with the session id it prints) or remove it (`coi kill <container>` or `coi clean`; with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, `coi clean` deletes it only once its last start is older than that). A kept container uses disk until it is removed.
    - If persistent mode is enabled (`[container] persistent = true` in config or profile): container is kept for reuse
-   - If `coi shell` is interrupted (Ctrl+C or `SIGTERM`) after it created or restarted the container but before setup finished, coi clears the container's [host-side immutable bits](Security-Best-Practices#host-side-immutable-protection) and undoes the start: a container this launch created is deleted, unless persistent mode is enabled; a persistent container, or a stopped container this launch restarted, is stopped and kept. A container that was already running when `coi shell` attached to it is left as it is. Session data is not saved. When coi cannot check, delete or stop the container, it prints a `Warning:` line (`could not check container`, `Failed to delete container` or `Failed to stop container`) and the container is left: see [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
-   - If `coi shell` fails without a signal after it created the container but before setup finished, no cleanup runs: the container is left (running or stopped), its session data is not saved, and its protected paths keep the [host-side immutable bits](Security-Best-Practices#host-side-immutable-protection) if coi already set them. Automatic slot allocation counts the leftover container as a used slot (see [Slot Allocation](#slot-allocation) for when a stopped container is restarted instead). To remove it and clear the bits: [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
+   - If `coi shell` setup fails (for example at the container start) or is interrupted (Ctrl+C or `SIGTERM`) after it created or restarted the container but before setup finished, coi clears the container's [host-side immutable bits](Security-Best-Practices#host-side-immutable-protection) and undoes the start: a container this launch created is deleted (`Launch failed, removing the container...`), unless persistent mode is enabled; a persistent container, or a stopped container this launch restarted, is stopped and kept (`Launch failed, stopping the container (kept)...`). After a signal, the message starts with `Launch interrupted` instead. A container that was already running when `coi shell` attached to it is left as it is. Session data is not saved. When coi cannot check, delete or stop the container, it prints a `Warning:` line (`could not check container`, `Failed to delete container` or `Failed to stop container`) and the container is left: see [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
    - Cleanup is protected by `sync.Once` to prevent race conditions between signal handlers and deferred cleanup
 
 4. **Docker/Compose support**: Session containers automatically get Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod/setxattr`) applied before the container starts, unless Docker support is disabled via `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false`, or the built-in `hardened` profile. Docker and Docker Compose then work out of the box only when the image has Docker installed, as [`coi-default`](Image-Management#base-image) and images built on it do (for other images, see [Image Management - Creating Custom Images](Image-Management#creating-custom-images)).
@@ -36,8 +35,21 @@ Understanding how containers and sessions work in Coi.
 - **Tool config** and **Credentials** (files copied from the host, only when any)
 - **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
 - **Limits** (resource limits, only when any are set)
+- **Risk** (not a grant: the grants that form an exfiltration risk, only when there is one; see below)
 
 An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not counted. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
+
+coi counts three legs of an exfiltration risk: private data the agent can read, public egress, and content the agent reads that can steer it to send the data out. The third leg is not a grant: any page, issue or dependency the agent reads can carry it, so coi takes it as always present. The **Risk** row is the last row. It shows only when the session also has the other two legs:
+
+- **Private data**, any of: the **Tool config** files (`tool config`), the **Credentials** files (`credentials`), the **Mounts** (`mounts`; the workspace is not a mount), and the variables whose value comes from the host through `forward_env` or from `env_commands` (`host env`). Other **Env** variables do not count.
+- **Public egress**: network mode `restricted`, `open` or `learn` (`public egress (<mode>)`). `allowlist` mode has no egress leg, so it shows no Risk row.
+
+The row lists each leg with its grants (files by name, mounts by container path, variables by name), then how to remove a leg:
+
+```text
+  Risk         exfiltration: tool config (.credentials.json, .claude.json) + credentials (credentials) + public egress (restricted)
+               content the agent reads can steer it to send these out; remove a leg: [network] mode = "allowlist", or grant less
+```
 
 ### JSON Output: `--json`
 
@@ -65,7 +77,8 @@ For example, a session in `restricted` mode with the default network settings, t
   "credentials": [],
   "leftovers_unchecked": false,
   "agent": {"run_as_root": false, "docker_available": true},
-  "limits": []
+  "limits": [],
+  "exfiltration_risk": []
 }
 ```
 
@@ -73,6 +86,16 @@ Empty and unset values:
 
 - An empty list is `[]`, except in `network`, where an unset value can be `null`. `workspace` is `null` when the container has no workspace device, and `max_duration` is left out when no maximum is set.
 - In `network`, a setting the mode does not enforce is `null`. For example: `lan`, `host_access`, `allowed_ports` and each host's `ports` in `open` mode, `allowed_domains` outside `allowlist` mode, `dns_servers` outside `restricted` mode. `allowed_ports`, `dns_servers` and a host's `ports` are also `null` when none are set.
+
+`exfiltration_risk` lists the legs of the [Risk row](#effective-grants-at-startup) as `{"kind": ..., "items": [...]}` objects, and is `[]` when the text block shows no Risk row. The kinds are `tool_files`, `credentials`, `mounts`, `host_env` and `egress`. The items are the host paths of the files, the container paths of the mounts, the variable names, and the network mode for `egress`. For example, a session in `open` mode with one credentials file and one mount:
+
+```json
+"exfiltration_risk": [
+  {"kind": "credentials", "items": ["/home/u/.aws/credentials"]},
+  {"kind": "mounts", "items": ["/shared"]},
+  {"kind": "egress", "items": ["open"]}
+]
+```
 
 `devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for; `sockets` then lists the sockets this session forwarded. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
 
@@ -99,6 +122,8 @@ Restores the AI tool conversation in a fresh container:
 - **Two forms**: `coi shell --resume` alone resumes the latest saved session of the workspace; `coi shell --resume=<id>` resumes the session `<id>` (`coi list --all` lists the saved session IDs, see [Container Operations](Container-Operations)). `--continue` is an alias of `--resume` and takes the same two forms.
 - **`--resume` and `--continue` together**: a session ID wins over a flag without one, in either order, so `coi shell --resume=<id> --continue` resumes `<id>`. When both flags name different IDs, `--resume` wins. coi prints a warning on stderr naming the session it resumes and the flag it ignores, for example `Warning: resuming session <id> from --resume; ignoring bare --continue`; the same ID in both flags prints none. If the session does not exist, coi fails with `session '<id>' not found` and prints no warning.
 - **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature) — unless `session_name` is set: named sessions find their saved sessions by NAME from any workspace location (see [Named Sessions](#named-sessions-session_name))
+
+**Restart at `max_duration`**: with `[limits.runtime] restart_on_max_duration = true`, a `coi shell` still running in your terminal when `max_duration` stops its container resumes the session on the same slot. A persistent container is started again; an ephemeral one is replaced by a new container. A session you detached from, `coi attach`, `coi shell --background` and `coi run` are not restarted. See [Resource and Time Limits](Resource-and-Time-Limits#restarting-a-coi-shell-session-at-max_duration).
 
 ### Persistent Mode (`[container] persistent = true`)
 
@@ -370,7 +395,7 @@ coi kill myproject-2 --force     # Kill slot 2 by alias
 coi attach myproject-2           # Attach to slot 2 by alias
 ```
 
-Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user.coi.alias` metadata on each container. `coi list` shows aliases next to container names.
+Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user.coi.alias` metadata on each container. `coi list` shows aliases next to container names. When `[container] alias` names an alias that `~/.coi/aliases.json` registers to another workspace, `coi shell` fails with `alias conflict: ...` before it creates a container.
 
 `coi shell <alias>` always uses the alias's workspace. If `-w` names another directory (compared as an absolute path), coi ignores it and prints `Warning: alias '<alias>' uses workspace <dir>; ignoring -w <dir>` on stderr.
 
