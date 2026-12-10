@@ -39,6 +39,15 @@ coi list --json                    # shorthand for --format json (see below)
 
 The JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about a marked container only when they reuse it in persistent mode without `--container`: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
 
+With `--all`, the JSON output also has a `saved_sessions` array when at least one session is saved. Each entry has `ID`, `SavedAt` and `Workspace`, and these keys, which `coi shell` writes to the session's `metadata.json` when the session starts (the save at the end of the session keeps them):
+
+- `coi_version`: the coi version that ran the session.
+- `tool`: the name of the AI tool, for example `claude`.
+- `image_alias`: the image alias the container was created from (`user.coi.image`).
+- `image_fingerprint`: the fingerprint of the image the container was created from (`volatile.base_image`). After `coi build --force`, `image_alias` can name another image.
+
+Each of the four keys is left out when it is empty: in metadata without these keys, and for an image key coi cannot read. The AI tool's own version is not recorded.
+
 ### Stop and Freeze Reason
 
 When the security monitor pauses a container, the runtime limit stops it, `coi freeze` freezes it, `coi container stop` stops a coi container, or `coi shutdown` stops any container, coi records the reason in `user.coi.state_reason` and the time (UTC, RFC 3339) in `user.coi.state_reason_at`. Other stops record nothing. `coi list` shows both on a `Reason:` line under the container, only when a reason is set:
