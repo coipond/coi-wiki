@@ -178,6 +178,8 @@ storage_pool = ""              # empty = Incus default pool
 
 [tool]
 name = "claude"              # AI coding tool: "claude", "codex", "opencode", "opencode2", "pi", "omp", "goose"
+                             # or a tool declared in ~/.coi/tools/<name>/tool.toml (see Adding New Tools);
+                             # a built-in name always selects the built-in
 permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other value warns
                              # and runs as "bypass"
 # binary = "/workspace/scripts/claude-wrapper.sh"

@@ -354,15 +354,21 @@ If the configured tool is not in the container, `coi shell` and `coi run --promp
 coi: <binary> not found in this container. If <tool> is missing from the image, add it to [container.build] agents, run coi build --force, then recreate a persistent container.
 ```
 
+For a [declared tool](Adding-New-Tools#declaring-a-tool), `coi shell` prints another remedy, because `coi build` does not install a declared tool:
+
+```text
+coi: <binary> not found in this container. <tool> is a declared tool, and coi build does not install it: install its binary with [container.build] script or commands or [tool] pre_launch.
+```
+
 `coi run --prompt` then exits with code 127. `coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
 
 The check runs after the [`[tool] pre_launch`](#keeping-tools-up-to-date-and-wrapping-them) commands, so a tool that they install still starts. A persistent container keeps the image it was created from, so it gets a tool added to `agents` only when it is recreated.
 
 ## Adding New Tools
 
-Coi's tool abstraction (the `Tool` interface plus optional capability interfaces) makes it straightforward to add a new AI coding assistant.
+A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<name>/tool.toml` and select it with `[tool] name = "<name>"`. A built-in tool is written in Go against the `Tool` interface.
 
-**→ See [Adding New Tools](Adding-New-Tools)** for the interfaces to implement and worked examples.
+**→ See [Adding New Tools](Adding-New-Tools)** for the `tool.toml` keys and the Go interfaces.
 
 ## Sandbox Context File
 
@@ -375,7 +381,7 @@ Coi injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONT
 - **Aider** - AI pair programming in your terminal
 - **Cursor** - AI-first code editor (CLI mode)
 
-The tool abstraction layer makes it easy to add support for new AI coding assistants as they become available.
+To use another tool now, [declare it](Adding-New-Tools#declaring-a-tool) in a `tool.toml` file.
 
 ## See Also
 
@@ -383,5 +389,5 @@ The tool abstraction layer makes it easy to add support for new AI coding assist
 - [Profiles](Profiles) - Per-profile tool selection
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How tools run inside containers
 - [Sandbox Context](Sandbox-Context) - The injected environment description and auto-context injection
-- [Adding New Tools](Adding-New-Tools) - Implement the `Tool` interface to add a new assistant
+- [Adding New Tools](Adding-New-Tools) - Declare a new assistant in `tool.toml`, or implement the `Tool` interface
 - [Architecture and Security Model](Architecture-and-Security-Model) - How sandbox context injection fits into the security model

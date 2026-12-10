@@ -26,10 +26,11 @@ By default, Coi also injects the sandbox context into each tool's native context
 - **pi**: `~/.pi/agent/APPEND_SYSTEM.md` is symlinked to `~/SANDBOX_CONTEXT.md`.
 - **omp**: `~/.omp/agent/APPEND_SYSTEM.md` is symlinked to `~/SANDBOX_CONTEXT.md`.
 - **goose**: A managed block is written into `~/.config/goose/.goosehints`, which goose loads as global hints. Your own hints in that file are preserved.
+- **[Declared tools](Adding-New-Tools#declaring-a-tool)**: A managed block is written into `auto_context_file` in the tool's `config_dir`. A declared tool without `auto_context_file` gets no auto-context.
 
 This means these tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
 
-For Claude Code, Codex and goose, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line.
+For Claude Code, Codex, goose and declared tools, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line.
 
 With the built-in template, the parts of the managed block that change between slots or runs are the ones described above for `~/SANDBOX_CONTEXT.md`. A container name Coi generates ends in the slot number; a name given with `coi shell --container` is used as is.
 
