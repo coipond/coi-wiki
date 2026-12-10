@@ -435,17 +435,20 @@ coi health
 
 **Symptom:** `coi shell` / `coi run` stops with a start error, or a container that briefly looked up stops again during startup.
 
-**What to do:** Coi stops waiting as soon as the container is no longer running and quotes the first errors from its start log (`lxc.log`) — read those first. See the full log with `incus info --show-log <container>`. After a failed `coi shell` start, coi removes a container the launch created unless it is persistent (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)), so this log stays only for a persistent container, one the launch restarted, or one coi could not delete. Common causes are a missing mount source (a path in `[[mounts]]` or a protected path that was deleted) and an idmap/shift problem on the mounted filesystem (`coi health` checks both).
+**What to do:** Coi stops waiting as soon as the container is no longer running and quotes the first errors from its start log (`lxc.log`) — read those first. See the full log with `incus info --show-log <container>`. After a failed `coi shell` start, coi removes a container the launch created unless it is persistent (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)), so this log stays only for a persistent container, one the launch restarted, or one coi could not check or delete (see [Leftover Container After a Failed or Interrupted Launch](#leftover-container-after-a-failed-or-interrupted-launch)). Common causes are a missing mount source (a path in `[[mounts]]` or a protected path that was deleted) and an idmap/shift problem on the mounted filesystem (`coi health` checks both).
 
 ## Leftover Container After a Failed or Interrupted Launch
 
-**Symptom:** A `coi shell` launch failed or was interrupted (Ctrl+C or `SIGTERM`) after it created or restarted the container but before setup finished. It printed `Warning: could not check container ...`, `Warning: Failed to delete container` or `Warning: Failed to stop container`, and `coi list` still shows that container.
+**Symptom:** A `coi shell` launch failed or was interrupted (Ctrl+C or `SIGTERM`) after it created or restarted the container but before setup finished, and printed one of these warnings:
 
-**Cause:** A launch whose setup fails or is interrupted undoes its container start (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). When that undo cannot check, delete or stop the container, the container stays. coi has already cleared the host-side immutable bits on its protected paths, unless it printed `Warning: Failed to clear immutable on ...`; then those paths (for example `.git/hooks`) still cannot be changed or deleted on the host (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
+- `Warning: could not check container ...`, `Warning: Failed to delete container` or `Warning: Failed to stop container`: `coi list` still shows that container.
+- `Warning: Failed to clear immutable on ...`: on the host, the protected paths it names (for example `.git/hooks`) cannot be changed or deleted, also when the container was removed.
+
+**Cause:** A launch whose setup fails or is interrupted undoes its container start (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)). When that undo cannot check, delete or stop the container, the container stays. The undo first clears the host-side immutable bits on the protected paths; a path it cannot clear keeps its bit, and the undo still removes or stops the container (see [Security Best Practices - Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)).
 
 **What to do:**
 
-1. Delete the leftover container: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
+1. If `coi list` still shows the container, delete it: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
 2. Run `coi clean`. It clears the immutable bits of containers that no longer exist, using the records in `~/.coi/immutable-locks/`. When it finds stopped Coi containers, it first asks before it deletes them; if you answer no, it stops before it clears the bits.
 
 ## Incus Is Not Available
