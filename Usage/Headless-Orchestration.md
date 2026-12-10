@@ -100,13 +100,14 @@ With `--json`, it emits a `command` (argv) and a tool-derived `env`:
 ```
 
 - **`command`** — the exact argv to run in the container, built from the profile's
-  tool, so it is correct for any tool (claude/codex/opencode/opencode2/pi/omp/goose). The
+  tool, so it is correct for any tool (claude/codex/opencode/opencode2/pi/omp/goose, or a
+  [declared tool](Adding-New-Tools#declaring-a-tool)). The
   claude and codex commands reference the prompt from a staged file, so arbitrary
   prompt text (quotes, newlines, `$()`, a leading `-`) cannot corrupt the command:
   claude reads the file on stdin through a `<` redirect (as in the example above),
   codex gets `-- "$(cat …/<id>.prompt)"`. Run the command through a shell (e.g.
   `bash -c "<command>"`) so the redirect and substitution apply. The opencode,
-  opencode2, pi, omp and goose commands carry no prompt, and neither does codex
+  opencode2, pi, omp, goose and declared-tool commands carry no prompt, and neither does codex
   with a prompt of 128 KiB or more: see
   [Prompt Delivery for Tools That Cannot Embed It](#prompt-delivery-for-tools-that-cannot-embed-it).
 - **`env`** — tool-derived environment only. Per tool:
@@ -114,7 +115,7 @@ With `--json`, it emits a `command` (argv) and a tool-derived `env`:
   a model or effort; goose: `GOOSE_MODE` (`auto`, or `approve` when
   `permission_mode = "interactive"`); codex, opencode and opencode2: none; pi:
   `PI_CODING_AGENT_SESSION_DIR`; omp: `PI_CODING_AGENT_SESSION_DIR` and `OMP_SESSION_DIR`. The pi and omp paths
-  point under the container's workspace mount. Secrets and
+  point under the container's workspace mount. A declared tool: its `[env]`. Secrets and
   auth stay with the caller — the orchestrator adds its own `--env` (e.g.
   `CLAUDE_CODE_OAUTH_TOKEN`) when it execs. No auth is baked into the spec.
 
@@ -133,22 +134,24 @@ out-of-band after launch (e.g. `tmux load-buffer <path>` + `paste-buffer`, or
 | `--container <ctr>` | **Required.** Existing container to build the launch spec for. |
 | `--session-id <id>` | **Required.** Session id for the launch. Validated as a safe token (letters, digits, `.`, `_`, `-`; starts alphanumeric; max 64) since it becomes a filename component and is joined into the shell-run command. |
 | `--prompt-file <host>` | Host file whose contents are staged as the tool's initial prompt. |
-| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt`; codex, opencode, opencode2, pi, omp and goose reject it). |
+| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt`; codex, opencode, opencode2, pi, omp, goose and declared tools reject it). |
 | `--json` | Print the spec as JSON (the machine-readable form orchestrators consume). |
 
 ### Resume Strategies (at Most One)
 
 | Flag | Meaning |
 |------|---------|
-| `--continue[=<id>]` | **Discover-or-fresh.** Looks up coi's **host-side** session store (`~/.coi/…`) via `DiscoverSessionID`; resumes if found, else starts fresh. Only claude and codex sessions are discoverable: for opencode, opencode2, pi, omp and goose it always starts fresh (use `--resume-latest`, or `--resume-id` for opencode and opencode2; for goose only `--resume-id`). Bare `--continue` targets `--session-id`. Correct when *coi* owns session persistence. |
+| `--continue[=<id>]` | **Discover-or-fresh.** Looks up coi's **host-side** session store (`~/.coi/…`) via `DiscoverSessionID`; resumes if found, else starts fresh. Only claude and codex sessions, and those of a declared tool with `[session] files`, are discoverable: for opencode, opencode2, pi, omp and goose it always starts fresh (use `--resume-latest`, or `--resume-id` for opencode and opencode2; for goose only `--resume-id`). Bare `--continue` targets `--session-id`. Correct when *coi* owns session persistence. |
 | `--resume-id <id>` | **Assert, don't discover.** Builds a resume command for that exact id **verbatim** — no host-side lookup. For an orchestrator that owns session state itself (it restored the tool's state dir into the container and assigned the id). |
 | `--resume-latest` | **Resume-latest**, no id. Resumes the most recent conversation the tool can find. |
 
 `--continue` / `--resume-id` / `--resume-latest` are mutually exclusive (a
 usage error otherwise). Each renders in the tool's own vocabulary — e.g.
 `--resume-id` becomes claude `--resume <id>`, codex `resume <id>`, opencode and
-opencode2 `--session <id>`, goose `session --resume --session-id <id>`; pi/omp
-resume the latest conversation. goose has no resume without an id:
+opencode2 `--session <id>`, goose `session --resume --session-id <id>`, a declared
+tool its `resume_args` (`continue_args` without `resume_args`); pi/omp
+resume the latest conversation. A declared tool renders `--resume-latest` with
+its `continue_args`. goose has no resume without an id:
 `--resume-latest` starts a new goose session.
 
 > **No bare `--resume` on `coi tool spec`.** That name belongs to

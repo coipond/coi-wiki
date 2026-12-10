@@ -43,8 +43,8 @@ The names and arguments in this example are placeholders: use the ones your tool
 |-----|-------------|
 | `binary` | **Required.** The executable coi launches. The same rule as [`[tool] binary`](Configuration#replacing-the-tools-executable-binary) applies: a command name or path, no whitespace, quotes or shell metacharacters. A `[tool] binary` in your config replaces it. |
 | `launch_args` | Arguments for a new session. |
-| `resume_args` | Arguments for `coi shell --resume` when coi finds the tool's session ID with `[session] files`. |
-| `continue_args` | Arguments for `coi shell --resume` when coi has no session ID (no `resume_args`, or no match for `[session] files`). |
+| `resume_args` | Arguments to resume a known session ID: on `coi shell --resume` and [`coi tool spec --continue`](Headless-Orchestration#resume-strategies-at-most-one) when `[session] files` finds one, and on `coi tool spec --resume-id <id>` with that ID. |
+| `continue_args` | Arguments to resume without a session ID: on a resume when coi has no ID or there is no `resume_args`, and on `coi tool spec --resume-latest`. |
 | `config_dir` | The tool's config directory, relative to the home directory. coi sets it up in the container and saves it with the session. |
 | `config_files` | Files in `config_dir` that coi copies from the host. |
 | `always_setup_config` | `true`: set up `config_dir` in the container also when the host has none. |
@@ -56,7 +56,7 @@ The names and arguments in this example are placeholders: use the ones your tool
 
 Placeholders:
 
-- `{session_id}`: in `launch_args`, coi's session ID; in `resume_args`, the session ID that `[session] files` found.
+- `{session_id}`: in `launch_args`, coi's session ID; in `resume_args`, the session ID to resume (found with `[session] files`, or given with `coi tool spec --resume-id`).
 - `{workspace}`: in `[env]` values, the workspace path in the container.
 
 Rules:
@@ -65,9 +65,11 @@ Rules:
 - Each argument may contain only letters, digits and `._:/@+=,{}-`: no whitespace, quotes or `$`.
 - `config_dir`, `config_files`, `sandbox_settings_file`, `auto_context_file` and `[session] files` must be relative paths inside their directory, and not the directory itself (`.`).
 - `config_files`, `sandbox_settings_file`, `auto_context_file` and `[session] files` need `config_dir`.
+- Each `[env]` name must be a valid variable name, `^[A-Za-z_][A-Za-z0-9_]*$`.
+- `[session] files` must be a valid glob.
 - An unknown key is an error.
 
-A command that loads an invalid definition, such as `coi shell`, fails with exit code 5 (see [Exit Codes](Container-Operations#exit-codes)), and the error names the file. `coi health` reports the error in its `tool`, `saved_sessions` and `sessions_directory` checks.
+With an invalid definition, `coi shell` and `coi tool spec` fail with exit code 5 (see [Exit Codes](Container-Operations#exit-codes)), and the error names the file. `coi run --prompt` exits with code 2. `coi build` prints a warning and goes on. `coi health` reports the error in its `tool`, `saved_sessions` and `sessions_directory` checks.
 
 ### How coi Treats a Declared Tool
 

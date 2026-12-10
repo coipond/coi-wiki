@@ -381,7 +381,7 @@ Coi injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONT
 - **Aider** - AI pair programming in your terminal
 - **Cursor** - AI-first code editor (CLI mode)
 
-To use another tool now, [declare it](Adding-New-Tools#declaring-a-tool) in a `tool.toml` file.
+To use another tool, [declare it](Adding-New-Tools#declaring-a-tool) in a `tool.toml` file.
 
 ## See Also
 
