@@ -44,7 +44,7 @@ The names and arguments in this example are placeholders: use the ones your tool
 | `binary` | **Required.** The executable coi launches. The same rule as [`[tool] binary`](Configuration#replacing-the-tools-executable-binary) applies: a command name or path, no whitespace, quotes or shell metacharacters. A `[tool] binary` in your config replaces it. |
 | `launch_args` | Arguments for a new session. |
 | `resume_args` | Arguments to resume a known session ID: on `coi shell --resume` and [`coi tool spec --continue`](Headless-Orchestration#resume-strategies-at-most-one) when `[session] files` finds one, and on `coi tool spec --resume-id <id>` with that ID. |
-| `continue_args` | Arguments to resume without a session ID: on `coi shell --resume` when `[session] files` finds no ID or there is no `resume_args`, on `coi tool spec --resume-id <id>` when there is no `resume_args`, and on `coi tool spec --resume-latest`. |
+| `continue_args` | Arguments to resume without a session ID: on `coi shell --resume` when `[session] files` finds no ID or there is no `resume_args`, on `coi tool spec --continue` when `[session] files` finds an ID but there is no `resume_args`, on `coi tool spec --resume-id <id>` when there is no `resume_args`, and on `coi tool spec --resume-latest`. |
 | `config_dir` | The tool's config directory, relative to the home directory. coi sets it up in the container and saves it with the session. |
 | `config_files` | Files in `config_dir` that coi copies from the host. |
 | `always_setup_config` | `true`: set up `config_dir` in the container also when the host has none. |
