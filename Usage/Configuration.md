@@ -352,6 +352,7 @@ max_duration = ""    # "2h", "30m" or "" for unlimited
 max_processes = 10000 # processes and threads; 0 for unlimited
 auto_stop = true
 stop_graceful = true
+restart_on_max_duration = false # attached coi shell only: start the session again after a max_duration stop
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
