@@ -77,11 +77,11 @@ If Docker commands fail, verify that:
 
 ## How Do I Add Extra Context Files (Agents, Rules, Configs) Into My Container?
 
-Use `[[mounts.default]]` in your config to mount host directories into the container. The key rule is: mount subdirectories, not the parent config directory (e.g., mount `~/.claude/skills`, not `~/.claude`).
+Use `[[mounts.default]]` in your config to mount host directories into the container. The key rule is: mount subdirectories, not the parent config directory (e.g., mount `~/.claude/commands`, not `~/.claude`).
 
-For skills, use [`[tool] skills`](Configuration#installing-skills-skills) instead of a mount: it works for every built-in tool, and a skills mount skips it.
+For skills, use [`[tool] skills`](Configuration#installing-skills-skills) instead of a mount: it works for every built-in tool, and coi skips the install when a mount overlaps the tool's skills directory.
 
-See the [Configuration - Mounting Additional Files](Configuration#mounting-additional-files) section for full examples, common patterns (Claude skills/commands/plugins, opencode agents), and security guidance.
+See the [Configuration - Mounting Additional Files](Configuration#mounting-additional-files) section for full examples, common patterns (Claude commands/plugins, opencode agents), and security guidance.
 
 ## Why Run an AI Agent Locally Instead of in the Cloud?
 
