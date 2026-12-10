@@ -354,13 +354,13 @@ If the configured tool is not in the container, `coi shell` and `coi run --promp
 coi: <binary> not found in this container. If <tool> is missing from the image, add it to [container.build] agents, run coi build --force, then recreate a persistent container.
 ```
 
+`coi run --prompt` then exits with code 127. `coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
+
 For a [declared tool](Adding-New-Tools#declaring-a-tool), `coi shell` prints another remedy, because `coi build` does not install a declared tool:
 
 ```text
 coi: <binary> not found in this container. <tool> is a declared tool, and coi build does not install it: install its binary with [container.build] script or commands or [tool] pre_launch.
 ```
-
-`coi run --prompt` then exits with code 127. `coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
 
 The check runs after the [`[tool] pre_launch`](#keeping-tools-up-to-date-and-wrapping-them) commands, so a tool that they install still starts. A persistent container keeps the image it was created from, so it gets a tool added to `agents` only when it is recreated.
 
@@ -372,7 +372,7 @@ A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<na
 
 ## Sandbox Context File
 
-Coi injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONTEXT.json`) describing the sandbox to the tool, and by default wires it into each tool's native context system.
+Coi injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONTEXT.json`) describing the sandbox to the tool, and by default wires it into each built-in tool's native context system, and into a declared tool's `auto_context_file`.
 
 **→ See [Sandbox Context](Sandbox-Context)** for what it includes, auto-context injection per tool, disabling it, and custom / JSON context files.
 

@@ -502,7 +502,7 @@ coi shell --json           # Print the effective grants as one JSON line on stde
 
 ## Sandbox Context File
 
-Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
+Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each built-in tool's native context-loading mechanism, and into a declared tool's `auto_context_file` (`auto_context = true`).
 
 See the [Sandbox Context](Sandbox-Context) wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
 

@@ -18,7 +18,7 @@ Values that can change per [slot](Container-Lifecycle-and-Sessions#aliases-and-s
 
 ## Auto-Context Injection
 
-By default, Coi also injects the sandbox context into each tool's native context-loading mechanism (`auto_context = true`):
+By default, Coi also injects the sandbox context into each built-in tool's native context-loading mechanism, and into a declared tool's `auto_context_file` (`auto_context = true`):
 
 - **Claude Code**: Sandbox context is written to `~/.claude/CLAUDE.md`, which Claude auto-reads at every session start. If the host has a `CLAUDE.md` with user instructions, those are preserved: the sandbox context is written as a single marker-delimited managed block (`# BEGIN COI Sandbox Context (managed by coi - do not edit this block)` … `# END COI Sandbox Context (managed by coi)`), and injection is idempotent — each session replaces the managed block with one fresh copy and removes older unmarked copies, while non-managed content is left untouched.
 - **OpenCode**: The `instructions` field in `opencode.json` is set to reference `~/SANDBOX_CONTEXT.md`.
@@ -28,7 +28,7 @@ By default, Coi also injects the sandbox context into each tool's native context
 - **goose**: A managed block is written into `~/.config/goose/.goosehints`, which goose loads as global hints. Your own hints in that file are preserved.
 - **[Declared tools](Adding-New-Tools#declaring-a-tool)**: A managed block is written into `auto_context_file` in the tool's `config_dir`. A declared tool without `auto_context_file` gets no auto-context.
 
-This means these tools automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
+This means the built-in tools, and a declared tool with `auto_context_file`, automatically have full sandbox awareness without users needing to manually reference `~/SANDBOX_CONTEXT.md`.
 
 For Claude Code, Codex, goose and declared tools, Coi keeps the content of the file that is not its own and writes the managed block after it, separated by a blank line.
 
