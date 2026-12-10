@@ -35,8 +35,8 @@ coi build --force   # rebuild the image (needed for the /tmp size limit)
 
 ## Breaking: Network Isolation
 
-- **`restricted` and `allowlist` modes need NIC anti-spoofing on `eth0`, also on a reused persistent container** - the egress rules depend on the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). coi sets the missing keys when `coi shell`, `coi run` or `coi container start` restarts a stopped container, and refuses to start when it cannot (for example on a macvlan or unmanaged `eth0`): use a bridged `eth0` or `network.mode = "open"`. It also refuses a running container, or one named with `--container`, that lacks them; `coi container start` also refuses a frozen one. `coi container launch` sets the keys before the first boot of every coi container it creates, and fails when it cannot. `open` mode only warns. See [Container Operations - Start/Stop/Delete](Container-Operations#startstopdelete) and, for what the keys block, [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement).
-  - Running container (or, for `coi container start`, a frozen one): stop it with `coi container stop <name>`, then run `coi shell`, `coi run` or `coi container start` again.
+- **`restricted` and `allowlist` modes need NIC anti-spoofing on `eth0`, also on a reused persistent container** - the egress rules depend on the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). coi sets the missing keys when `coi shell` or `coi run` restarts a stopped container, and refuses to start when it cannot (for example on a macvlan or unmanaged `eth0`): use a bridged `eth0` or `network.mode = "open"`. It also refuses a running container, or one named with `--container`, that lacks them. `open` mode still only warns. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what the keys block.
+  - Running container: stop it with `coi container stop <name>`, then run `coi shell` or `coi run` again.
   - `--container`: stop the container, then set the keys yourself, or run without `--container`. For an `eth0` inherited from a profile: `incus config device override <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`. For an `eth0` already defined on the container: `incus config device set <name> eth0 security.ipv4_filtering=true security.mac_filtering=true security.port_isolation=true`.
 
 ## Breaking: Security Monitor
@@ -305,7 +305,7 @@ In `restricted` and `allowlist` mode:
 - IPv6 egress is blocked host-side, so the container cannot re-enable it with a sysctl.
 - The boot-time network block fails closed.
 - The egress rules also filter traffic to the host itself, including the bridge gateway.
-- When coi cannot set the keys on a new container (for example on a macvlan or unmanaged `eth0`), `coi shell`, `coi run` and `coi container launch` stop with an error. Use a bridged `eth0` or `network.mode = "open"`. For a reused persistent container, see [Upgrading to 0.18](#upgrading-to-018).
+- When coi cannot set the keys on a new container (for example on a macvlan or unmanaged `eth0`), `coi shell` and `coi run` stop with an error. Use a bridged `eth0` or `network.mode = "open"`. For a reused persistent container, see [Upgrading to 0.18](#upgrading-to-018).
 
 A setup notices these changes if it used IPv6 egress, container-to-container or host-gateway traffic, or egress during boot before the mode's rules are in place, or if its `eth0` cannot take the keys.
 
