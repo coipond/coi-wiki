@@ -47,7 +47,7 @@ The **Risk** row is the last row. It shows only when the session has both legs b
 
 Content the agent reads is the third leg: it is not a grant, so coi takes it as present. The row lists each leg with its grants (files by name, mounts by container path, variables by name), then how to remove a leg:
 
-```
+```text
   Risk         exfiltration: tool config (.credentials.json, .claude.json) + credentials (credentials) + public egress (restricted)
                content the agent reads can steer it to send these out; remove a leg: [network] mode = "allowlist", or grant less
 ```
