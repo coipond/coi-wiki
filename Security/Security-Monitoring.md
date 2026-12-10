@@ -245,9 +245,11 @@ command line the monitor matches:
   or `<<-WORD` operator, also with a quoted delimiter such as `<<'EOF'`, up to
   the delimiter line) are text, not commands. The command that has the
   here-document, such as `cat > notes.md <<EOF`, and the commands before and
-  after it are still matched. A body that a shell runs as code
-  (`bash <<EOF`, `cat <<EOF | sh`) runs each command as a process of its own,
-  which is matched on its own command line.
+  after it are still matched. A `<<` inside `[ ]`, `${ }`, `$[ ]` or `(( ))`,
+  or after an unquoted `[` that is not closed, is not a here-document operator,
+  so the lines after it are matched as commands. When a shell runs a body as
+  code (`bash <<EOF`, `cat <<EOF | sh`), each program it starts is a process
+  of its own, matched on its own command line.
 
 Where a whole command is matched, a pattern counts only at the start of a word,
 not glued to an ASCII letter, digit, `_`, `.` or `-` before it. A path before
@@ -276,8 +278,9 @@ for example:
   `grep -rn /dev/tcp/ docs`), a commit message
   (`git commit -m "detect nc -e"`), an agent prompt, or the arguments of a
   script (`perl tools/scan.pl --pattern fsockopen`);
-- pattern text in a shell payload's comment or here-document body, e.g. a
-  `cat > notes.md <<EOF` whose body has a `bash -i` line, or `# note: bash -i`;
+- pattern text other than `/dev/tcp/` and `/dev/udp/` (see above) in a shell
+  payload's comment or here-document body, e.g. a `cat > notes.md <<EOF` whose
+  body has a `bash -i` line, or `# note: bash -i`;
 - installing a tool (`apt-get install socat`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;
