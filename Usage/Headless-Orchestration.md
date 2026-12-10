@@ -119,9 +119,9 @@ With `--json`, it emits a `command` (argv) and a tool-derived `env`:
   point under the container's workspace mount. Secrets and
   auth stay with the caller — the orchestrator adds its own `--env` when it
   execs: a bare `--env NAME` (e.g. `--env CLAUDE_CODE_OAUTH_TOKEN`) takes the
-  value from the orchestrator's own environment and keeps the secret off the
-  argv ([Execute Commands](Container-Operations#execute-commands)). No auth is
-  baked into the spec.
+  value from the orchestrator's own environment and keeps the secret off coi's
+  command line ([Execute Commands](Container-Operations#execute-commands)). No
+  auth is baked into the spec.
 
 ### Prompt Delivery for Tools That Cannot Embed It
 
@@ -178,7 +178,7 @@ coi tool spec --container <ctr> \
 The orchestrator then runs that argv in its own `coi container exec -t <ctr>
 --env … -- bash -c "<command>"` inside a tmux it controls, captured to its own
 stream, with input via `send-keys` — adding its own auth `--env`; a bare name
-keeps the value off the argv.
+keeps the value off coi's command line.
 
 ## Tool Hooks
 

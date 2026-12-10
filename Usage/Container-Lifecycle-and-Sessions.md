@@ -201,7 +201,8 @@ NODE_ENV = "development"
 
 - Values are read from the host at session start - never stored in config files
 - Trusted-scope only: `forward_env` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
-- In the tmux session of `coi shell`, forwarded variables are passed via `tmux new-session -e` and `tmux set-environment`. Coi writes these tmux commands to temporary files in the container that only the user the AI tool runs as can read (mode 0600), runs them from those files and then removes them, so no forwarded value appears in the command line of any process in the container, tmux included. The values propagate to new tmux windows/panes. `coi run` and `coi shell` without tmux start no tmux session and use neither these tmux commands nor the temporary files. No forwarded value goes on the host `incus` command line either: an interactive or streamed exec (a `coi shell` session, a `coi run` command) gets the variables from a file in the container's `/tmp` that only the user the AI tool runs as can read (mode 0600), deleted before the command starts. The command sees the same variables
+- In the tmux session of `coi shell`, forwarded variables are passed via `tmux new-session -e` and `tmux set-environment`. Coi writes these tmux commands to temporary files in the container that only the user the AI tool runs as can read (mode 0600), runs them from those files and then removes them, so no forwarded value appears in the command line of any process in the container, tmux included. The values propagate to new tmux windows/panes. `coi run` and `coi shell` without tmux start no tmux session and use neither these tmux commands nor the temporary files
+- No forwarded value goes on the host `incus` command line either: a `coi shell` session or a `coi run` command gets the variables from a file in the container's `/tmp` that only the user the AI tool runs as can read (mode 0600), deleted before the session or command starts
 - Missing variables produce a warning but do not fail the session
 - Config values from different levels are merged (deduplicated)
 - Profile-level `environment` vars are also applied
@@ -317,7 +318,7 @@ coi attach --slot 2   # attach to slot 2 of the current workspace
 
 Give `coi attach` either one container name or a positive `--slot`, not both: `coi attach <name> --slot N` exits `2`, and so does a negative `--slot`. If `tmux attach` fails in the container, `coi attach` prints `No tmux session found in container.` and exits `1`; if the container still runs, it also suggests `coi attach <name> --bash`.
 
-`coi attach` sets only `TERM` for the attach command, and that value stays on the host `incus` command line.
+`coi attach` sets only `TERM`, for the `tmux attach` it runs in the container, and that value stays on the host `incus` command line.
 
 ## Example Workflows
 
