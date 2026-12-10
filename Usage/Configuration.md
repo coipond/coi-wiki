@@ -169,7 +169,7 @@ storage_pool = ""              # empty = Incus default pool
 # AWS_BEARER_TOKEN_BEDROCK = "~/bin/mint-bedrock-key.sh"
 # A name in forward_env, [defaults.environment] or [defaults.env_commands] must
 # be a shell name: letters, digits and _, not starting with a digit. A name like
-# MY-VAR stops `coi shell`, `coi run` and `coi container exec` with
+# MY-VAR that coi sets stops `coi run` and an attached `coi shell` with
 # `invalid environment variable name`. The values are not on the host `incus`
 # command line.
 

@@ -177,8 +177,8 @@ coi tool spec --container <ctr> \
 
 The orchestrator then runs that argv in its own `coi container exec -t <ctr>
 --env … -- bash -c "<command>"` inside a tmux it controls, captured to its own
-stream, with input via `send-keys` — adding its own auth `--env` by bare name,
-so the value stays off the argv.
+stream, with input via `send-keys` — adding its own auth `--env`; a bare name
+keeps the value off the argv.
 
 ## Tool Hooks
 
