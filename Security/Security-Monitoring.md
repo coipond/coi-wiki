@@ -240,7 +240,14 @@ command line the monitor matches:
   address, in either order: a copied or renamed `socat`;
 - each command of a shell's `-c` payload, also behind `eval` and wrappers such
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
-  4 levels deep is matched as a whole.
+  4 levels deep is matched as a whole. Comments (from a `#` that starts a word
+  to the end of the line) and here-document bodies (the lines after a `<<WORD`
+  or `<<-WORD` operator, also with a quoted delimiter such as `<<'EOF'`, up to
+  the delimiter line) are text, not commands. The command that has the
+  here-document, such as `cat > notes.md <<EOF`, and the commands before and
+  after it are still matched. A body that a shell runs as code
+  (`bash <<EOF`, `cat <<EOF | sh`) runs each command as a process of its own,
+  which is matched on its own command line.
 
 Where a whole command is matched, a pattern counts only at the start of a word,
 not glued to an ASCII letter, digit, `_`, `.` or `-` before it. A path before
@@ -269,6 +276,8 @@ for example:
   `grep -rn /dev/tcp/ docs`), a commit message
   (`git commit -m "detect nc -e"`), an agent prompt, or the arguments of a
   script (`perl tools/scan.pl --pattern fsockopen`);
+- pattern text in a shell payload's comment or here-document body, e.g. a
+  `cat > notes.md <<EOF` whose body has a `bash -i` line, or `# note: bash -i`;
 - installing a tool (`apt-get install socat`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;
