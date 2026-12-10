@@ -375,6 +375,18 @@ coi container delete my-container --force
 
 **Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone.
 
+**NIC anti-spoofing on `eth0`:** `coi container launch` sets the three `eth0` keys `security.ipv4_filtering`, `security.mac_filtering` and `security.port_isolation` on a coi container before its first boot, in every network mode. They block source IP/MAC spoofing and container-to-container traffic on the bridge, also for a container launched in `open` mode.
+
+- In `restricted` and `allowlist` mode, the launch fails before the first boot when coi cannot set the keys (for example on a macvlan or unmanaged `eth0`). The error starts with `NIC anti-spoofing (eth0 security.ipv4_filtering, security.mac_filtering, security.port_isolation) could not be applied in <mode> mode` and ends with `use a bridged eth0 or network mode open: <error>`.
+- In `open` mode, coi prints `Warning: NIC security hardening not applied: <error>` and starts the container.
+
+`coi container start` checks the keys of a coi container in `restricted` and `allowlist` mode only:
+
+- Stopped container: coi sets missing keys before the start and then prints `Applied NIC anti-spoofing and port isolation to eth0 (missing on this container)`. The start fails with the error above when coi cannot set them, and also when coi cannot read the container's status.
+- Frozen or running container: coi does not change its `eth0` (setting `security.port_isolation` re-plugs a live `eth0`, and Incus turns a start of a frozen container into an unfreeze). When the keys are missing, the start fails with `network mode <mode>: container <name> has no NIC anti-spoofing on eth0 (<keys> not set), so a second source IP bypasses the egress rules; stop it (coi container stop <name>) and start it again so coi sets them`.
+
+Neither command changes the keys of a container outside coi's naming scheme.
+
 `coi container stop` records the stop reason `user` on a coi container, and a `coi container start` that leaves a coi container running clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 
 `coi container start` refuses to start a container whose `[[mounts]]` source now resolves to a different directory than when `coi shell` or `coi run` created the container (see [Configuration - Mounting Additional Files](Configuration#mounting-additional-files)). The error names the device and ends with `point the path back, or remove the device (incus config device remove <container> <device>)`.
