@@ -20,7 +20,7 @@ work.
 
 For cron and other unattended automation, `coi run` can execute the AI agent
 against a predefined prompt, run it to completion, and exit with the agent's
-own status code — no external orchestrator, no TTY, no interaction:
+own status code (`124` when `max_duration` stops it) — no external orchestrator, no TTY, no interaction:
 
 ```bash
 coi run --prompt "Update all dependencies and open a PR"   # inline prompt text
@@ -69,7 +69,7 @@ of a profile's config.
 
 ## Cron Example
 
-Because the run exits with the agent's status code, it drops straight into cron. Coi's own failures use the codes in [Exit Codes](Container-Operations#exit-codes).
+Because the run exits with the agent's status code, it drops straight into cron. A run that `[limits.runtime] max_duration` stopped exits with code `124` (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)). Coi's own failures use the codes in [Exit Codes](Container-Operations#exit-codes).
 
 ```cron
 # Nightly maintenance at 03:00, logged for review

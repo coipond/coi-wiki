@@ -300,7 +300,7 @@ With `[container] persistent = true`, `coi run` reuses its stopped container on 
 > **Note: Build the Image First in CI**
 > Without an interactive terminal (CI, scripts, piped input), `coi run` cannot prompt to build a missing image and fails immediately. Run `coi build` before using `coi run` in CI environments.
 
-`coi run` exits with the command's exit code; Coi's own failures use the codes in [Exit Codes](#exit-codes).
+`coi run` exits with the command's exit code, or `124` when `[limits.runtime] max_duration` stopped the container (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)); Coi's own failures use the codes in [Exit Codes](#exit-codes).
 
 ## Advanced Container Operations
 
@@ -539,8 +539,9 @@ Scripts (CI, cron) can test Coi's exit code:
 | `3` | Incus is not installed or not reachable | `coi shell`, `coi run`, `coi build`, `coi image list` and `coi df`, which check Incus first. Other commands can exit `3` when an Incus call fails because Incus is missing or its daemon does not answer. See [Incus Is Not Available](Troubleshooting#incus-is-not-available). |
 | `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist, and `coi freeze <name>` when no container has that name and the name starts with the container prefix. Other commands can exit `4` when Incus reports `instance not found`. |
 | `5` | The configuration could not be loaded, parsed or validated | Every command that loads the configuration. `coi health` runs with the default config instead; `coi validate` and `coi schema` do not load it. |
+| `124` | The runtime limit stopped the container | `coi run`, when `[limits.runtime] max_duration` stopped the container, whatever the command returned. With `--prompt`, also when coi fails while it prepares the agent after the limit is reached. See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop). |
 
-`coi run` exits with the command's exit code (with `--prompt`, the agent's), so a `2`-`5` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. When coi cannot read the command's exit code (see [Execute Commands](#execute-commands)), it exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
+`coi run` exits with the command's exit code (with `--prompt`, the agent's) unless `max_duration` stopped the container, so a `2`-`5` or `124` from `coi run` can also come from the command. `coi container exec --capture --format raw` also exits with the command's exit code; with the default `--format json` it exits `0` and reports the command's code in the `exit_code` field. When coi cannot read the command's exit code (see [Execute Commands](#execute-commands)), it exits `1` in `raw` format, and in `json` format coi still exits `0` but the `exit_code` field is `1`. `coi container exists`, `coi container running` and `coi image exists` exit `1` for "no", `coi validate profile` exits `1` for an invalid profile, and `coi attach` exits `1` when `tmux attach` fails in the container. `coi health` uses its own codes: see [System Health Check](System-Health-Check#exit-codes).
 
 ## Use Cases
 
