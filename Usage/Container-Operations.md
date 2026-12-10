@@ -397,6 +397,10 @@ coi container exec my-container -- ls -la /workspace
 # With user, environment, and working directory
 coi container exec my-container --user 1000 --env FOO=bar --cwd /workspace -- npm test
 
+# Pass a variable by name: coi takes its own value of GITHUB_TOKEN, so the
+# secret stays off the command line
+coi container exec my-container --env GITHUB_TOKEN -- git push
+
 # With a group ID other than the user ID
 coi container exec my-container --user 1000 --group 100 -- id
 
@@ -415,6 +419,8 @@ coi container exec my-container --capture --format=raw -- pwd
 ```
 
 `--group` sets the group ID and takes effect only together with `--user`; without `--user` it is ignored. With `--user` and no `--group`, the group ID is the same as the user ID.
+
+`--env` sets a variable for the command. `--env KEY=VALUE` sets it directly. A bare `--env NAME` passes coi's own value of `NAME` and is skipped when coi's environment does not have it, so the caller keeps a secret off coi's command line. The values do not go on the host `incus` command line. A name that is not a shell name (letters, digits and `_`, not starting with a digit) stops the command with `invalid environment variable name`. An exec with variables needs `sh` in the image.
 
 **Captured Output (`--capture`)**
 
