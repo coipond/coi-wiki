@@ -535,7 +535,7 @@ readonly = true
 
 Coi copies essential Claude config files (credentials, settings) automatically, but custom subdirectories like `skills`, `commands`, and `plugins` are not included by default. Mount them individually as read-only for security:
 
-> **Note:** For skills, [`[tool] skills`](#installing-skills-skills) works for every tool and needs no mount. Do not combine the two: a mount at the tool's skills directory, between home and it, or below it skips the `[tool] skills` install with a warning.
+> **Note:** For skills, [`[tool] skills`](#installing-skills-skills) works for every built-in tool and needs no mount. Do not combine the two: a mount at the tool's skills directory, between home and it, or below it skips the `[tool] skills` install with a warning.
 
 ```toml
 [[mounts.default]]
@@ -640,7 +640,7 @@ pre_launch = ["claude update"]
 
 ## Installing Skills (`skills`)
 
-`[tool] skills` lists skill folders on the host, each holding a `SKILL.md`. Every time `coi shell` or `coi run --prompt` starts, coi copies each folder into the selected tool's skills directory in the container:
+`[tool] skills` lists skill folders on the host, each holding a `SKILL.md`. Every time `coi shell` or `coi run` in prompt mode (`--prompt`, `--prompt-file`, `--prompt-name`) starts, coi copies each folder into the selected tool's skills directory in the container:
 
 ```toml
 # ~/.coi/config.toml (or a profile under ~/.coi/profiles)
@@ -657,13 +657,14 @@ skills = ["~/skills/release"]
 | `omp`, `goose` | `~/.agents/skills` |
 
 - Paths are absolute or start with `~`. A folder keeps its name, so `~/skills/release` lands in `~/.claude/skills/release` for claude.
-- The copied files are read-only. A copy from an earlier launch is replaced. Edits inside the container do not reach the host.
+- The copied files are read-only. A copy from an earlier launch is replaced. Edits inside the container do not change the skill folders on the host.
 - The list follows the selected tool, so a profile that switches tool needs no per-tool skills mount.
-- Skipped with a warning: a path that is not absolute or not a directory, and a second folder with the same name. A tool without a skills directory skips the whole list with a warning.
-- **Do not combine it with a skills mount.** A mount at the tool's skills directory, between home and it, or below it skips the whole install with this warning; coi never writes through a mount:
+- Skipped with a warning: a path that is not absolute or not a directory, `/`, and a second folder with the same name. A tool without a skills directory skips the whole list with a warning.
+- **Do not combine it with a skills mount.** A mount at the tool's skills directory, between home and it, or below it skips the whole install with this warning, so the install never writes through a mount:
   `Warning: [tool] skills skipped: a mount overlaps <dir>`
 - A failed install only warns; the session starts.
-- **Trusted-scope only.** Honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles`; ignored with a warning in a project's `.coi/config.toml` or a project profile, because it copies host folders into the container.
+- A `skills` list in a profile replaces the list from `~/.coi/config.toml`; it does not add to it.
+- **Trusted-scope only.** Honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` or `$(dirname $COI_CONFIG)/profiles`; ignored with a warning in a project's `.coi/config.toml` or a project profile, because it copies host folders into the container.
 
 ## Protected Branches
 

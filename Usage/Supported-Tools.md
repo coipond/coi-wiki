@@ -348,7 +348,7 @@ See [Configuration → Running commands before the agent](Configuration#running-
 
 ## Skills
 
-`[tool] skills` copies skill folders from the host into the selected tool's skills directory at every launch, so the same list works for every tool:
+`[tool] skills` copies skill folders from the host into the selected tool's skills directory at every launch, so the same list works for every built-in tool:
 
 ```toml
 # ~/.coi/config.toml
