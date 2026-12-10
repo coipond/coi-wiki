@@ -93,7 +93,7 @@ In addition to read-only mounts, Coi applies the Linux immutable attribute (`cha
 
 **Key points:**
 
-- Session cleanup clears the immutable bits, and so does a `coi shell` launch that a Ctrl+C or `SIGTERM` interrupts during setup. A `coi shell` launch that fails without a signal after coi set the bits but before setup finished runs no cleanup, so the bits stay set: see [Troubleshooting - Leftover Container After a Failed or Interrupted Launch](Troubleshooting#leftover-container-after-a-failed-or-interrupted-launch)
+- Session cleanup clears the immutable bits, and so does a `coi shell` launch whose setup fails or is interrupted (Ctrl+C or `SIGTERM`): see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)
 - Requires `CAP_LINUX_IMMUTABLE` on the `coi` binary (granted by `install.sh`)
 - Manual install: `sudo setcap cap_linux_immutable=ep "$(readlink -f "$(which coi)")"`
 - macOS/Colima/Lima: Graceful degradation (shared filesystems do not support immutable)
