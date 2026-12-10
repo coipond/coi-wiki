@@ -36,16 +36,16 @@ Understanding how containers and sessions work in Coi.
 - **Tool config** and **Credentials** (files copied from the host, only when any)
 - **Agent** (`runs as root` or `non-root`, Docker `available` or `unavailable`)
 - **Limits** (resource limits, only when any are set)
-- **Risk** (the exfiltration risk, only when the session has both private data and public egress; see below)
+- **Risk** (not a grant: the grants that form an exfiltration risk, only when there is one; see below)
 
 An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not counted. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
 
-The **Risk** row is the last row. It shows only when the session has both legs below:
+coi counts three legs of an exfiltration risk: private data the agent can read, public egress, and content the agent reads that can steer it to send the data out. The third leg is not a grant: any page, issue or dependency the agent reads can carry it, so coi takes it as always present. The **Risk** row is the last row. It shows only when the session also has the other two legs:
 
 - **Private data**, any of: the **Tool config** files (`tool config`), the **Credentials** files (`credentials`), the **Mounts** (`mounts`; the workspace is not a mount), and the variables whose value comes from the host through `forward_env` or from `env_commands` (`host env`). Other **Env** variables do not count.
 - **Public egress**: network mode `restricted`, `open` or `learn` (`public egress (<mode>)`). `allowlist` mode has no egress leg, so it shows no Risk row.
 
-Content the agent reads is the third leg: it is not a grant, so coi takes it as present. The row lists each leg with its grants (files by name, mounts by container path, variables by name), then how to remove a leg:
+The row lists each leg with its grants (files by name, mounts by container path, variables by name), then how to remove a leg:
 
 ```text
   Risk         exfiltration: tool config (.credentials.json, .claude.json) + credentials (credentials) + public egress (restricted)
