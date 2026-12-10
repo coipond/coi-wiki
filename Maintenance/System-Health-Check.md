@@ -111,7 +111,7 @@ Versions, addresses, sizes and counts depend on your host.
 - `1` = degraded (warnings but functional)
 - `2` = unhealthy (critical failures)
 
-These are `coi health`'s own codes. Other commands use the codes in [Exit Codes](Container-Operations#exit-codes).
+These are `coi health`'s own codes. Other commands use the codes in [Exit Codes](Container-Operations#exit-codes). `coi health` with a positional argument (for example `coi health x`) also exits `2`, as a usage error, before any check runs.
 
 ## What Is Checked
 
