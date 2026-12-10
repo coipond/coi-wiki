@@ -182,7 +182,7 @@ coi applies `[limits]` when it creates a container. A [persistent](Container-Lif
 A container that is already running is not changed, because another session may use it. When `coi shell` reuses a running container, coi prints a warning that names the limits that differ, for example:
 
 ```text
-Warning: this running container has different resource limits than the current config (limits.memory); restart it (coi shutdown, then relaunch) to apply them
+Warning: this running container has different resource limits than the current config (limits.memory); stop it (coi container stop <container>) and launch again to apply them
 ```
 
 **A value set by hand is replaced.** A value set with `incus config set` (or `incus config device set` on the root disk) on a key coi manages is replaced or removed at the next start of a stopped persistent container. To keep a value, set it in `[limits]` in a config file or a [profile](Profiles). coi leaves keys it does not manage alone. `max_duration` is not an Incus key, so it is not affected.
