@@ -152,7 +152,7 @@ auto_stop = true
 
 With `restart_on_max_duration = true` (default `false`), an attached `coi shell` session stopped at `max_duration` starts again: coi runs itself again with the same arguments plus `--resume=<session-id> --slot=<slot>`. A persistent container is started again; an ephemeral one is replaced by a new container on the same slot (see [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions#--resume-flag)). The stop ends every process and connection left in the container, and the limit counts again from the new start. It needs `auto_stop = true` and does not apply to `coi shell --background` or `coi run`.
 
-The tool resumes only a session that holds a message. A session stopped before its first message has no conversation to resume: the container comes up, the tool's resume fails, and the tmux pane falls back to a shell.
+The tool resumes only a session that holds a message. A session stopped before its first message has no conversation to resume: the container comes up and the tool's resume fails. In a tmux session (the default) the pane falls back to a shell; with `[shell.tmux] enabled = false` the tool ends and `coi shell` exits.
 
 Before the restart, coi prints on stderr `max_duration reached: restarting session <id> (restart_on_max_duration)`. It first waits up to 30 seconds for the supervisor of the stopped container to exit; if it does not, coi fails with `max_duration restart: the supervisor of <container> did not exit; start the session again with: coi shell --resume=<id>`.
 
