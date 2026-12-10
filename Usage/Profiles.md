@@ -94,7 +94,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name), `shutdown_timeout`, `ready_timeout`, `docker` (default `true`), `stale_base_check` (`"warn"` default, `"error"`, `"off"`), `keep_on_failed_save` (default `false`)). `session_name` and `docker = true` are **trusted-scope only** — stripped from a project profile |
 | `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode2/pi, `cloud_init` — default `false`) |
 | `[environment]` | map | Static environment variables |
-| `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`, `pre_launch`, `memory` (`"keep"` default, `"fresh"`)). `context_file`, `context_json_file` and `pre_launch` are **trusted-scope only** — stripped (with a warning) from a project profile, since they read host files into the container or run commands at every session start |
+| `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`, `pre_launch`, `skills` (see [Installing Skills](Configuration#installing-skills-skills)), `memory` (`"keep"` default, `"fresh"`)). `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope only** — stripped (with a warning) from a project profile, since they read host files into the container or run commands at every session start |
 | `[tool.claude]` | section | Claude-specific settings (`model`, `effort_level`); `model` is delivered to Claude Code as `ANTHROPIC_MODEL` |
 | `[[mounts]]` / `[[mounts.default]]` | array | Additional mount points (`host`, `container`, `readonly`). Both the flat `[[mounts]]` form and the nested `[[mounts.default]]` form are accepted here and in the main config, so a mount block reads identically in either scope — you can copy it between a profile and your top-level config verbatim |
 | `[[credentials]]` | array | Credential files to copy into the container: `bundle = "<catalog name>"`, or ad-hoc `host`/`container`/`mode`. See [Configuration](Configuration) for the trust model |
@@ -590,6 +590,13 @@ Any JSON Schema 2020-12 validator can use it — for example the Ruby [`json_sch
 ### Agent Skill: `coi-profile`
 
 To have your coding agent write a profile for you, give it the [coi-profile skill](https://github.com/coipond/coi/blob/master/skills/coi-profile/SKILL.md). It teaches the agent to read the format from `coi schema profile`, scaffold with `coi profile create`, and check its work with `coi validate profile` and `coi profile info`.
+
+To install it in every session, put the folder on the host and list it in [`[tool] skills`](Configuration#installing-skills-skills) in `~/.coi/config.toml` or a profile under `~/.coi/profiles`:
+
+```toml
+[tool]
+skills = ["~/skills/coi-profile"]
+```
 
 ## Best Practices
 

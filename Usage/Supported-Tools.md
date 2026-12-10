@@ -346,6 +346,26 @@ pre_launch = ["claude update"]                     # run before the tool starts,
 
 See [Configuration → Running commands before the agent](Configuration#running-commands-before-the-agent-pre_launch) and [Replacing the tool's executable](Configuration#replacing-the-tools-executable-binary).
 
+## Skills
+
+`[tool] skills` copies skill folders from the host into the selected tool's skills directory at every launch, so the same list works for every built-in tool:
+
+```toml
+# ~/.coi/config.toml
+[tool]
+skills = ["~/skills/release"]
+```
+
+| Tool | Skills directory |
+|------|------------------|
+| `claude` | `~/.claude/skills` |
+| `opencode`, `opencode2` | `~/.config/opencode/skills` |
+| `pi` | `~/.pi/agent/skills` |
+| `codex` | `~/.codex/skills` |
+| `omp`, `goose` | `~/.agents/skills` |
+
+See [Configuration → Installing skills](Configuration#installing-skills-skills) for the rules, including why it does not combine with a skills mount.
+
 ## Tool Not Installed
 
 If the configured tool is not in the container, `coi shell` and `coi run --prompt` print this instead of bash's `command not found`:
