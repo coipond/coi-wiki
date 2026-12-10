@@ -32,6 +32,7 @@ max_duration = "2h"      # Max runtime: "2h", "30m", "1h30m" or "" (unlimited)
 max_processes = 10000    # Max processes: default 10000, 0 (unlimited)
 auto_stop = true         # Auto-stop when max_duration reached
 stop_graceful = true     # Graceful (true) vs force (false) stop
+restart_on_max_duration = false  # Restart a coi shell still open in your terminal after a max_duration stop
 ```
 
 All limits are configured via config files or [profiles](Profiles). There are no CLI flags for resource limits.
@@ -95,7 +96,7 @@ Two limits remove old files from `/tmp`:
 
 ### Runtime Limits
 
-`max_duration` stops the container after the specified time has elapsed since session start. Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
+`max_duration` stops the container after the specified time has elapsed since session start (for a session that [`restart_on_max_duration`](#restarting-a-coi-shell-session-at-max_duration) starts again, since the restart). Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
 
 `max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. The default is `10000`; `0` means unlimited. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
 
@@ -146,6 +147,14 @@ Example:
 max_duration = "2h"
 auto_stop = true
 ```
+
+### Restarting a `coi shell` Session at `max_duration`
+
+With `restart_on_max_duration = true` (default `false`), a `coi shell` still running in your terminal when `max_duration` stops its container starts the session again: coi runs itself again with the same arguments plus `--resume=<id> --slot=<slot>`. A persistent container is started again; an ephemeral one is replaced by a new container on the same slot (see [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions#--resume-flag)). The stop ends every process and connection left in the container, and the limit counts again from the new start. It needs `auto_stop = true`. It does not apply to a session you detached from, to `coi attach`, to `coi shell --background` or to `coi run`.
+
+A session stopped before its first message has no conversation to resume: the container comes up and the tool's resume fails. In a tmux session (the default) the pane falls back to a shell; with `[shell.tmux] enabled = false` the tool ends and `coi shell` exits.
+
+coi first waits up to 30 seconds for the supervisor of the stopped container to exit, then prints on stderr `max_duration reached: restarting session <id> (restart_on_max_duration)` and restarts. If the supervisor does not exit, coi prints no such line and fails with `max_duration restart: the supervisor of <container> did not exit; start the session again with: coi shell --resume=<id>`.
 
 ## Precedence
 

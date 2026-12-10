@@ -100,6 +100,8 @@ Restores the AI tool conversation in a fresh container:
 - **`--resume` and `--continue` together**: a session ID wins over a flag without one, in either order, so `coi shell --resume=<id> --continue` resumes `<id>`. When both flags name different IDs, `--resume` wins. coi prints a warning on stderr naming the session it resumes and the flag it ignores, for example `Warning: resuming session <id> from --resume; ignoring bare --continue`; the same ID in both flags prints none. If the session does not exist, coi fails with `session '<id>' not found` and prints no warning.
 - **Workspace-scoped**: Only finds sessions from the current workspace directory (security feature) — unless `session_name` is set: named sessions find their saved sessions by NAME from any workspace location (see [Named Sessions](#named-sessions-session_name))
 
+**Restart at `max_duration`**: with `[limits.runtime] restart_on_max_duration = true`, a `coi shell` still running in your terminal when `max_duration` stops its container resumes the session on the same slot. A persistent container is started again; an ephemeral one is replaced by a new container. A session you detached from, `coi attach`, `coi shell --background` and `coi run` are not restarted. See [Resource and Time Limits](Resource-and-Time-Limits#restarting-a-coi-shell-session-at-max_duration).
+
 ### Persistent Mode (`[container] persistent = true`)
 
 Keeps the entire container with all modifications:
