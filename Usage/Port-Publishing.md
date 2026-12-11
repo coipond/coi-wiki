@@ -1,6 +1,6 @@
 # Port Publishing
 
-Every Coi container has its own IP, so a service running inside was always reachable at `<container-ip>:<port>` — but nothing gave you `localhost` semantics, and nothing told the agent which ports you can actually reach. The `[ports]` config section (v0.10.1, #558) fixes both: it publishes container TCP ports on the host via Incus proxy devices, exports the mapping to the session environment, and instructs the agent (through the sandbox context file) to bind its servers to ports you can open directly.
+Every Coi container has its own IP, so a service running inside is reachable at `<container-ip>:<port>`. The `[ports]` config section publishes container TCP ports on the host via Incus proxy devices, exports the mapping to the session environment, and tells the agent (through the sandbox context file) to bind its servers to ports you can open directly.
 
 Typical use case: you ask a coding agent to build a web app, it starts a dev server, and you open `http://localhost:23410` on your machine — no `incus list` for IPs, no manual forwarding.
 
@@ -12,7 +12,7 @@ Typical use case: you ask a coding agent to build a web app, it starts a dev ser
 pool = 3
 ```
 
-Every session now publishes 3 identity-mapped ports: the host port and the container port are the SAME number. The sandbox context file tells the agent: *"when you start a web server or any service the user should access, bind it to one of these ports and tell the user the localhost URL."* The agent binds e.g. `--port 23410`, you open `http://localhost:23410`. The numbers are exported inside the container as `COI_PORTS` (space-separated) and printed in the session startup log.
+With this config, every session publishes 3 identity-mapped ports: the host port and the container port are the SAME number. (A repo's `.coi/config.toml` must be approved with `coi trust` first — see [Security Model](#security-model).) The sandbox context file tells the agent: *"when you start a web server or any service the user should access, bind it to one of these ports and tell the user the localhost URL."* The agent binds e.g. `--port 23410`, you open `http://localhost:23410`. The numbers are exported inside the container as `COI_PORTS` (space-separated) and printed in the session startup log.
 
 ## The Two Forms
 
