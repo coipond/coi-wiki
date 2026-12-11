@@ -46,12 +46,12 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 - **DNS query anomalies** - Queries to unexpected DNS servers
 - **High DNS volume** - >100 port-53 log entries/minute by default (potential DNS tunneling)
 
-### Complete Network Visibility
+### Forwarded Traffic Visibility
 
 - **Short-lived connections** - HTTP requests <2 seconds that polling would miss
 - **Blocked attempts** - Connection attempts rejected by firewall (still logged)
 - **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen
-- **All connection attempts** - Even connections that fail immediately
+- **All forwarded connection attempts** - Even those that fail immediately
 
 ## Installation & Setup
 
@@ -257,7 +257,7 @@ jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
 | **Real-time** | ❌ 2-second delay | ✅ Immediate (ms) |
 | **Performance** | ❌ CPU overhead (polling) | ✅ Event-driven |
 | **Security** | ⚠️ /proc can be tampered | ✅ Kernel-level |
-| **Completeness** | ⚠️ Active connections only | ✅ All attempts |
+| **Completeness** | ⚠️ Active connections only | ✅ All forwarded attempts |
 | **Setup complexity** | ✅ No dependencies | ⚠️ Requires system setup |
 | **Log volume** | ✅ Low (snapshots) | ⚠️ Higher (events)* |
 
@@ -407,7 +407,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 ### Why Kernel-Level Monitoring?
 
 1. **Tamper-proof** - Cannot be disabled from inside container
-2. **Complete visibility** - Catches all connection attempts (even blocked ones)
+2. **Complete forwarded visibility** - Catches every forwarded connection attempt (even blocked ones)
 3. **Fast connections** - No polling gap - <100ms connections are captured
 4. **Defense in depth** - Works even if container process monitoring is compromised
 

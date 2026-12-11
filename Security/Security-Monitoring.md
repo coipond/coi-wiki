@@ -345,7 +345,7 @@ filtering, tuning).
 
 ## nftables Network Monitoring
 
-For complete network visibility, Coi uses nftables kernel-level packet filtering:
+For visibility into the traffic the host forwards, Coi uses nftables kernel-level packet filtering:
 
 ### Setup
 
