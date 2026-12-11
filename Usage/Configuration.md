@@ -184,6 +184,8 @@ storage_pool = ""              # empty = Incus default pool
 
 [tool]
 name = "claude"              # AI coding tool: "claude", "codex", "opencode", "opencode2", "pi", "omp", "goose"
+                             # or a tool declared in ~/.coi/tools/<name>/tool.toml (see Adding New Tools);
+                             # a built-in name always selects the built-in
 permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other value warns
                              # and runs as "bypass"
 # binary = "/workspace/scripts/claude-wrapper.sh"
@@ -511,7 +513,7 @@ coi shell --json           # Print the effective grants as one JSON line on stde
 
 ## Sandbox Context File
 
-Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each tool's native context-loading mechanism (`auto_context = true`).
+Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each built-in tool's native context-loading mechanism, and into a declared tool's `auto_context_file` (`auto_context = true`).
 
 See the [Sandbox Context](Sandbox-Context) wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
 
@@ -606,7 +608,7 @@ shift = true      # force an idmapped mount → host files show up owned by `cod
 
 ## Replacing the Tool's Executable (`binary`)
 
-`[tool] binary` makes `coi shell` (and `coi run --prompt`) launch a different executable in place of the tool's default (`claude`, `codex`, `opencode`, `opencode2`, `pi`, `omp`, `goose`). The executable receives the tool's usual arguments, so a wrapper script can do its own setup and then hand off:
+`[tool] binary` makes `coi shell` (and `coi run --prompt`) launch a different executable in place of the tool's default (`claude`, `codex`, `opencode`, `opencode2`, `pi`, `omp`, `goose`). For a [declared tool](Adding-New-Tools#declaring-a-tool) it replaces the definition's `binary` in `coi shell`; `coi run --prompt` does not run a declared tool. The executable receives the tool's usual arguments, so a wrapper script can do its own setup and then hand off:
 
 ```toml
 [tool]
