@@ -2,6 +2,50 @@
 
 This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
+# Upgrading to 0.19
+
+0.19.0 makes usage errors exit `2`, gives the default profile CPU, memory and process limits, keeps stopped persistent containers out of `coi clean`, refuses to start `open` mode when it cannot block the cloud metadata endpoint, and widens what the security monitor flags and what coi mounts read-only. Check any script that tests coi's exit codes or reads `coi container exec --capture` output.
+
+```bash
+coi update          # get the 0.19.0 binary
+coi version         # confirm 0.19.0
+```
+
+## Breaking: Commands
+
+- **Usage errors exit `2`** - a wrong number of arguments, an extra positional argument (now rejected by every command instead of ignored), an unknown flag, an unknown command and a mistyped subcommand (which printed help and exited `0`) all exit `2`. A flag value of the wrong type still exits `1`. `coi kill`, `coi persist` and `coi shutdown` still take any number of names. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
+- **A config load error prints only the error** - a config file that fails to load no longer prints the command's usage text before the `Error:` line; the exit code is still `5`. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
+- **`coi run` exits `124` when `max_duration` stops the container** - as `timeout(1)` does, whatever the command returned, and says so on stderr: `Command stopped: max_duration reached` (`Agent stopped: max_duration reached` with `--prompt`, `--prompt-file` or `--prompt-name`). See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop).
+- **`coi clean` keeps stopped persistent containers** - also with `--force`, `--all` and `--pools`; add `--include-persistent` to delete them. See [Container Operations - Clean Up](Container-Operations#clean-up).
+- **`coi container exec --capture` reports the command's real stderr** - in `json` format the `stderr` field held the error text instead of the command's own output: `exit status N`, plus `: ` and the command's stderr when it wrote any, or coi's own message when coi cannot read the exit code. That text is now in a new `error` field. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
+- **Environment values are no longer on the host `incus` command line** - `coi shell`, `coi run` and `coi container exec` passed them as `--env KEY=VALUE`, readable by any host user with `ps`; they now go over stdin or a private temp file. A variable name that is not a shell name (e.g. `MY-VAR`) now fails, and an exec with variables needs `sh` in the image. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
+- **`coi tool spec` gives Claude the system prompt as `--append-system-prompt-file <file>`** - the previous `--append-system-prompt "$(cat …)"` failed at 128 KiB. See [Headless Orchestration - Flags](Headless-Orchestration#flags).
+
+## Breaking: Config and Profiles
+
+- **Default CPU, memory and process limits** - the default profile sets `[limits.cpu] allowance = "50%"`, `[limits.memory] limit = "80%"` (soft) and `[limits.runtime] max_processes = 10000`. A persistent container gets them on its next `coi shell` or `coi run`. Set `"100%"`, `"100%"` and `0` to lift them. See [Resource and Time Limits - When Limits Apply](Resource-and-Time-Limits#when-limits-apply).
+- **A project profile cannot use a built-in profile's name, and `context` in a project profile is ignored** - rename a project profile named `default` or `hardened`; put `context` in a profile under `~/.coi/profiles`. See [Profiles - Directory Structure](Profiles#directory-structure) and [Profiles - Context Files](Profiles#context-files).
+
+## Breaking: Network Isolation
+
+- **`open` mode fails to start when it cannot block the cloud metadata endpoint** - `coi shell`, `coi run`, `coi container start` and `coi container launch` ran with 169.254.0.0/16 reachable when nft was unusable. Fix nft (`coi health --fix`) or set `block_metadata_endpoint = false`. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
+- **`coi container launch` and `coi container start` set eth0 anti-spoofing on coi containers** - `coi container launch` sets the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`) before the first boot, as `coi shell` does, and fails in `restricted` and `allowlist` mode when they cannot be set (`open` mode warns). `coi container start` sets them only on a stopped container in those two modes, and refuses a running or frozen one that lacks them. An `open`-mode container they launch no longer reaches siblings on the bridge. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what those keys block.
+
+## Breaking: Security Monitor
+
+- **`auto_kill_on_critical` pauses a persistent container instead of deleting it** - `coi list` shows `Reason: monitor:<threat>`; then `coi unfreeze` or `coi kill` it. Non-persistent containers are still deleted. See [Security Monitoring - Automated Response](Security-Monitoring#automated-response).
+- **The monitor flags writes to tool credential files in root's home** - a HIGH threat that pauses the session, as in the `code` user's home; a `sudo <tool> login` now pauses too. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+- **`coi monitor` checks connections with the session's `[network]` and `[monitoring]` settings** - not the current directory's, so it flags and permits what the session monitor does. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+
+## Breaking: Containers and Protected Paths
+
+- **A persistent container does not start when a `[[mounts]]` source now resolves elsewhere** - point the path back or re-create the container. See [Configuration - Mounting Additional Files](Configuration#mounting-additional-files).
+- **Host tool configs that host tools run or load without a prompt are read-only in the container when present** - edit them on the host, or opt out with `writable_paths`. See [Security Best Practices - Default Protected Paths](Security-Best-Practices#default-protected-paths) for the paths (the rows from `.pre-commit-config.yaml` on).
+
+## Breaking: Audit Log
+
+- **The audit log holds policy records, also without monitoring** - filter threat events with `.category != "policy"`. See [Audit Log - Policy Decision Records](Audit-Log#policy-decision-records).
+
 # Upgrading to 0.18
 
 0.18.0 makes config files strict, renames the tmux setting, changes what the security monitor flags and checks the NIC anti-spoofing of reused persistent containers. Fix your config files first: coi no longer loads a file with an unknown or removed key.
@@ -42,7 +86,7 @@ coi build --force   # rebuild the image (needed for the /tmp size limit)
 ## Breaking: Security Monitor
 
 - **In `restricted` and `allowlist` mode, a connection attempt the firewall rejects is a WARNING, not a HIGH threat** - it no longer pauses the container. This covers the checks for a private address, an address outside the allowlist and a suspicious port; the CRITICAL checks (such as the metadata endpoint) are not affected. When coi cannot get the container's IP address, rejected attempts stay HIGH. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
-- **Writes to persistence and credential files are flagged** - the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file coi copies in, in the `code` user's home or in `/root`. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+- **Writes to persistence and credential files are flagged** - the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file coi copies into that home. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
 
 ## Notes
 
