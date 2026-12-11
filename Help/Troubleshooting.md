@@ -470,7 +470,7 @@ coi health
 
 ## "Waiting for another coi launch of this workspace"
 
-Another `coi shell` / `coi run` for the same workspace is picking its slot at the same moment; launches take turns until each one's container is up, which usually takes a few seconds. If it waits much longer, the other launch is probably building the image. Ctrl-C cancels the wait.
+Another `coi shell` / `coi run` for the same workspace is picking its slot at the same moment; launches take turns until each one's container is up, which usually takes a few seconds. Two workspaces that set the same `[container] session_name` share one launch lock, so a launch of either waits for the other even though the message names only this workspace (see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name)). If it waits much longer, the other launch is probably building the image. Ctrl-C cancels the wait.
 
 ## Profiling Slow Startup
 
