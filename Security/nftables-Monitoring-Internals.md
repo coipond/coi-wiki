@@ -122,7 +122,7 @@ NFT monitoring uses tiered rate limiting to prevent log explosion:
 
 1. **Unlimited** - Logged without a rate limit:
    - Metadata endpoint and private-network destinations (any protocol)
-   - Suspicious C2 ports (TCP)
+   - Suspicious C2 ports TCP 1234, 4444, 5555, 6666-6697, 12345, 31337 (port 8080 is not matched, so only the rate-limited rule logs it, unless the destination is a private address or the metadata endpoint)
    - DNS queries (UDP port 53, and only with `log_dns_queries = true`)
 
 2. **Rate Limited** - Limited to N packets/second:
