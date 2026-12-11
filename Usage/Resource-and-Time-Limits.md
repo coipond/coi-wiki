@@ -196,6 +196,8 @@ A container that is already running is not changed, because another session may 
 Warning: this running container has different resource limits than the current config (limits.memory); stop it (coi container stop <container>) and launch again to apply them
 ```
 
+For a container entered with `coi shell --container <name>`, coi prints no such warning: it uses the container as it is.
+
 **A value set by hand is replaced.** A value set with `incus config set` (or `incus config device set` on the root disk) on a key coi manages is replaced or removed at the next start of a stopped persistent container. To keep a value, set it in `[limits]` in a config file or a [profile](Profiles). coi leaves keys it does not manage alone. `max_duration` is not an Incus key, so it is not affected.
 
 ## Examples
