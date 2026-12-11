@@ -102,7 +102,7 @@ git -c core.hooksPath=/dev/null commit --no-verify -m "ai: your message"
 - Run `coi clean` periodically to remove stopped containers that were not cleanly deleted
 - Run `coi clean --orphans` if you notice nftables rule accumulation (especially if Docker is also running on the host)
 - Run `coi image cleanup myproject- --keep 3` to prune old custom image versions
-- Check storage pool health with `coi health` — it reports per-pool free space (warning at 80% usage) and, as of v0.11.1, each pool's driver: a `dir`-driver pool is flagged because every launch re-unpacks the full image (~5-6s per unpacked GB); recreate it with zfs/btrfs (re-running `install.sh` sets one up). On `dir` pools image size is a per-session cost, so lean images pay off twice
+- Check storage pool health with `coi health` — it reports per-pool free space (warning at 80% usage) and each pool's driver: a `dir`-driver pool is flagged because every launch re-unpacks the full image (~5-6s per unpacked GB); recreate it with zfs/btrfs (re-running `install.sh` sets one up). On `dir` pools image size is a per-session cost, so lean images pay off twice
 
 ## See Also
 
