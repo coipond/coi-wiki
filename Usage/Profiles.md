@@ -102,7 +102,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
 | `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size`, `/tmp` cleanup `tmp_max_age` and `tmp_max_size` |
-| `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`) |
+| `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`, `auto_stop`, `stop_graceful`, `restart_on_max_duration`, `stop_idle_wait`, `stop_idle_max_wait`). See [Runtime Limits](Resource-and-Time-Limits#runtime-limits) |
 | `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
 | `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |
 | `[incus]` | section | Incus settings (`project`, `group`, `code_uid`, `code_user`) |
