@@ -49,9 +49,9 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 ### Forwarded Traffic Visibility
 
 - **Short-lived connections** - HTTP requests <2 seconds that polling would miss
-- **Blocked attempts** - Connection attempts rejected by firewall (still logged)
+- **Blocked attempts** - Connection attempts rejected by firewall (still logged; ordinary destinations up to `rate_limit_per_second`)
 - **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen
-- **All forwarded connection attempts** - Even those that fail immediately
+- **Other forwarded connection attempts** - Even those that fail immediately, up to `rate_limit_per_second`
 
 ## Installation & Setup
 
@@ -251,17 +251,17 @@ jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
 
 | Feature | Polling (/proc/net/tcp) | nftables + journald |
 |---------|-------------------------|---------------------|
-| **Short-lived connections** | ❌ Misses <2s connections | ✅ Catches all |
-| **Blocked attempts** | ❌ Not visible | ✅ Logged before drop |
+| **Short-lived connections** | ❌ Misses <2s connections | ✅ Catches them* |
+| **Blocked attempts** | ❌ Not visible | ✅ Logged before drop* |
 | **DNS queries** | ❌ Not visible | ✅ Port 53 traffic |
 | **Real-time** | ❌ 2-second delay | ✅ Immediate (ms) |
 | **Performance** | ❌ CPU overhead (polling) | ✅ Event-driven |
 | **Security** | ⚠️ /proc can be tampered | ✅ Kernel-level |
-| **Completeness** | ⚠️ Active connections only | ✅ All forwarded attempts |
+| **Completeness** | ⚠️ Active connections only | ✅ Forwarded attempts, not just active ones* |
 | **Setup complexity** | ✅ No dependencies | ⚠️ Requires system setup |
 | **Log volume** | ✅ Low (snapshots) | ⚠️ Higher (events)* |
 
-*Rate limiting keeps log volume manageable (default: 100 packets/second for normal traffic)
+*Rate limiting keeps log volume manageable (default: 100 packets/second for normal traffic): above it, ordinary packets are not logged, so a burst can be missed. See [Rate Limiting Strategy](#rate-limiting-strategy).
 
 ## macOS / Lima Support
 
@@ -407,7 +407,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 ### Why Kernel-Level Monitoring?
 
 1. **Tamper-proof** - Cannot be disabled from inside container
-2. **Complete forwarded visibility** - Catches every forwarded connection attempt (even blocked ones)
+2. **Forwarded-traffic coverage** - Catches forwarded connection attempts, even blocked ones; ordinary traffic up to `rate_limit_per_second`
 3. **Fast connections** - No polling gap - <100ms connections are captured
 4. **Defense in depth** - Works even if container process monitoring is compromised
 
