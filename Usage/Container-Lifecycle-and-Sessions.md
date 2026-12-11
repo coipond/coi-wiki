@@ -37,7 +37,7 @@ Understanding how containers and sessions work in Coi.
 - **Limits** (resource limits, only when any are set)
 - **Risk** (not a grant: the grants that form an exfiltration risk, only when there is one; see below)
 
-An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not counted. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded. `coi run` does not print this block.
+An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The block shows what this session was granted, not what the config asks for: mounts, protections and sockets are read back from the container's devices, so a reused container's leftover mounts and socket devices are listed, and a protection that failed to mount is not counted. The **Agent** row's Docker state is read back from the container the same way: it says `unavailable` when the container has no nesting or has the denies that `[security] reduce_kernel_surface` applies, and `available` otherwise. The row does not check the image: on an image without Docker installed it still says `available` (see [Docker/Compose support](#how-it-works-internally)). When the container's Docker state differs from what the config asks for, the row says why in parentheses, for example `Docker available (config disables it; restart the container to apply)`. If coi cannot read the container's devices, the Mounts, Protected and Masked rows fall back to what the config asks for, and the Mounts row says so; the Sockets row falls back to the sockets this session forwarded, and the Agent row's Docker state falls back to what the config asks for. `coi run` does not print this block.
 
 coi counts three legs of an exfiltration risk: private data the agent can read, public egress, and content the agent reads that can steer it to send the data out. The third leg is not a grant: any page, issue or dependency the agent reads can carry it, so coi takes it as always present. The **Risk** row is the last row. It shows only when the session also has the other two legs:
 
@@ -97,7 +97,7 @@ Empty and unset values:
 ]
 ```
 
-`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for; `sockets` then lists the sockets this session forwarded. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
+`devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for; `sockets` then lists the sockets this session forwarded and `agent.docker_available` shows what the config asks for. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
 
 ## What Gets Preserved
 
@@ -267,7 +267,7 @@ Slots are allocated automatically when you run `coi shell`:
 
 By default slots are allocated automatically — each `coi shell` in a new terminal picks the next available number. You can also pin a specific slot with `--slot N` (`0` means auto-allocate). coi uses slot N unless its container is running, also when N is above 10. If it is running, coi takes the next slot up to 10 that has no container (running or stopped), else the lowest such slot from 1, and prints `Slot N is occupied, using slot M instead`. It fails only when all 10 slots have a container (`all 10 slots are in use`). Automatic allocation also stays within slots 1–10. [Port publishing](Port-Publishing#how-allocation-works) works only on slots 1–10.
 
-Launches of the same workspace started at the same moment (`coi shell` or `coi run`, e.g. from a script) take turns picking a slot until each one's container is up, so every launch gets its own container. A launch that has to wait prints `Waiting for another coi launch of this workspace to pick its slot...`; Ctrl-C cancels the wait. Different workspaces never wait on each other.
+Launches of one session identity share a launch lock: started at the same moment (`coi shell` or `coi run`, e.g. from a script), they take turns picking a slot until each one's container is up, so every launch gets its own container. A launch that has to wait prints `Waiting for another coi launch of this workspace to pick its slot...`; Ctrl-C cancels the wait. The lock is keyed on the identity — the launch's `[container] session_name`, when it has one, else its workspace path ([Container Naming](#container-naming)) — so two workspaces with the same name wait on each other, and one workspace launched with and without a name does not ([Named Sessions](#named-sessions-session_name)). The [container prefix](Container-Operations#running-coi-next-to-other-incus-containers) is part of the lock too, so launches under different `COI_CONTAINER_PREFIX` values never wait on each other ([Environment Variables](Configuration#environment-variables)).
 
 ### What Is Isolated Per Slot
 
@@ -462,7 +462,6 @@ There is no `--tool` flag — the tool is chosen entirely by which profile you l
 
 Limitations (by design):
 
-- Two truly concurrent launches of one name from different workspaces can race the workspace remount.
 - Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
 - `[[mount]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
 - With `preserve_workspace_path` the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
