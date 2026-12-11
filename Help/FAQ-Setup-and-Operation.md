@@ -16,7 +16,7 @@ Windows support via WSL2 is experimental and not officially tested. Linux or mac
 Incus requires a Linux kernel - LXC (Linux Containers) is a Linux kernel feature. On macOS, a Linux VM is needed to run Incus.
 
 - **On Linux**: Coi uses Incus directly. No Colima, no VM layer.
-- **On macOS**: [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) provides a lightweight Linux VM where Incus runs. As of v0.11.1 Coi handles each VM's UID-mapping quirks automatically (including OrbStack's FUSE-backed macOS share, which gets a `raw.idmap` mapping instead of idmapped mounts).
+- **On macOS**: [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) provides a lightweight Linux VM where Incus runs. Coi handles each VM's UID-mapping quirks automatically (including OrbStack's FUSE-backed macOS share, which gets a `raw.idmap` mapping instead of idmapped mounts).
 
 If you are on Linux, there is no Colima involved. See the [macOS Setup Guide](macOS-Setup-Guide) for macOS-specific instructions.
 
