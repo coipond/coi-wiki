@@ -15,11 +15,11 @@ coi version         # confirm 0.19.0
 
 - **Usage errors exit `2`** - a wrong number of arguments, an extra positional argument (now rejected by every command instead of ignored), an unknown flag, an unknown command and a mistyped subcommand (which printed help and exited `0`) all exit `2`. A flag value of the wrong type still exits `1`. `coi kill`, `coi persist` and `coi shutdown` still take any number of names. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
 - **A config load error prints only the error** - a config file that fails to load no longer prints the command's usage text before the `Error:` line; the exit code is still `5`. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
-- **`coi run` exits `124` when `max_duration` stops the container** - as `timeout(1)` does, whatever the command returned, and says so on stderr: `Command stopped: max_duration reached` (`Agent stopped: max_duration reached` with `--prompt`, `--prompt-file` or `--prompt-name`), plus the `[limits]` lines. See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop).
+- **`coi run` exits `124` when `max_duration` stops the container** - as `timeout(1)` does, whatever the command returned, and says so on stderr: `Command stopped: max_duration reached` (`Agent stopped: max_duration reached` with `--prompt`, `--prompt-file` or `--prompt-name`). See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop).
 - **`coi clean` keeps stopped persistent containers** - also with `--force`, `--all` and `--pools`; add `--include-persistent` to delete them. See [Container Operations - Clean Up](Container-Operations#clean-up).
-- **`coi container exec --capture` reports the command's real stderr** - coi's own error moved to a new `error` field of the JSON output instead of being prefixed to `stderr`. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
+- **`coi container exec --capture` reports the command's real stderr** - in `json` format the `stderr` field held the error text (`exit status N`, plus `: ` and the command's stderr) instead of the command's own output; that text is now in a new `error` field. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
 - **Environment values are no longer on the host `incus` command line** - `coi shell`, `coi run` and `coi container exec` passed them as `--env KEY=VALUE`, readable by any host user with `ps`; they now go over stdin or a private temp file. A variable name that is not a shell name (e.g. `MY-VAR`) now fails, and an exec with variables needs `sh` in the image. See [Container Operations - Execute Commands](Container-Operations#execute-commands).
-- **`coi tool spec` gives claude the system prompt as `--append-system-prompt-file <file>`** - the previous `--append-system-prompt "$(cat …)"` failed at 128 KiB. See [Headless Orchestration - Flags](Headless-Orchestration#flags).
+- **`coi tool spec` gives Claude the system prompt as `--append-system-prompt-file <file>`** - the previous `--append-system-prompt "$(cat …)"` failed at 128 KiB. See [Headless Orchestration - Flags](Headless-Orchestration#flags).
 
 ## Breaking: Config and Profiles
 
@@ -29,7 +29,7 @@ coi version         # confirm 0.19.0
 ## Breaking: Network Isolation
 
 - **`open` mode fails to start when it cannot block the cloud metadata endpoint** - `coi shell`, `coi run`, `coi container start` and `coi container launch` ran with 169.254.0.0/16 reachable when nft was unusable. Fix nft (`coi health --fix`) or set `block_metadata_endpoint = false`. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
-- **`coi container launch` and `coi container start` set eth0 anti-spoofing on coi containers** - as `coi shell` does; in `restricted` and `allowlist` mode they fail when it cannot be set. An `open`-mode container they launch no longer reaches siblings on the bridge. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what the keys block.
+- **`coi container launch` and `coi container start` set eth0 anti-spoofing on coi containers** - as `coi shell` does, on the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`); in `restricted` and `allowlist` mode they fail when it cannot be set. An `open`-mode container they launch no longer reaches siblings on the bridge. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what those keys block.
 
 ## Breaking: Security Monitor
 
@@ -40,7 +40,7 @@ coi version         # confirm 0.19.0
 ## Breaking: Containers and Protected Paths
 
 - **A persistent container does not start when a `[[mounts]]` source now resolves elsewhere** - point the path back or re-create the container. See [Configuration - Mounting Additional Files](Configuration#mounting-additional-files).
-- **Host tool configs that run without a prompt are read-only in the container when present** - pre-commit, lefthook, `.mcp.json`, Gemini, Cursor hooks, `.idea/`, dev container, npm, yarn, pnpm, irb, pry and mise files. Edit them on the host, or opt out with `writable_paths`. See [Security Best Practices - Default Protected Paths](Security-Best-Practices#default-protected-paths).
+- **Host tool configs that host tools run or load without a prompt are read-only in the container when present** - edit them on the host, or opt out with `writable_paths`. See [Security Best Practices - Default Protected Paths](Security-Best-Practices#default-protected-paths) for the paths (the rows from `.pre-commit-config.yaml` on).
 
 ## Breaking: Audit Log
 
