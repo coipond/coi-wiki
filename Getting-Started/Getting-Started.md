@@ -121,7 +121,7 @@ coi list
 
 ## Persistent Sessions
 
-By default, containers are deleted when a session ends. If you install packages or build artifacts that you want to keep, enable persistence in config (as of v0.10.0 there is no `--persistent` flag — persistence is a per-project or per-profile setting):
+By default, containers are deleted when a session ends. If you install packages or build artifacts that you want to keep, enable persistence in config (there is no `--persistent` flag — persistence is a per-project or per-profile setting):
 
 ```toml
 # ./.coi/config.toml (or a profile's config.toml)

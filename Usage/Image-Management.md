@@ -77,7 +77,7 @@ Cleanup orders versions by a `-YYYYMMDD-HHMMSS` suffix on the alias (e.g. `mypro
 
 ```bash
 # Start a persistent session ([container] persistent = true in your
-# project config or profile — as of v0.10.0 there is no --persistent flag)
+# project config or profile — there is no --persistent flag)
 coi shell
 
 # Inside container: install your tools
@@ -186,7 +186,7 @@ coi image cleanup myproject- --keep 3
 
 ## Image Compression
 
-By default, Incus compresses images with gzip when publishing. For `coi build`, the algorithm is a config key (as of v0.10.0 — the `coi build --compression` flag was removed); `coi image publish` keeps its `--compression` flag as raw plumbing:
+By default, Incus compresses images with gzip when publishing. For `coi build`, the algorithm is a config key (`coi build` has no `--compression` flag); `coi image publish` sets it with its `--compression` flag:
 
 ```toml
 # Global, per-project, or per-profile — like all of [container]
@@ -244,7 +244,7 @@ base = "ubuntu:24.04"
 
 An existing image keeps the base it was built from: run `coi build --force` to rebuild it from `ubuntu:26.04` or the `base` you set. A custom image builds on `coi-default` unless its `base` names another image (see [Build Configuration in Project Config](#build-configuration-in-project-config)).
 
-Coi imports each Ubuntu base it downloads as a local image with the alias `coi-ubuntu-<version>`, the base cache. After each build that creates an image, coi removes the base caches that no build still needs, such as `coi-ubuntu-24.04` after the default moved to 26.04. This includes the build that `coi shell` or `coi run` starts from its prompt. Coi keeps the base cache for:
+Coi imports each Ubuntu base it downloads as a local image with the alias `coi-ubuntu-<version>`, the base cache. After each build that creates an image, coi removes the base caches that no build still needs. This includes the build that `coi shell` or `coi run` starts from its prompt. Coi keeps the base cache for:
 
 - `ubuntu:26.04`, the default base
 - each `ubuntu:<version>` set as `[container.build] base` in your config or one of its profiles
@@ -271,9 +271,9 @@ The setting only affects newly built images. In an existing persistent container
 
 ## AppArmor Inside the Container
 
-Since 0.15.0 the coi image masks the guest's `apparmor.service`, so the profiles in the container's `/etc/apparmor.d` are not loaded. They add nothing to the sandbox's isolation: the container is confined by Incus's host-side AppArmor profile and seccomp either way, and `coi health` still checks that both are active.
+The coi image masks the guest's `apparmor.service`, so the profiles in the container's `/etc/apparmor.d` are not loaded. They add nothing to the sandbox's isolation: the container is confined by Incus's host-side AppArmor profile and seccomp either way, and `coi health` still checks that both are active.
 
-Most tools are unaffected. Docker loads its own `docker-default` profile, so `docker run` works and is confined as before, and Playwright's headless Chromium launches normally.
+Most tools are unaffected. Docker loads its own `docker-default` profile, so `docker run` works and stays confined, and Playwright's headless Chromium launches normally.
 
 What changes is unprivileged user namespaces for a non-root user, on hosts that restrict them (Ubuntu 24.04 and later, `kernel.apparmor_restrict_unprivileged_userns = 1`). There, the guest profiles were what allowed specific programs to create one. Without them:
 
@@ -283,13 +283,13 @@ What changes is unprivileged user namespaces for a non-root user, on hosts that 
 | Rootless Podman / Buildah | Cannot set up the user namespace | Run them with `sudo`, or use Docker |
 | Flatpak | Cannot start apps | None inside the container |
 
-Root inside the container is unaffected, as are hosts that do not restrict unprivileged user namespaces. The mask applies to images built with 0.15.0 or later (`coi build --force`); existing images and containers keep the old behavior until rebuilt.
+Root inside the container is unaffected, as are hosts that do not restrict unprivileged user namespaces. To get the mask into an existing image, run `coi build --force`; a persistent container keeps the image it was created from until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) and start a new session. The new container does not keep the packages and services of the old one (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
 
 ## No snapd in the Image
 
 The Ubuntu base image ships snapd, which contacts the Snap Store as soon as a container starts. In `restricted` and `allowlist` modes the [security monitor](Security-Monitoring) could flag that connection and pause the container, if security monitoring is on (`[monitoring] enabled = true`, off by default; see [Enabling Security Monitoring](Security-Monitoring#enabling-security-monitoring)). So `coi build` removes snapd and pins it in apt: `snap` is not available, and apt does not install snapd or a package that needs it (such as Ubuntu's `firefox` and `chromium` packages). Install such tools another way (mise, a release binary).
 
-Images built with a coi release after 0.16.0 have no snapd. Older images keep it until `coi build --force`.
+An existing image keeps snapd until you run `coi build --force`, and a persistent container until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) and start a new session (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
 
 ## SSH Host Keys
 
