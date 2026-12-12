@@ -63,7 +63,7 @@ mode = "learn"
 ```
 
 - Filters traffic as [open mode](#open-mode) does: only 169.254.0.0/16 (cloud metadata) is blocked, unless `[network] block_metadata_endpoint = false`. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (only the metadata endpoint blocked)`, or `open (no egress filtering)` with `block_metadata_endpoint = false` (JSON: `"mode": "learn"`)
-- Needs nftables plus passwordless sudo for `nft`. Without them (also with `[network] use_sudo = false`), a session with `block_metadata_endpoint = true` (the default) does not start: coi prints the reason and the fix. With `[network] block_metadata_endpoint = false` the session starts but records nothing, so coi prints no suggestion
+- Needs nftables plus passwordless sudo for `nft`. Without them (also with `[network] use_sudo = false`), a session with `[network] block_metadata_endpoint = true` (the default) does not start: coi prints the reason and the fix. With `block_metadata_endpoint = false` the session starts but records nothing, so coi prints no suggestion
 - A project `./.coi/config.toml` or project profile cannot set it: Coi ignores it with a warning, as it does `mode = "open"`
 - Records, on the host, the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct address, protocol and port combinations per session. Each session starts with an empty record, also in a reused container
 - When `coi shell` returns or `coi run` finishes, coi prints the suggestion on stderr (see the example below). `coi shell` also saves it to `~/.coi/logs/<container>.allowed-domains.toml`, next to the [session log](Session-Logs)
