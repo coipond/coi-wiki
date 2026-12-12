@@ -266,7 +266,7 @@ Coi handles both cases automatically: it detects the FUSE-backed source before s
 
 ### Storage on OrbStack
 
-The OrbStack VM kernel has no ZFS tooling, so Coi's installer sets up a btrfs storage pool instead (still copy-on-write, still fast). A pool created another way (e.g. by a plain `incus admin init`) may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up).
+The OrbStack VM kernel has no ZFS tooling, so Coi's installer sets up a btrfs storage pool instead (still copy-on-write, still fast). A pool created another way (e.g. by a plain `incus admin init`) may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up when it can).
 
 ### Keep Your Workspace Where You Like
 

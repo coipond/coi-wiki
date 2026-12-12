@@ -44,7 +44,7 @@ wget https://github.com/coipond/coi/releases/download/<version>/checksums.txt
 gh attestation verify checksums.txt --repo coipond/coi --signer-workflow coipond/coi/.github/workflows/release.yml
 ```
 
-The command exits non-zero when the file has no valid attestation from that workflow. Releases published before attestations were added have none, so the check fails for them.
+The command exits non-zero when the file has no valid attestation from that workflow.
 
 ## Step 2: Build the Container Image
 
@@ -70,7 +70,7 @@ coi shell
 
 Coi creates an isolated container, mounts your project at `/workspace` inside it, starts tmux, and launches your AI tool. You are now inside the container with your AI assistant ready to use.
 
-The first session for a given project takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it is on the slow `dir` driver; recreate it with zfs/btrfs (re-running `install.sh` sets one up). Subsequent sessions on the same project are faster because Coi caches setup state.
+The first session for a given project takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it is slow (the `dir` driver or an LVM pool without a thin pool) or nearly full (<5GB free or >80% used). Recreate a slow pool with a copy-on-write driver (zfs/btrfs; re-running `install.sh` sets one up when it can). Subsequent sessions on the same project are faster because Coi caches setup state.
 
 ## Step 4: Do Some Work
 
