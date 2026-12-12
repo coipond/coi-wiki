@@ -29,7 +29,7 @@ To confirm enforcement works on your VM image (kernel netfilter modules can vary
 coi health   # the "Network restriction" check must pass
 ```
 
-If — and only if — that check fails on your image, fall back to open mode. Without working nftables, open mode also needs `block_metadata_endpoint = false`, which lets the container reach the cloud metadata range 169.254.0.0/16 (see [Open Mode](Network-Isolation#open-mode)):
+If — and only if — that check fails on your image, fall back to open mode. Without working nftables, open mode also needs `[network] block_metadata_endpoint = false`, which lets the container reach the cloud metadata range 169.254.0.0/16 (see [Open Mode](Network-Isolation#open-mode)):
 
 ```toml
 # ~/.coi/config.toml
