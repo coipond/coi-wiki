@@ -93,8 +93,8 @@ coi tool spec --container <ctr> --session-id <id> --prompt-file <host> \
 
 With `--json`, it prints the spec as one compact JSON line on stdout: a
 `command` (argv) and a tool-derived `env`. The example is reformatted for
-reading: the real line has no spaces, and `<` and `>` appear as `\u003c`
-and `\u003e`:
+reading: the real line has no whitespace between JSON tokens (string values
+keep their own spaces), and `<` and `>` appear as `\u003c` and `\u003e`:
 
 ```json
 {"command": ["claude","--verbose","--permission-mode","bypassPermissions","--session-id","<id>","</home/code/.coi/runs/<id>.prompt"],"env": {"ANTHROPIC_MODEL": "opus", "CLAUDE_CODE_EFFORT_LEVEL": "high"}}
