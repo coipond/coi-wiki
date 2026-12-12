@@ -115,7 +115,7 @@ The monitoring system detects multiple threat categories:
 | Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
 | Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL, except, in restricted and allowlist mode, a private address that the firewall does not allow on that port (see the note on check order below) | Kill |
-| DNS anomalies | More than `dns_query_threshold` queries/min, or queries to a non-gateway, non-allowlisted resolver | WARNING | Alert |
+| DNS anomalies | More than `dns_query_threshold` log entries for port 53 per minute, or, in restricted mode, a query to a resolver that the firewall does not permit on port 53 (in `open` mode, any resolver). See the note on DNS checks below | WARNING | Alert |
 
 **Note:** The process-level monitor checks the same ports with a different severity (see [Process-Level Threats](#process-level-threats)).
 
@@ -125,7 +125,9 @@ The monitoring system detects multiple threat categories:
 
 **Note:** In restricted and allowlist mode, a private address the firewall deliberately allows on that port - a [`[[network.hosts]]`](Static-Host-Entries#security-monitoring) entry on its `ports` (also one added at runtime with `coi hosts add`), a LAN resolver pinned with `dns_servers`, or the LAN under `allow_local_network_access` - is not reported as private network access. The check reads the container's live firewall rules, so another port on the same host is still flagged. The suspicious-port check is exempted only for a host and port you permitted explicitly: a `[[network.hosts]]` entry with that port in `ports` (or `coi hosts add ... --ports`), or, in allowlist mode, an `allowed_domains` entry with that port as a `:ports` suffix, such as `"203.0.113.5:8080"`. The exemption holds in both monitors. A host permitted without `ports`, another port on that host, and any other host on one of the C2/backdoor ports above are still flagged.
 
-**Note:** The nftables monitor excludes the Incus bridge gateway IP from its private network check.
+**Note:** The nftables monitor sees only traffic that the host forwards. It does not see connections from the container to the Incus bridge gateway or to any other address of the host.
+
+**Note:** The DNS checks see only DNS traffic that the host forwards, not queries to the gateway. The volume check counts log entries for port 53, not queries: one packet can be logged by more than one nftables rule and then counts more than once, and TCP packets to port 53 count too. A packet that an earlier check reports, such as private network access or an address outside the allowlist, is not counted and gets no resolver check. In allowlist mode, the firewall rejects every forwarded DNS query, but the resolver check reports none: an earlier check reports a resolver outside the allowlist, a query to a public allowlisted resolver is not reported, and a query to a private allowlisted resolver is reported as private network access. When coi cannot get the gateway IP, the resolver check does not run.
 
 **Note:** In restricted and allowlist mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private network and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor, except on a private address, which the private network check rates first. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. [`coi monitor`](Audit-Log) runs the network checks of the process-level monitor and rates rejected attempts as it does, with the same exemptions for a private address the firewall deliberately allows on that port and for a host and port you permitted explicitly (see the notes above). It checks with the `[network]` and `[monitoring]` settings of the `coi shell` session that started the container's [supervisor](#background-and-detached-sessions) after the container last started; a later `coi shell` that attaches to the running container does not change them. Without such a session, for example for a `coi run` container, a `coi shell` session with `[monitoring] enabled` off and no `[limits.runtime] max_duration`, or a container started again with `coi container start`, it uses the config that coi loads in the current directory (see [Configuration Hierarchy](Configuration#configuration-hierarchy)). When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
 
@@ -339,7 +341,7 @@ rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring
 rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
-dns_query_threshold = 100         # Alert if >N DNS queries/min
+dns_query_threshold = 100         # Alert if >N port-53 log entries/min
 log_dns_queries = true            # Separate DNS logging
 ```
 
@@ -362,7 +364,7 @@ filtering, tuning).
 
 ## nftables Network Monitoring
 
-For complete network visibility, Coi uses nftables kernel-level packet filtering:
+For visibility into the traffic the host forwards, Coi uses nftables kernel-level packet filtering:
 
 ### Setup
 
@@ -425,7 +427,7 @@ If containers are killed without proper cleanup (e.g., force-kill, crash), nftab
 [monitoring.nft]
 enabled = true                    # Enable nftables monitoring
 rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
-dns_query_threshold = 100         # Alert if >N DNS queries/min
+dns_query_threshold = 100         # Alert if >N port-53 log entries/min
 log_dns_queries = true            # Separate DNS logging
 ```
 

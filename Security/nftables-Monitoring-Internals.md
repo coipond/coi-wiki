@@ -7,7 +7,7 @@
 
 ## Overview
 
-Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into all container network activity. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures every network event at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
+Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
 
 ## Architecture
 
@@ -44,14 +44,14 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **WARNING Level:**
 
 - **DNS query anomalies** - Queries to unexpected DNS servers
-- **High DNS volume** - >100 queries/minute (potential DNS tunneling)
+- **High DNS volume** - >100 port-53 log entries/minute by default (potential DNS tunneling)
 
-### Complete Network Visibility
+### Forwarded Traffic Visibility
 
 - **Short-lived connections** - HTTP requests <2 seconds that polling would miss
-- **Blocked attempts** - Connection attempts rejected by firewall (still logged)
-- **DNS queries** - All port 53 traffic (volume and destination servers)
-- **All connection attempts** - Even connections that fail immediately
+- **Blocked attempts** - Connection attempts rejected by firewall (still logged; ordinary destinations up to `rate_limit_per_second`)
+- **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen
+- **Other forwarded connection attempts** - Even those that fail immediately, up to `rate_limit_per_second`
 
 ## Installation & Setup
 
@@ -111,7 +111,7 @@ auto_kill_on_critical = true     # Kill container on CRITICAL threats (pause a p
 [monitoring.nft]
 enabled = true                   # Enable nftables network monitoring (disabled by default)
 rate_limit_per_second = 100      # Log volume limit for normal traffic
-dns_query_threshold = 100        # Alert if >N DNS queries/minute
+dns_query_threshold = 100        # Alert if >N port-53 log entries/minute
 log_dns_queries = true           # Separate DNS logging (port 53)
 lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
 ```
@@ -120,14 +120,15 @@ lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
 
 NFT monitoring uses tiered rate limiting to prevent log explosion:
 
-1. **Unlimited** - Always logged:
-   - Suspicious traffic (metadata, private networks, C2 ports)
-   - DNS queries (port 53)
+1. **Unlimited** - Logged without a rate limit:
+   - Metadata endpoint and private-network destinations (any protocol)
+   - Suspicious C2 ports TCP 1234, 4444, 5555, 6666-6697, 12345, 31337 (port 8080 is not matched, so only the rate-limited rule logs it, unless the destination is a private address or the metadata endpoint)
+   - DNS queries (UDP port 53, and only with `log_dns_queries = true`)
 
 2. **Rate Limited** - Limited to N packets/second:
    - Normal traffic (default: 100/second)
 
-This ensures critical threats are never missed while preventing performance impact from high-volume benign traffic.
+This keeps the traffic the unlimited rules match in full while capping the log volume of ordinary traffic: above the limit, ordinary packets are not logged.
 
 ## How It Works
 
@@ -142,7 +143,7 @@ nft insert rule ip filter FORWARD \
     ip daddr { 169.254.169.254, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } \
     log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
 
-# Rule 2: Always log DNS queries
+# Rule 2: Log UDP DNS queries (no rate limit, only with log_dns_queries)
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 udp dport 53 \
     log prefix "NFT_DNS[10.47.62.50]: "
@@ -251,17 +252,17 @@ jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
 
 | Feature | Polling (/proc/net/tcp) | nftables + journald |
 |---------|-------------------------|---------------------|
-| **Short-lived connections** | ❌ Misses <2s connections | ✅ Catches all |
-| **Blocked attempts** | ❌ Not visible | ✅ Logged before drop |
+| **Short-lived connections** | ❌ Misses <2s connections | ✅ Catches them* |
+| **Blocked attempts** | ❌ Not visible | ✅ Logged before drop* |
 | **DNS queries** | ❌ Not visible | ✅ Port 53 traffic |
 | **Real-time** | ❌ 2-second delay | ✅ Immediate (ms) |
 | **Performance** | ❌ CPU overhead (polling) | ✅ Event-driven |
 | **Security** | ⚠️ /proc can be tampered | ✅ Kernel-level |
-| **Completeness** | ⚠️ Active connections only | ✅ All attempts |
+| **Completeness** | ⚠️ Active connections only | ✅ Forwarded attempts, not just active ones* |
 | **Setup complexity** | ✅ No dependencies | ⚠️ Requires system setup |
 | **Log volume** | ✅ Low (snapshots) | ⚠️ Higher (events)* |
 
-*Rate limiting keeps log volume manageable (default: 100 packets/second for normal traffic)
+*Rate limiting keeps log volume manageable (default: 100 packets/second for normal traffic): above it, ordinary packets are not logged, so a burst can be missed. See [Rate Limiting Strategy](#rate-limiting-strategy).
 
 ## macOS / Lima Support
 
@@ -373,7 +374,7 @@ If seeing too many log entries:
 **Disk I/O:**
 
 - Default: ~100 packets/second logged
-- Suspicious traffic: Unlimited (always logged)
+- Suspicious traffic: Unlimited (no rate limit)
 - Log rotation handled by systemd
 
 **Latency:** <100ms from network event to threat alert
@@ -407,8 +408,8 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 ### Why Kernel-Level Monitoring?
 
 1. **Tamper-proof** - Cannot be disabled from inside container
-2. **Complete visibility** - Catches all connection attempts (even blocked ones)
-3. **Fast connections** - No polling gap - <100ms connections are captured
+2. **Forwarded-traffic coverage** - Catches forwarded connection attempts, even blocked ones; ordinary traffic up to `rate_limit_per_second`
+3. **Fast connections** - No polling gap - <100ms connections are captured (ordinary ones within the same limit)
 4. **Defense in depth** - Works even if container process monitoring is compromised
 
 ### Threat Model
