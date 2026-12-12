@@ -478,7 +478,7 @@ Another `coi shell` / `coi run` for the same workspace is picking its slot at th
 
 **Cause:** Almost all of a session's startup is `incus` subprocesses — typically ~95%+ of wall time — and most of that is a single `incus init` that unpacks the base image. On a `dir` storage pool that one unpack can be ~70% of a `coi run` (~5-6s per unpacked GB, every session).
 
-**Check the storage pool first:** `coi health` names each pool's driver in its storage line (`default (zfs): …`) and warns outright on `dir` pools. If it warns, the fix is recreating the pool with a copy-on-write driver (zfs/btrfs) — re-running `install.sh` sets one up — and startup cost drops to near-free cloning. On `dir` pools, image size is a per-session cost, so lean images pay off twice.
+**Check the storage pool first:** `coi health` names each pool's driver in its storage line (`default (zfs): …`) and warns outright on `dir` pools and LVM pools without a thin pool. If it warns on one of those, the fix is recreating the pool with a copy-on-write driver (zfs/btrfs) — re-running `install.sh` sets one up when it can — and startup cost drops to near-free cloning. On such pools, image size is a per-session cost, so lean images pay off twice.
 
 **What to do:** Set `COI_TIMING_DEBUG=1` on any command to print a wall-clock startup timeline to stderr at exit — every pipeline phase, every teardown, and each `incus` and `nft` call, nested by containment, followed by per-category totals and the slowest `incus` calls. It also shows how long coi took before its first phase (process start, config load):
 

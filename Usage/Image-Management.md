@@ -267,7 +267,7 @@ cloud_init = true
 coi build --force
 ```
 
-The setting only affects newly built images. In an existing persistent container you can toggle it directly: `sudo rm /etc/cloud/cloud-init.disabled` re-enables it, `sudo touch /etc/cloud/cloud-init.disabled` disables it (from the next start).
+The setting takes effect when an image is built. In an existing persistent container you can toggle it directly: `sudo rm /etc/cloud/cloud-init.disabled` re-enables it, `sudo touch /etc/cloud/cloud-init.disabled` disables it (from the next start).
 
 ## AppArmor Inside the Container
 
@@ -275,7 +275,7 @@ The coi image masks the guest's `apparmor.service`, so the profiles in the conta
 
 Most tools are unaffected. Docker loads its own `docker-default` profile, so `docker run` works and stays confined, and Playwright's headless Chromium launches normally.
 
-What changes is unprivileged user namespaces for a non-root user, on hosts that restrict them (Ubuntu 24.04 and later, `kernel.apparmor_restrict_unprivileged_userns = 1`). There, the guest profiles were what allowed specific programs to create one. Without them:
+The exception is unprivileged user namespaces for a non-root user, on hosts that restrict them (`kernel.apparmor_restrict_unprivileged_userns = 1`). There, the guest profiles are what allow specific programs to create one. Without them:
 
 | Tool | Effect | Workaround |
 |------|--------|------------|

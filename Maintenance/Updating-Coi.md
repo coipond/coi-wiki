@@ -89,7 +89,7 @@ If the directory exists but is not a git repository, Coi reports exactly that an
 
 ### `coi update core` Says "already on the latest version" When It Is Not
 
-> **Known issue fixed in v0.11.1:** release binaries of v0.11.0 printed a doubled version prefix (`coi vv0.11.0`) and `coi update` wrongly reported "already on the latest version" even when a newer release existed. If you are on an affected binary, update once via `install.sh` (or download the release binary directly); from v0.11.1 on, version comparison is normalized and `coi --version` matches `coi version`.
+> A release binary that prints a doubled version prefix (`coi vv…`) also compares versions wrongly, so `coi update` reports "already on the latest version" even when a newer release exists. If you are on such a binary, update once via `install.sh` (or download the release binary directly): the updated binary strips a leading `v` from both versions before comparing them, and `coi --version` matches `coi version`.
 
 ## See Also
 
