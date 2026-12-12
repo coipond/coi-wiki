@@ -99,6 +99,8 @@ Empty and unset values:
 
 `devices_unread` is `true` when coi could not read the container's devices and `mounts`, `protected` and `masked` show what the config asks for; `sockets` then lists the sockets this session forwarded and `agent.docker_available` shows what the config asks for. `leftovers_unchecked` is `true` when coi could not check a reused or resumed container for files that earlier sessions copied in, so `credentials` and `tool_files` list only this launch's copies.
 
+`agent.docker_note` carries the same text the [Agent row](#effective-grants-at-startup) shows in parentheses when the container's Docker state differs from what the config asks for, for example `config disables it; restart the container to apply`. It is left out when the state matches the config, and when `devices_unread` is `true`.
+
 ## What Gets Preserved
 
 | Mode | Workspace Files | AI Tool Session | Container State |
