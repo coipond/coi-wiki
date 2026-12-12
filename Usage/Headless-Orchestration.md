@@ -92,7 +92,9 @@ coi tool spec --container <ctr> --session-id <id> --prompt-file <host> \
 ## What It Prints
 
 With `--json`, it prints the spec as one compact JSON line on stdout: a
-`command` (argv) and a tool-derived `env`:
+`command` (argv) and a tool-derived `env`. The example is reformatted for
+reading: the real line has no spaces, and `<` and `>` appear as `\u003c`
+and `\u003e`:
 
 ```json
 {"command": ["claude","--verbose","--permission-mode","bypassPermissions","--session-id","<id>","</home/code/.coi/runs/<id>.prompt"],"env": {"ANTHROPIC_MODEL": "opus", "CLAUDE_CODE_EFFORT_LEVEL": "high"}}
@@ -170,9 +172,8 @@ coi tool spec --container <ctr> \
     --session-id <new-run-id> \
     --resume-id <prior-run-id> \
     --prompt-file <host-prompt> --json
-# → { "command": ["claude","--verbose","--permission-mode","bypassPermissions",
-#                 "--resume","<prior-run-id>","<…/<new-run-id>.prompt"],
-#     "env": { "ANTHROPIC_MODEL": "opus" } }
+# → one compact JSON line (same shape as in What It Prints, reformatted for reading):
+# {"command": ["claude","--verbose","--permission-mode","bypassPermissions","--resume","<prior-run-id>","<…/<new-run-id>.prompt"],"env": {"ANTHROPIC_MODEL": "opus"}}
 ```
 
 The orchestrator then runs that argv in its own `coi container exec -t <ctr>

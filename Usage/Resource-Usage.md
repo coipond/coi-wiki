@@ -51,8 +51,10 @@ coi top --json           # for scripting / dashboards
 ## JSON Output
 
 `--json` prints an indented JSON array instead of the table. With no running
-container the output is `[]`. It cannot be combined with `--watch`: that
-combination exits `2`.
+container, `coi top --json` and `coi top --procs --json` print `[]`; naming a
+container that is not running fails with exit `1` instead. A positive
+`--watch` cannot be combined with `--json`: that exits `2` (`--watch 0`, the
+one-shot default, is fine).
 
 Container rows (`coi top --json`), one object per running container:
 
@@ -68,6 +70,10 @@ Container rows (`coi top --json`), one object per running container:
 | `disk_write_mb_per_sec` | Disk write rate (MB/s) |
 | `net_rx_mb_per_sec` | Network receive rate (MB/s) |
 | `net_tx_mb_per_sec` | Network transmit rate (MB/s) |
+
+When coi cannot read a container's usage, its row is still printed: the usage
+fields are `0` and `memory_limit_mb` is omitted, so they are not measured
+values.
 
 Process rows (`coi top <container> --json` or `coi top --procs --json`), one
 object per process:
