@@ -91,7 +91,10 @@ coi tool spec --container <ctr> --session-id <id> --prompt-file <host> \
 
 ## What It Prints
 
-With `--json`, it emits a `command` (argv) and a tool-derived `env`:
+With `--json`, it prints the spec as one compact JSON line on stdout: a
+`command` (argv) and a tool-derived `env`. The example is pretty-printed for
+reading: the real line has no whitespace between JSON tokens and escapes `<`
+and `>` as `\u003c` and `\u003e`:
 
 ```json
 {
@@ -173,9 +176,10 @@ coi tool spec --container <ctr> \
     --session-id <new-run-id> \
     --resume-id <prior-run-id> \
     --prompt-file <host-prompt> --json
-# → { "command": ["claude","--verbose","--permission-mode","bypassPermissions",
-#                 "--resume","<prior-run-id>","<…/<new-run-id>.prompt"],
-#     "env": { "ANTHROPIC_MODEL": "opus" } }
+# → one compact JSON line on stdout, pretty-printed here:
+# { "command": ["claude","--verbose","--permission-mode","bypassPermissions",
+#               "--resume","<prior-run-id>","<…/<new-run-id>.prompt"],
+#   "env": { "ANTHROPIC_MODEL": "opus" } }
 ```
 
 The orchestrator then runs that argv in its own `coi container exec -t <ctr>

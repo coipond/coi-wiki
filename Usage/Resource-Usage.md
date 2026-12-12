@@ -34,7 +34,7 @@ reads ~200%.
 | `--sort <key>` | Sort key: `cpu`, `mem`, `disk`, or `net` for containers; `cpu` or `mem` for processes (default `cpu`) |
 | `--procs` | Show processes (across **all** containers when no container is named) |
 | `--watch <N>` | Re-render every N seconds until `Ctrl+C` (0 = one-shot, the default) |
-| `--json` | Machine-readable JSON output |
+| `--json` | Machine-readable JSON output (see [JSON Output](#json-output)) |
 
 ## Examples
 
@@ -47,6 +47,45 @@ coi top --procs          # every container's processes, busiest first
 coi top --watch 2        # live dashboard, re-render every 2s until Ctrl+C
 coi top --json           # for scripting / dashboards
 ```
+
+## JSON Output
+
+`--json` prints an indented JSON array instead of the table. With no running
+container, `coi top --json` and `coi top --procs --json` print `[]`; naming a
+container that is not running fails with exit `1` instead. A positive
+`--watch` cannot be combined with `--json`: that exits `2` (`--watch 0`, the
+one-shot default, is fine).
+
+Container rows (`coi top --json`), one object per running container:
+
+| Field | Description |
+|-------|-------------|
+| `name` | Container name |
+| `alias` | Friendly alias; omitted when the container has none |
+| `workspace` | Host workspace path; omitted when not recorded |
+| `cpu_percent` | CPU%, aggregate across host cores |
+| `memory_mb` | Memory used |
+| `memory_limit_mb` | Memory limit; omitted when the container has none |
+| `disk_read_mb_per_sec` | Disk read rate (MB/s) |
+| `disk_write_mb_per_sec` | Disk write rate (MB/s) |
+| `net_rx_mb_per_sec` | Network receive rate (MB/s) |
+| `net_tx_mb_per_sec` | Network transmit rate (MB/s) |
+
+When coi cannot read a container's usage, its row is still printed with the
+usage fields at `0` and `memory_limit_mb` omitted; those zeros are not
+measurements.
+
+Process rows (`coi top <container> --json` or `coi top --procs --json`), one
+object per process:
+
+| Field | Description |
+|-------|-------------|
+| `container` | Container the process runs in |
+| `pid` | Host-side PID, directly killable from the host |
+| `user` | Process owner |
+| `cpu_percent` | CPU% |
+| `memory_mb` | Memory used |
+| `command` | Command line |
 
 ## Killing a Runaway
 
