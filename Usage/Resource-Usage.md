@@ -71,9 +71,9 @@ Container rows (`coi top --json`), one object per running container:
 | `net_rx_mb_per_sec` | Network receive rate (MB/s) |
 | `net_tx_mb_per_sec` | Network transmit rate (MB/s) |
 
-When coi cannot read a container's usage, its row is still printed: the usage
-fields are `0` and `memory_limit_mb` is omitted, so they are not measured
-values.
+When coi cannot read a container's usage, its row is still printed with the
+usage fields at `0` and `memory_limit_mb` omitted; those zeros are not
+measurements.
 
 Process rows (`coi top <container> --json` or `coi top --procs --json`), one
 object per process:
