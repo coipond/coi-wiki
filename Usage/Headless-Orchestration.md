@@ -91,14 +91,11 @@ coi tool spec --container <ctr> --session-id <id> --prompt-file <host> \
 
 ## What It Prints
 
-With `--json`, it emits a `command` (argv) and a tool-derived `env`:
+With `--json`, it prints the spec as one compact JSON line on stdout: a
+`command` (argv) and a tool-derived `env`:
 
 ```json
-{
-  "command": ["claude","--verbose","--permission-mode","bypassPermissions",
-              "--session-id","<id>","</home/code/.coi/runs/<id>.prompt"],
-  "env": { "ANTHROPIC_MODEL": "opus", "CLAUDE_CODE_EFFORT_LEVEL": "high" }
-}
+{"command": ["claude","--verbose","--permission-mode","bypassPermissions","--session-id","<id>","</home/code/.coi/runs/<id>.prompt"],"env": {"ANTHROPIC_MODEL": "opus", "CLAUDE_CODE_EFFORT_LEVEL": "high"}}
 ```
 
 - **`command`** — the exact argv to run in the container, built from the profile's
