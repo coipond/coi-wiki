@@ -229,13 +229,13 @@ There is no warning for a container entered with `--container`, for a session wi
 
 ### From Outside (Host)
 
-- `coi shutdown <name>` → graceful stop, then delete (60s grace window by default); a delete-protected container is stopped and kept; see [Shut Down Containers](Container-Operations#shut-down-containers)
+- `coi shutdown <name>` → graceful stop, then delete (60s grace window by default); a delete-protected container is stopped and kept unless it is ephemeral; see [Shut Down Containers](Container-Operations#shut-down-containers)
 - The grace window is config, not a flag: `[container] shutdown_timeout = 30`
 - `coi shutdown --all` → graceful stop all containers (with confirmation)
 - `coi shutdown --all --force` → graceful stop all without confirmation
-- `coi close` → accepted alias for `coi shutdown`, identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it. Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
-- `coi kill <name>` → force stop and delete immediately; a delete-protected container is stopped and kept
-- `coi kill --all` → force stop and delete all containers (with confirmation)
+- `coi close` → accepted alias for `coi shutdown`, identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it (a delete-protected one is kept until `coi container unprotect`). Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
+- `coi kill <name>` → force stop and delete immediately; a delete-protected container is stopped and kept unless it is ephemeral
+- `coi kill --all` → force stop and delete all containers (with confirmation); a delete-protected container is stopped and kept
 - `coi kill --all --force` → force stop all without confirmation
 - `coi freeze` → freeze (pause) a running container; see [Freeze Containers](Container-Operations#freeze-containers)
 - `coi unfreeze` → unfreeze a paused container (e.g., after security monitor auto-pause)
@@ -353,7 +353,7 @@ sudo poweroff                # When done, shutdown and save
 coi shell --resume           # Resume with all installed tools intact
 ```
 
-**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `sudo poweroff` does not work, and `coi shutdown` deletes the persistent container. Leave the session with `exit` or `Ctrl+b d` instead: the session is saved and the container keeps running. Then stop it on the host with `coi container stop <name>` (see [Start/Stop/Delete](Container-Operations#startstopdelete)); the stopped container is kept for the next session.
+**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `sudo poweroff` does not work, and `coi shutdown` deletes the persistent container (a delete-protected one is kept until `coi container unprotect`). Leave the session with `exit` or `Ctrl+b d` instead: the session is saved and the container keeps running. Then stop it on the host with `coi container stop <name>` (see [Start/Stop/Delete](Container-Operations#startstopdelete)); the stopped container is kept for the next session.
 
 ### Parallel Sessions (Multi-Slot)
 

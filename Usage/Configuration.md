@@ -111,12 +111,14 @@ Any section from the full config is valid in a project config:
 image = "coi-default"
 # persistent = false           # unset by default; an explicit value overrides the
 #                              # session's saved mode on --resume
-# delete_protection = false    # Keep launched containers from deletion: coi kill, coi
-#                              # shutdown, coi clean and coi container delete stop them
-#                              # and keep them, and incus delete fails. Implies
-#                              # persistent when persistent is unset; an explicit
-#                              # persistent = false with it is refused. Clear it on one
-#                              # container with 'coi container unprotect <name>'
+# delete_protection = false    # Keep containers launched by coi shell and coi run
+#                              # from deletion: coi kill and coi shutdown stop them
+#                              # and keep them, coi clean skips them and coi
+#                              # container delete refuses them, and incus delete
+#                              # fails. Implies persistent when persistent is unset;
+#                              # an explicit persistent = false with it is refused.
+#                              # Clear it on one container with 'coi container
+#                              # unprotect <name>'
 storage_pool = ""              # empty = Incus default pool
 # session_name = ""           # Key the session identity on this name instead of the
                               # workspace path: the same persistent session (container,
@@ -434,7 +436,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
 # auto_kill_on_critical = true     # Kill container on critical threats; a persistent one is paused instead
-# forensics_on_kill = false        # Keep a forensic copy (*-forensics-*) before an auto-kill deletes the container
+# forensics_on_kill = false        # Keep a forensic copy (*-forensics-*) before an auto-kill deletes the container (a delete-protected one is stopped and kept)
 # reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 # poll_interval_sec = 2
 # file_read_threshold_mb = 50.0    # Alert if >N MB read in poll interval
