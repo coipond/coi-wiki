@@ -109,7 +109,7 @@ Coi supports multiple AI coding tools through its extensible tool interface. Bui
 
 See [Supported Tools](Supported-Tools) for the full list and configuration details.
 
-Adding support for other tools (including those backed by local models like Ollama) is possible by implementing the tool interface. If you would like to see a specific tool supported, [open an issue](https://github.com/coipond/coi/issues).
+Adding support for other tools (including those backed by local models like Ollama) is possible: [declare a tool](Adding-New-Tools#declaring-a-tool) in a `tool.toml` file, or implement the `Tool` interface in Go. If you would like to see a specific tool supported, [open an issue](https://github.com/coipond/coi/issues).
 
 ## More Questions?
 
