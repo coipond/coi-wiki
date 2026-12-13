@@ -181,8 +181,8 @@ An auto-kill fires exactly when the container's state is most worth
 investigating — but by default the killed container is deleted, so only the
 audit log, the workspace and other host directories mounted into it survive. A
 persistent container is paused instead of killed, so no copy is made. A
-delete-protected container that reaches the kill is stopped and kept (see
-[Automated Response](#automated-response)). Set
+delete-protected container that reaches the kill is stopped and kept unless it
+is ephemeral (see [Automated Response](#automated-response)). Set
 `forensics_on_kill = true` to keep the evidence:
 
 ```toml

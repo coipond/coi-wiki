@@ -235,7 +235,7 @@ There is no warning for a container entered with `--container`, for a session wi
 - `coi shutdown --all --force` → graceful stop all without confirmation
 - `coi close` → accepted alias for `coi shutdown`, identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it (a delete-protected one is kept until `coi container unprotect`). Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
 - `coi kill <name>` → force stop and delete immediately; a delete-protected container is stopped and kept unless it is ephemeral
-- `coi kill --all` → force stop and delete all containers (with confirmation); a delete-protected container is stopped and kept
+- `coi kill --all` → force stop and delete all containers (with confirmation); a delete-protected container is stopped and kept unless it is ephemeral
 - `coi kill --all --force` → force stop all without confirmation
 - `coi freeze` → freeze (pause) a running container; see [Freeze Containers](Container-Operations#freeze-containers)
 - `coi unfreeze` → unfreeze a paused container (e.g., after security monitor auto-pause)
