@@ -85,7 +85,7 @@ Any section from the full config is valid in a project config:
 
 | Section | Example use case |
 |---------|-----------------|
-| `[container]` | Image, persistence, alias, storage pool, shutdown/readiness timeouts (but `session_name` and `docker = true` are **trusted-scope config only** — ignored from project config; `docker = false` is honored) |
+| `[container]` | Image, persistence, delete protection, alias, storage pool, shutdown/readiness timeouts (but `session_name` and `docker = true` are **trusted-scope config only** — ignored from project config; `docker = false` is honored) |
 | `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`forward_env` and `profile` are trusted-scope only; ignored with a warning from a project config, and `forward_env` also from a project profile). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
 | `[limits.*]` | CPU, memory, disk, and runtime limits |
 | `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
@@ -111,6 +111,12 @@ Any section from the full config is valid in a project config:
 image = "coi-default"
 # persistent = false           # unset by default; an explicit value overrides the
 #                              # session's saved mode on --resume
+# delete_protection = false    # Keep launched containers from deletion: coi kill, coi
+#                              # shutdown, coi clean and coi container delete stop them
+#                              # and keep them, and incus delete fails. Implies
+#                              # persistent when persistent is unset; an explicit
+#                              # persistent = false with it is refused. Clear it on one
+#                              # container with 'coi container unprotect <name>'
 storage_pool = ""              # empty = Incus default pool
 # session_name = ""           # Key the session identity on this name instead of the
                               # workspace path: the same persistent session (container,
@@ -574,7 +580,7 @@ readonly = true
 
 Do not mount the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
-> **Note:** With `[container] persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning for it. To attach it, recreate the container: delete it with [`coi shutdown <container>`](Container-Operations#shut-down-containers), then run `coi shell`. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)). A mount from an untrusted project `./.coi/config.toml` that points outside the workspace is the exception: Coi attaches it only after `coi trust` (or with `COI_TRUST_ALL=1`), in a new container too, and a reused container prints a warning with the number of such untrusted mounts.
+> **Note:** With `[container] persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning for it. To attach it, recreate the container: delete it with [`coi shutdown <container>`](Container-Operations#shut-down-containers) (for a delete-protected container, `coi container unprotect <name>` first), then run `coi shell`. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)). A mount from an untrusted project `./.coi/config.toml` that points outside the workspace is the exception: Coi attaches it only after `coi trust` (or with `COI_TRUST_ALL=1`), in a new container too, and a reused container prints a warning with the number of such untrusted mounts.
 
 When `coi shell` or `coi run` creates a container with mounts, coi records the directory each mount's `host` path resolves to (symlinks followed) in the container's Incus config key `user.coi.mount_sources`. Before `coi shell`, `coi run` or `coi container start` starts that container again, and before `coi shell` attaches to it while it runs, coi resolves each recorded mount's source again. When one now resolves to a different directory, for example because a symlink in the path points elsewhere, coi refuses to start or attach:
 

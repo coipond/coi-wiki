@@ -27,6 +27,7 @@ coi list --json                    # shorthand for --format json (see below)
 # Output shows container mode:
 #   coi-abc12345-1 (ephemeral)   - will be deleted on exit
 #   coi-abc12345-2 (persistent)  - will be kept for reuse
+#   coi-abc12345-3 (persistent, delete-protected) - kept even by coi kill, coi shutdown and coi clean
 ```
 
 `coi list` reads each container's mode and workspace from its Incus config keys `user.coi.persistent` and `user.coi.workspace`. `coi shell` and `coi run` set both keys; `coi shell --container` and `coi persist` set only `user.coi.persistent`. `coi shell`, `coi run` and `coi container launch` set `user.coi.managed` when they create a container; `coi container launch` sets no `user.coi.workspace`. For a container that lacks `user.coi.persistent`, unless it has `user.coi.managed` and no `user.coi.workspace`, `coi list` instead reads the saved sessions of every tool, the configured tool's first, in `~/.coi/sessions-<tool>/`. It stops at the first tool's directory that has a saved session for the container, and from that directory it takes the most recently saved one: the configured tool's saved session wins even when another tool's is newer. A `coi container launch` container entered with `coi shell --container` shows no workspace in `coi list`: the directory `coi shell` ran in is not mounted there. `coi top` uses the same saved-session lookup for the workspace of a running container that lacks both `user.coi.workspace` and `user.coi.managed`. `coi list` reads why coi last stopped or froze a container from `user.coi.state_reason` and `user.coi.state_reason_at` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
@@ -38,6 +39,8 @@ coi list --json                    # shorthand for --format json (see below)
 ```
 
 The JSON output sets `image_outdated` to `true` for that container (`false` for the others). A container without `user.coi.image` or `volatile.base_image`, or whose alias no longer exists, is never marked. `coi shell` and `coi run` warn about a marked container only when they reuse it in persistent mode without `--container`: see [From Inside the Container](Container-Lifecycle-and-Sessions#from-inside-the-container).
+
+The JSON output also has `delete_protected`: `true` for a delete-protected container, `false` for the others (see [Start/Stop/Delete](#startstopdelete)).
 
 With `--all`, the JSON output also has a `saved_sessions` array with the saved sessions of the configured tool (in `~/.coi/sessions-<tool>/`), when it has at least one. Each entry has `ID`, `SavedAt` and `Workspace`, and these keys, which `coi shell` writes to the session's `metadata.json` when the session starts:
 
@@ -60,7 +63,7 @@ When the security monitor pauses a container, the runtime limit stops it, `coi f
 
 - `monitor:<threat title>`: the security monitor paused the container (see [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers)).
 - `max_duration`: the runtime limit stopped it (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)).
-- `user`: `coi freeze` froze it, `coi container stop` stopped it, or `coi shutdown` stopped it and could not delete it.
+- `user`: `coi freeze` froze it, `coi container stop` stopped it, or `coi shutdown` stopped it and kept it (a delete-protected container) or could not delete it.
 
 `coi unfreeze`, a `coi container start` that leaves a coi container running, and a `coi shell` or `coi run` session that reuses the container clear both keys. When `coi container start` stops the container again because its network isolation cannot be applied, the reason stays. An ephemeral container is deleted when it stops, so no reason is left on it. If coi cannot record or clear the reason, it logs a warning; the pause or stop still holds.
 
@@ -110,12 +113,13 @@ coi kill --all --force
 - `--all` takes no container names: `coi kill --all <name>` exits `2` before any container is touched.
 - An alias, or `<alias>-<N>`, that does not match exactly one running container makes `coi kill` exit `1` before it kills anything.
 - When some of the named containers cannot be killed (the container does not exist, or its delete fails), the others are still killed. Then `coi kill` exits `1` with `failed to kill X of Y container(s): <names>`.
+- A delete-protected container is stopped and kept, not deleted: `coi kill` prints `stopped, kept (delete-protected)` and counts it as killed. When the stop itself fails, it prints `Warning: <name> is delete-protected and was not stopped: it is still running` on stderr and counts it as not killed (see [Start/Stop/Delete](#startstopdelete)).
 - A name given twice, or an alias and its container name, is killed once.
 - With `--all`, a container deleted while `coi kill --all` runs is not an error. `coi kill --all` fails only when nothing was killed.
 
 ### Shut Down Containers
 
-`coi shutdown` (alias `coi close`) stops a container gracefully, force-kills it after the grace window (`[container] shutdown_timeout`, 60 seconds by default), then deletes it, even a persistent one. See [From Outside (Host)](Container-Lifecycle-and-Sessions#from-outside-host).
+`coi shutdown` (alias `coi close`) stops a container gracefully, force-kills it after the grace window (`[container] shutdown_timeout`, 60 seconds by default), then deletes it, even a persistent one. A delete-protected container is stopped and kept instead of deleted (see [Start/Stop/Delete](#startstopdelete)). See [From Outside (Host)](Container-Lifecycle-and-Sessions#from-outside-host).
 
 ```bash
 # Shut down specific container (graceful stop, then delete)
@@ -134,7 +138,8 @@ coi shutdown --all --force
 - `coi shutdown` does not take `--slot`: it exits `2` before any container is touched. To shut down a slot, name it as `<alias>-<N>` (see [Aliases and Slots](Container-Lifecycle-and-Sessions#aliases-and-slots)) or use the container name.
 - `--all` takes no container names: `coi shutdown --all <name>` exits `2` before any container is touched.
 - An alias, or `<alias>-<N>`, that does not match exactly one running container makes `coi shutdown` exit `1` before it shuts down anything.
-- When some of the named containers cannot be shut down (the container does not exist, coi cannot check whether it exists, or its delete fails), the others are still shut down. Then `coi shutdown` exits `1` with `failed to shut down X of Y container(s): <names>`. A container that coi stopped but could not delete keeps the stop reason `user` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+- When some of the named containers cannot be shut down (the container does not exist, coi cannot check whether it exists, or its delete fails), the others are still shut down. Then `coi shutdown` exits `1` with `failed to shut down X of Y container(s): <names>`. A container that coi stopped but did not delete — a delete-protected one, or one whose delete failed — keeps the stop reason `user` (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
+- A delete-protected container is stopped and kept, not deleted: `coi shutdown` prints `stopped, kept (delete-protected)` and counts it as shut down. When the stop itself fails, it prints `Warning: <name> is delete-protected and was not stopped: it is still running` on stderr and counts it as not shut down (see [Start/Stop/Delete](#startstopdelete)).
 - A name given twice, or an alias and its container name, is shut down once.
 - With `--all`, a container that cannot be shut down is not an error. `coi shutdown --all` fails only when nothing was shut down.
 
@@ -196,6 +201,8 @@ coi clean --orphans --dry-run
 ```
 
 `coi clean`, `--pools` and `--all` keep persistent containers (stopped is their normal idle state) and print how many they kept, for example `Kept 2 stopped persistent container(s); add --include-persistent to delete them.` Add `--include-persistent` to delete them too; the lists of containers to delete mark them `(persistent)`. A container that only its saved session marks as persistent gets the `user.coi.persistent` key from `coi clean` (not with `--dry-run`), so it stays persistent after `coi clean --sessions` deletes that session.
+
+A delete-protected container is never deleted by `coi clean`, `--pools` or `--all`, not even with `--include-persistent`: no clean flag overrides protection. coi prints `Kept <n> delete-protected container(s); to delete them: coi container unprotect <name>, then run coi clean again.` (see [Start/Stop/Delete](#startstopdelete)).
 
 `coi clean` also prunes the monitoring audit logs in `~/.coi/audit/*.jsonl`: entries older than `[monitoring] audit_log_retention_days` (default 30, `0` keeps everything) are removed and, when any are, `coi clean` prints `Pruned <n> audit log entries older than <d> day(s)`. The pruning runs with every invocation except `--sessions` without `--all`, and it is skipped when you answer `N` at the `Delete these containers? [y/N]` prompt. It skips a log whose monitor daemon is still running (its lock is held), the log of any listed container that is not stopped, and a log written in the last 10 minutes (a `-nft` log: the last 7 days). A temp file left by a killed prune (`.<log>.prune-*`) is swept once it is older than 1 hour — while pruning is on, not in a dry run. With `--dry-run` the pruning only counts what would go and prints `Would prune <n> audit log entries older than <d> day(s)` when the count is above zero: no log is rewritten, no prune temp is swept, and no lock file is created. See [Audit Log](Audit-Log#retention-and-pruning).
 
@@ -382,7 +389,19 @@ coi container delete my-container
 
 # Force delete
 coi container delete my-container --force
+
+# Protect a container from deletion, or remove the protection
+coi container protect my-container
+coi container unprotect my-container
 ```
+
+**Delete protection:** `coi container protect <name>` marks a container delete-protected (it prints `Delete protection enabled on <name>: coi kill, shutdown, clean and container delete now keep it`) and `coi container unprotect <name>` clears it again (`Delete protection removed from <name>: coi kill, shutdown, clean and container delete can remove it again`). Each takes one container name and exits `4` with `container <name> does not exist` when no container has that name. A delete-protected container is kept by every delete path:
+
+- `coi container delete` refuses it, also with `--force`, with `container <name> is delete-protected ([container] delete_protection); not deleted. To delete it: coi container unprotect <name>, then run the command again.` The same refusal ends a `coi run` or a session start that would remove a stopped protected container, and a session cleanup that would delete one after an in-container stop.
+- `coi kill` and `coi shutdown` stop it and keep it; `coi clean` skips it even with `--include-persistent` (see [Kill Containers](#kill-containers), [Shut Down Containers](#shut-down-containers) and [Clean Up](#clean-up)).
+- `incus delete` fails on it too: protection is Incus' own `security.protection.delete` key, read from the container's expanded config, so a key set through an Incus profile counts as well.
+
+`[container] delete_protection = true` marks every container coi launches delete-protected (see [Profiles](Profiles)). Config changes never remove protection: a launch without the setting keeps an existing protected container protected and prints `Note: <name> is delete-protected; config changes never remove it. To delete it: coi container unprotect <name>`. `coi container protect` on a container not marked persistent first warns that protection is meant for persistent containers — Incus deletes an ephemeral one on stop regardless — and suggests `coi persist <name>` first.
 
 **Network isolation follows the container:** `coi container launch` and `coi container start` install the boot block and the configured network mode's firewall rules, as `coi shell` does, and stop the container again if they cannot be applied - so a container started this way never runs without its firewall. In allowlist mode the resolved addresses are pinned at start, since no coi process stays behind to refresh them. `coi container stop` removes the container's rules after stopping it, and the next `coi shell`, `coi run` or `coi container start` re-applies them, so a persistent container keeps its isolation. Containers outside coi's naming scheme are left alone.
 
@@ -566,7 +585,7 @@ Scripts (CI, cron) can test Coi's exit code:
 | `1` | Unclassified failure | Any command, for an error that has no code of its own |
 | `2` | Bad flags, arguments or format | Command checks, for example an invalid `--format` or `--slot`, `coi kill --slot`, `coi attach` with both a container name and a positive `--slot`, `coi kill --all` with container names, `coi shutdown --slot`, `coi shutdown --all` with container names, `coi freeze` with both a container name and `--slot`, or conflicting `coi run --prompt` options. Also a wrong number of positional arguments for a command that is not a command group: an extra one (for example `coi build x`, `coi list foo` or `coi version x`), or no container name and no `--all` for `coi kill`, `coi shutdown` or `coi persist`. A command group such as `coi container`, given an argument that names no subcommand (`coi container foo`), prints its help and exits `0`. An unknown command and flag parse errors (an unknown flag, a flag value of the wrong type) exit `1`. |
 | `3` | Incus is not installed or not reachable | `coi shell`, `coi run`, `coi build`, `coi image list` and `coi df`, which check Incus first. Other commands can exit `3` when an Incus call fails because Incus is missing or its daemon does not answer, except `coi container exists`, `coi container running` and `coi image exists`, whose failed check exits `1` instead. See [Incus Is Not Available](Troubleshooting#incus-is-not-available). |
-| `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist, and `coi freeze <name>` when no container has that name and the name starts with the container prefix. Other commands can exit `4` when Incus reports `instance not found`. |
+| `4` | The targeted container does not exist | `coi shell --container <name>` when that container does not exist, `coi freeze <name>` when no container has that name and the name starts with the container prefix, and `coi container protect <name>` or `coi container unprotect <name>` when no container has that name. Other commands can exit `4` when Incus reports `instance not found`. |
 | `5` | The configuration could not be loaded, parsed or validated | Every command that loads the configuration. `coi health` runs with the default config instead; `coi validate` and `coi schema` do not load it. |
 | `124` | The runtime limit stopped the container | `coi run`, when `[limits.runtime] max_duration` stopped the container, whatever the command returned. With `--prompt`, `--prompt-file` or `--prompt-name`, also when coi fails while it prepares the agent after the limit is reached. See [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop). |
 
