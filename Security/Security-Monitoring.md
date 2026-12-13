@@ -209,9 +209,9 @@ At most 3 copies are kept per container (oldest pruned) so repeated incidents
 cannot fill the pool; on a btrfs/zfs pool each copy is a near-instant COW
 reflink. A copy of a delete-protected container is made with both protection
 keys (`security.protection.delete` and `user.coi.delete_protection`) set to
-`false`, so the pruning can delete it. It is off by default because preserving a container on every kill
-would otherwise accumulate stopped containers — enable it deliberately when you
-want post-incident forensics.
+`false`, so the pruning can delete it. It is off by default because preserving
+a container on every kill would otherwise accumulate stopped containers —
+enable it deliberately when you want post-incident forensics.
 
 ### Interpreter one-liner policy (`reverse_shell_one_liners`)
 
