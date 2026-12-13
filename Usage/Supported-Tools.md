@@ -2,7 +2,7 @@
 
 Coi supports multiple AI coding assistants through a pluggable tool abstraction.
 
-## Currently Supported
+## Built-in Tools
 
 ### Claude Code (Default)
 
@@ -388,6 +388,8 @@ The check runs after the [`[tool] pre_launch`](#keeping-tools-up-to-date-and-wra
 
 A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<name>/tool.toml` and select it with `[tool] name = "<name>"`. A built-in tool is written in Go against the `Tool` interface.
 
+To use another tool, [declare it](Adding-New-Tools#declaring-a-tool) in a `tool.toml` file.
+
 **→ See [Adding New Tools](Adding-New-Tools)** for the `tool.toml` keys and the Go interfaces.
 
 ## Sandbox Context File
@@ -395,13 +397,6 @@ A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<na
 Coi injects a `~/SANDBOX_CONTEXT.md` (and an optional structured `~/SANDBOX_CONTEXT.json`) describing the sandbox to the tool, and by default wires it into each built-in tool's native context system, and into a declared tool's `auto_context_file`.
 
 **→ See [Sandbox Context](Sandbox-Context)** for what it includes, auto-context injection per tool, disabling it, and custom / JSON context files.
-
-## Coming Soon
-
-- **Aider** - AI pair programming in your terminal
-- **Cursor** - AI-first code editor (CLI mode)
-
-To use another tool, [declare it](Adding-New-Tools#declaring-a-tool) in a `tool.toml` file.
 
 ## See Also
 

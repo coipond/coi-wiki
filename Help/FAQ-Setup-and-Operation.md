@@ -97,7 +97,7 @@ Running in the cloud adds latency, requires syncing files, and complicates acces
 
 ## Can I Use Coi With Local/Self-Hosted AI Models?
 
-Coi supports multiple AI coding tools through its extensible tool interface. Currently supported:
+Coi supports multiple AI coding tools through its extensible tool interface. Built-in tools:
 
 - **Claude Code** (default) - Anthropic's CLI agent
 - **opencode** - open-source AI coding agent (v1, opt-in at image build)
@@ -106,11 +106,6 @@ Coi supports multiple AI coding tools through its extensible tool interface. Cur
 - **codex** - OpenAI's Codex CLI (opt-in at image build)
 - **omp** - Oh My Pi (opt-in at image build)
 - **goose** - open-source coding agent (opt-in at image build)
-
-Coming soon:
-
-- **Aider** - AI pair programming tool
-- **Cursor** (CLI mode)
 
 See [Supported Tools](Supported-Tools) for the full list and configuration details.
 
