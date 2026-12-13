@@ -33,6 +33,8 @@ max_processes = 10000    # Max processes: default 10000, 0 (unlimited)
 auto_stop = true         # Auto-stop when max_duration reached
 stop_graceful = true     # Graceful (true) vs force (false) stop
 restart_on_max_duration = false  # Restart a coi shell still open in your terminal after a max_duration stop
+stop_idle_wait = "0"     # Hold a coi shell's max_duration stop until no input for this long: "30s", "2m"; "0" = stop at once
+stop_idle_max_wait = "15m"       # Longest stop_idle_wait holds that stop after max_duration is reached
 ```
 
 All limits are configured via config files or [profiles](Profiles). There are no CLI flags for resource limits.
@@ -96,7 +98,7 @@ Two limits remove old files from `/tmp`:
 
 ### Runtime Limits
 
-`max_duration` stops the container after the specified time has elapsed since session start (for a session that [`restart_on_max_duration`](#restarting-a-coi-shell-session-at-max_duration) starts again, since the restart). Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately.
+`max_duration` stops the container after the specified time has elapsed since session start (for a session that [`restart_on_max_duration`](#restarting-a-coi-shell-session-at-max_duration) starts again, since the restart). Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately. A `coi shell` with `stop_idle_wait` set holds this stop while you are still using it — see [Holding the Stop for an Idle Session](#holding-the-stop-for-an-idle-session).
 
 `max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. The default is `10000`; `0` means unlimited. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
 
@@ -128,7 +130,7 @@ Use with: `coi shell --profile limited`
 
 When `max_duration` is set and `auto_stop = true`:
 
-- Container automatically stops after the specified duration
+- Container automatically stops after the specified duration (a `coi shell` with `stop_idle_wait` set holds this stop while you are using it — see [Holding the Stop for an Idle Session](#holding-the-stop-for-an-idle-session))
 - Graceful stop preserves session data
 - Force stop (`stop_graceful = false`) terminates immediately
 - Useful for preventing runaway sessions or managing costs
@@ -149,6 +151,22 @@ Example:
 max_duration = "2h"
 auto_stop = true
 ```
+
+### Holding the Stop for an Idle Session
+
+`stop_idle_wait` holds the `max_duration` stop of a `coi shell` until the tool's tmux session has had no user input (keys or mouse) for that long, so a session you are actively using is not stopped the moment the limit is reached. Only input counts, not output. `stop_idle_max_wait` caps the hold: the stop happens at the latest that long after `max_duration` was reached, even if you keep working. When the hold ends, the normal stop runs (`stop_graceful` applies).
+
+This applies only to `coi shell`, never `coi run`, and only when `max_duration` is reached with `auto_stop = true` (with `auto_stop = false` there is no stop to hold). Both values are Go durations (e.g. `"30s"`, `"2m"`); `stop_idle_wait` defaults to `"0"` and `stop_idle_max_wait` to `"15m"`. A `stop_idle_wait` of `"0"` or empty stops at once, and a session nobody is attached to — or one with no tmux session — counts as idle, so it stops at once. A higher config layer that sets a non-empty value replaces the lower layer's.
+
+An attached client sees this in the tmux status line for 15 seconds:
+
+```text
+coi: max_duration reached - the container stops after <wait> without input (at the latest in <max>)
+```
+
+The supervisor records it in the session log (not your terminal): `[limits] Runtime limit reached (<duration>); stopping after <wait> without input, at the latest in <max>`, then `[limits] No input for <wait>` once the session has been idle long enough, or `[limits] Session still in use after <max>, stopping anyway` when `stop_idle_max_wait` passes first. If coi cannot read the session's activity it logs `[limits] Could not read session activity: <error>` and checks again until `stop_idle_max_wait`. With `restart_on_max_duration = true`, the restart follows this stop.
+
+An invalid value fails the session start, but only when `max_duration` is set: `invalid stop_idle_wait "<v>" (examples: '30s', '2m'; '0' = off)` (`stop_idle_wait` must be `0` or greater) or `invalid stop_idle_max_wait "<v>" (a positive duration, e.g. '15m')` (`stop_idle_max_wait` must be greater than `0`).
 
 ### Restarting a `coi shell` Session at `max_duration`
 
