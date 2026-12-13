@@ -28,7 +28,7 @@ coi version         # confirm 0.19.0
 
 ## Breaking: Network Isolation
 
-- **`open` mode fails to start when it cannot block the cloud metadata endpoint** - `coi shell`, `coi run`, `coi container start` and `coi container launch` ran with 169.254.0.0/16 reachable when nft was unusable. Fix nft (`coi health --fix`) or set `block_metadata_endpoint = false`. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
+- **`open` mode fails to start when it cannot block the cloud metadata endpoint** - `coi shell`, `coi run`, `coi container start` and `coi container launch` ran with 169.254.0.0/16 reachable when nft was unusable. Fix nft (`coi health --fix`) or set `[network] block_metadata_endpoint = false`. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
 - **`coi container launch` and `coi container start` set eth0 anti-spoofing on coi containers** - `coi container launch` sets the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`) before the first boot, as `coi shell` does, and fails in `restricted` and `allowlist` mode when they cannot be set (`open` mode warns). `coi container start` sets them only on a stopped container in those two modes, and refuses a running or frozen one that lacks them. An `open`-mode container they launch no longer reaches siblings on the bridge. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what those keys block.
 
 ## Breaking: Security Monitor
@@ -108,7 +108,7 @@ coi build --force   # rebuild the image (default base Ubuntu 26.04, no snapd)
 
 ## Breaking: Network Isolation
 
-- **`open` mode blocks the cloud metadata endpoint** - 169.254.0.0/16 is rejected by default. Set `block_metadata_endpoint = false` to reach it. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
+- **`open` mode blocks the cloud metadata endpoint** - 169.254.0.0/16 is rejected by default. Set `[network] block_metadata_endpoint = false` to reach it. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
 - **`restricted` and `allowlist` modes block Tailscale and CGNAT addresses** - `100.64.0.0/10` is treated as a private network. To reach a peer, use `[[network.hosts]]` or `allow_local_network_access = true`. See [Static Host Entries - Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability).
 
 ## Breaking: Security Monitor
@@ -326,7 +326,7 @@ coi untrust          # revoke
 
 ### 2. Project Config Can No Longer Weaken Network Isolation
 
-Security-downgrading network settings in a project `.coi/config.toml` are now refused (with a warning): `network.mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`. Move them to `~/.coi/config.toml` or `$COI_CONFIG` if you genuinely want them. Strengthening values from a project config are still honored.
+Security-downgrading network settings in a project `.coi/config.toml` are now refused (with a warning): `[network] mode = "open"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`. Move them to `~/.coi/config.toml` or `$COI_CONFIG` if you genuinely want them. Strengthening values from a project config are still honored.
 
 ### 3. Workspace `.coi/` Is Read-Only Inside the Container
 
