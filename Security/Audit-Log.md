@@ -26,11 +26,11 @@ jq -c 'select(.id != null and .category != "policy")' ~/.coi/audit/<container-na
 
 `[monitoring] audit_log_retention_days` sets how long entries stay in the logs: entries older than N days are pruned. `0` keeps everything (pruning off). Unset inherits the default; the shipped default profile sets `30`.
 
-Each monitor daemon (security and nftables) prunes its own log (`<container-name>.jsonl` and `<container-name>-nft.jsonl`) when it starts, then every 24 hours while it runs — a log is pruned only while its monitor runs. Pruning runs in the background and does not delay monitoring. An entry whose `timestamp` is missing or does not parse is never removed.
+Each monitor daemon (security and nftables) prunes its own log (`<container-name>.jsonl` and `<container-name>-nft.jsonl`) when it starts, then every 24 hours while it runs. Pruning runs in the background and does not delay monitoring. A prune removes the aged head of the log: entries are appended in time order, so the scan stops at the first entry inside the retention. An entry whose `timestamp` is missing or does not parse also stops the scan — pruning never deletes what it cannot date, and an entry after the stop is kept even if aged.
 
 While it runs, a daemon holds an advisory `flock` on a sidecar file `~/.coi/audit/.<log>.lock` (e.g. `.<container-name>.jsonl.lock`) for its whole life. The lock lives on a sidecar because a prune replaces the log by rename. A monitor start that finds the lock held waits: after 2 seconds it prints `[security] Waiting for audit log <path>: another coi process holds it (coi clean pruning it, or another monitor)...` to stderr; after 5 minutes it gives up with an error.
 
-`coi clean` prunes every `~/.coi/audit/*.jsonl` with the same retention (see [Clean Up](Container-Operations#clean-up)). It skips a log whose lock is held (`~/.coi/audit` holds every project's logs), the log of any listed container that is not stopped, and a log written in the last 10 minutes (a `-nft` log: the last 7 days). A prune that is killed leaves a temp file `.<log>.prune-*`; the next prune or `coi clean` deletes those older than 1 hour.
+A `coi clean` run prunes every `~/.coi/audit/*.jsonl` with the same retention as part of cleaning stopped containers (see [Clean Up](Container-Operations#clean-up)). It skips a log whose lock is held (`~/.coi/audit` holds every project's logs), the log of any listed container that is not stopped, and a log written in the last 10 minutes (a `-nft` log: the last 7 days). A prune that is killed leaves a temp file `.<log>.prune-*`; while pruning is on, the next prune or `coi clean` deletes those older than 1 hour (a dry run sweeps nothing).
 
 ### Policy Decision Records
 
