@@ -365,6 +365,8 @@ max_processes = 10000 # processes and threads; 0 for unlimited
 auto_stop = true
 stop_graceful = true
 restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop
+stop_idle_wait = "0"            # hold a coi shell's max_duration stop until no input for this long; "0" = stop at once
+stop_idle_max_wait = "15m"      # longest stop_idle_wait holds that stop after max_duration is reached
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
