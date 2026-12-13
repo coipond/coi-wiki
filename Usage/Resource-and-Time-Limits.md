@@ -98,7 +98,7 @@ Two limits remove old files from `/tmp`:
 
 ### Runtime Limits
 
-`max_duration` stops the container after the specified time has elapsed since session start (for a session that [`restart_on_max_duration`](#restarting-a-coi-shell-session-at-max_duration) starts again, since the restart). Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately. A `coi shell` with `stop_idle_wait` set holds this stop while you are still using it — see [Holding the Stop for an Idle Session](#holding-the-stop-for-an-idle-session).
+`max_duration` stops the container after the specified time has elapsed since session start (for a session that [`restart_on_max_duration`](#restarting-a-coi-shell-session-at-max_duration) starts again, since the restart). Combine with `auto_stop = true` (the default) to get automatic cleanup. `stop_graceful = true` sends SIGTERM and waits for a clean exit; `stop_graceful = false` force-kills immediately. A `coi shell` with a positive `stop_idle_wait` holds this stop while you are using it, up to `stop_idle_max_wait` — see [Holding the Stop for an Idle Session](#holding-the-stop-for-an-idle-session).
 
 `max_processes` caps the total number of processes (threads included) the container can spawn. Useful for preventing runaway process trees. The default is `10000`; `0` means unlimited. An explicit `max_processes = 0` in a higher layer (see [Precedence](#precedence)) lifts a limit set in a lower one, for example `0` in a project config over `500` in `~/.coi/config.toml`, or a child profile over its parent. A layer that does not set `max_processes` keeps the lower layer's value. `coi profile info` shows an explicit `max_processes = 0`.
 
@@ -130,7 +130,7 @@ Use with: `coi shell --profile limited`
 
 When `max_duration` is set and `auto_stop = true`:
 
-- Container automatically stops after the specified duration (a `coi shell` with `stop_idle_wait` set holds this stop while you are using it — see [Holding the Stop for an Idle Session](#holding-the-stop-for-an-idle-session))
+- Container automatically stops after the specified duration (a `coi shell` with a positive `stop_idle_wait` holds this stop while you are using it, up to `stop_idle_max_wait` — see [Holding the Stop for an Idle Session](#holding-the-stop-for-an-idle-session))
 - Graceful stop preserves session data
 - Force stop (`stop_graceful = false`) terminates immediately
 - Useful for preventing runaway sessions or managing costs
@@ -157,6 +157,8 @@ auto_stop = true
 `stop_idle_wait` holds the `max_duration` stop of a `coi shell` until the tool's tmux session has had no user input (keys or mouse) for that long, so a session you are actively using is not stopped the moment the limit is reached. Only input counts, not output. `stop_idle_max_wait` caps the hold: the stop happens at the latest that long after `max_duration` was reached, even if you keep working. When the hold ends, the normal stop runs (`stop_graceful` applies).
 
 This applies only to `coi shell`, never `coi run`, and only when `max_duration` is reached with `auto_stop = true` (with `auto_stop = false` there is no stop to hold). Both values are Go durations (e.g. `"30s"`, `"2m"`); `stop_idle_wait` defaults to `"0"` and `stop_idle_max_wait` to `"15m"`. A `stop_idle_wait` of `"0"` or empty stops at once, and a session nobody is attached to — or one with no tmux session — counts as idle, so it stops at once. A higher config layer that sets a non-empty value replaces the lower layer's.
+
+The hold is enforced by the session supervisor. If that supervisor cannot start, `coi shell` prints `Warning: could not start the session supervisor (<error>); monitoring and the runtime limit stop when this command exits` and the runtime limit falls back to a monitor with no idle wait, so the container stops at `max_duration` at once. If a supervisor is already running for the container, it keeps the `stop_idle_wait` and `stop_idle_max_wait` it started with: a new `coi shell` does not change them.
 
 An attached client sees this in the tmux status line for 15 seconds:
 
