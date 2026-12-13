@@ -197,6 +197,8 @@ coi clean --orphans --dry-run
 
 `coi clean`, `--pools` and `--all` keep persistent containers (stopped is their normal idle state) and print how many they kept, for example `Kept 2 stopped persistent container(s); add --include-persistent to delete them.` Add `--include-persistent` to delete them too; the lists of containers to delete mark them `(persistent)`. A container that only its saved session marks as persistent gets the `user.coi.persistent` key from `coi clean` (not with `--dry-run`), so it stays persistent after `coi clean --sessions` deletes that session.
 
+`coi clean` also prunes the monitoring audit logs in `~/.coi/audit/*.jsonl`: entries older than `[monitoring] audit_log_retention_days` (default 30, `0` keeps everything) are removed and, when any are, `coi clean` prints `Pruned <n> audit log entries older than <d> day(s)`. The pruning runs with every invocation except `--sessions` without `--all`, and it is skipped when you answer `N` at the `Delete these containers? [y/N]` prompt. It skips a log whose monitor daemon is still running (its lock is held), the log of any listed container that is not stopped, and a log written in the last 10 minutes (a `-nft` log: the last 7 days). A temp file left by a killed prune (`.<log>.prune-*`) is swept once it is older than 1 hour — while pruning is on, not in a dry run. With `--dry-run` the pruning only counts what would go and prints `Would prune <n> audit log entries older than <d> day(s)` when the count is above zero: no log is rewritten, no prune temp is swept, and no lock file is created. See [Audit Log](Audit-Log#retention-and-pruning).
+
 To keep recently used stopped containers, set `[clean] stopped_older_than` in `~/.coi/config.toml` or a profile:
 
 ```toml

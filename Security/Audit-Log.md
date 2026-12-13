@@ -1,6 +1,6 @@
 # Audit Log
 
-Coi records its policy decisions and security events to a structured, host-side audit log (JSON Lines), and exposes them with the `coi audit` command. The log is the forensic record of what coi decided when it set up the container and what the security monitor saw during a session — it lives on the host, persists after the container is gone, and is queryable with standard tools (`jq`, `grep`).
+Coi records its policy decisions and security events to a structured, host-side audit log (JSON Lines), and exposes them with the `coi audit` command. The log is the forensic record of what coi decided when it set up the container and what the security monitor saw during a session — it lives on the host, persists after the container is gone (entries older than `[monitoring] audit_log_retention_days` are pruned; see [Retention and Pruning](#retention-and-pruning)), and is queryable with standard tools (`jq`, `grep`).
 
 For the detection engine that produces the threat events (threat levels, automated pause/kill, nftables monitoring), see [Security Monitoring](Security-Monitoring).
 
@@ -21,6 +21,16 @@ Besides threat events, `<container-name>.jsonl` also contains [policy decision r
 ```bash
 jq -c 'select(.id != null and .category != "policy")' ~/.coi/audit/<container-name>.jsonl
 ```
+
+### Retention and Pruning
+
+`[monitoring] audit_log_retention_days` sets how long entries stay in the logs: entries older than N days are pruned. `0` keeps everything (pruning off). Unset inherits the default; the shipped default profile sets `30`.
+
+Each monitor daemon (security and nftables) prunes its own log (`<container-name>.jsonl` and `<container-name>-nft.jsonl`) when it starts, then every 24 hours while it runs. Pruning runs in the background and does not delay monitoring. A prune removes the aged head of the log: entries are appended in time order, so the scan stops at the first entry inside the retention. An entry whose `timestamp` is missing or does not parse also stops the scan — pruning never deletes what it cannot date, and an entry after the stop is kept even if aged.
+
+While it runs, a daemon holds an advisory `flock` on a sidecar file `~/.coi/audit/.<log>.lock` (e.g. `.<container-name>.jsonl.lock`) for its whole life. The lock lives on a sidecar because a prune replaces the log by rename. A monitor start that finds the lock held waits: after 2 seconds it prints `[security] Waiting for audit log <path>: another coi process holds it (coi clean pruning it, or another monitor)...` to stderr; after 5 minutes it gives up with an error.
+
+A `coi clean` run prunes every `~/.coi/audit/*.jsonl` with the same retention as part of cleaning stopped containers (see [Clean Up](Container-Operations#clean-up)). It skips a log whose lock is held (`~/.coi/audit` holds every project's logs) and a log written in the last 10 minutes (a `-nft` log: the last 7 days); [Clean Up](Container-Operations#clean-up) lists every skip. A prune that is killed leaves a temp file `.<log>.prune-*`; while pruning is on, the next prune or `coi clean` deletes those older than 1 hour (a dry run sweeps nothing).
 
 ### Policy Decision Records
 
@@ -129,7 +139,7 @@ coi audit --file ./session.jsonl --follow
 
 **Follow mode** (`--follow`): pushes a small POSIX-sh collector into the running container via `incus exec` and streams live events as they happen. No daemon is installed — the collector exits when `coi audit` is interrupted. Requires the container to be running.
 
-**File mode** (`--file <path>`): reads that JSONL file instead of `~/.coi/audit/<container>.jsonl` and overrides every other source, so no container is looked up. With `--follow` (`-f`), it prints the file, then polls it every second for new lines until you press Ctrl+C or send SIGTERM, then exits 0; it does not start the in-container collector.
+**File mode** (`--file <path>`): reads that JSONL file instead of `~/.coi/audit/<container>.jsonl` and overrides every other source, so no container is looked up. With `--follow` (`-f`), it prints the file, then polls it every second for new lines until you press Ctrl+C or send SIGTERM, then exits 0; it does not start the in-container collector. When a prune replaces the file while `--follow` runs, it reopens the log when the inode at the path changes and resumes after the last line it printed, so it neither goes silent nor repeats lines.
 
 ### Event Format
 
