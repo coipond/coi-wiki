@@ -2,7 +2,7 @@
 
 Coi can run on macOS by using Incus inside a [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) Linux VM. All three provide Linux VMs on macOS that can run Incus.
 
-**Automatic Environment Detection**: Coi automatically detects when running inside a Colima, Lima, or OrbStack VM and adjusts its UID-mapping configuration accordingly. No manual configuration needed — including when your Mac user's UID is not 1000.
+**Automatic Environment Detection**: Coi automatically detects when running inside a Colima, Lima, or OrbStack VM and adjusts its UID-mapping configuration accordingly. No manual configuration is needed in the normal case — including when your Mac user's UID is not 1000. The rare exception is a source the automatic checks clear but that still cannot do idmapped mounts; see [Manual Override](#manual-override).
 
 ## How It Works
 
