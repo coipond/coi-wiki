@@ -97,7 +97,7 @@ Running in the cloud adds latency, requires syncing files, and complicates acces
 
 ## Can I Use Coi With Local/Self-Hosted AI Models?
 
-Coi supports multiple AI coding tools through its extensible tool interface. Currently supported:
+Coi supports multiple AI coding tools through its extensible tool interface. Built-in tools:
 
 - **Claude Code** (default) - Anthropic's CLI agent
 - **opencode** - open-source AI coding agent (v1, opt-in at image build)
@@ -107,14 +107,9 @@ Coi supports multiple AI coding tools through its extensible tool interface. Cur
 - **omp** - Oh My Pi (opt-in at image build)
 - **goose** - open-source coding agent (opt-in at image build)
 
-Coming soon:
-
-- **Aider** - AI pair programming tool
-- **Cursor** (CLI mode)
-
 See [Supported Tools](Supported-Tools) for the full list and configuration details.
 
-Adding support for other tools (including those backed by local models like Ollama) is possible by implementing the tool interface. If you would like to see a specific tool supported, [open an issue](https://github.com/coipond/coi/issues).
+Adding support for other tools (including those backed by local models like Ollama) is possible: [declare a tool](Adding-New-Tools#declaring-a-tool) in a `tool.toml` file, or implement the `Tool` interface in Go. If you would like to see a specific tool supported, [open an issue](https://github.com/coipond/coi/issues).
 
 ## More Questions?
 
