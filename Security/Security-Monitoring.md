@@ -334,6 +334,9 @@ reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class:
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
 
+# Audit log retention
+audit_log_retention_days = 30     # Days to keep audit log entries; older ones are pruned (0 = keep everything)
+
 # Firewall-rejected connection attempts (restricted and allowlist mode)
 rejected_burst_threshold = 10     # Distinct rejected destinations that make a HIGH (one alone: WARNING)
 rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds)
@@ -355,7 +358,8 @@ Threat events are written to a structured JSON Lines audit log
 (`~/.coi/audit/<container-name>.jsonl`), next to the policy decisions coi records
 when it sets up the container, and can be read with `coi audit`.
 This is the forensic record of what coi decided at setup and what the monitor
-detected — it persists after the container is gone and is queryable with
+detected — it persists after the container is gone (entries older than
+`[monitoring] audit_log_retention_days` are pruned) and is queryable with
 `jq`/`grep`.
 
 ➡️ See the dedicated [Audit Log](Audit-Log) page for the on-disk format, the full

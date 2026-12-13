@@ -433,7 +433,9 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # file_read_rate_mb_per_sec = 10.0 # Alert on sustained read rate
 # process_count_threshold = 0      # Max processes before a fork-bomb alert (0 = disabled)
 # process_spawn_rate_threshold = 0 # Max processes spawned per poll interval before an alert (0 = disabled)
-# audit_log_retention_days = 30
+# audit_log_retention_days = 30    # Days to keep audit log entries; older ones are pruned
+#                                  # (0 = keep everything, pruning off). Unset inherits the
+#                                  # default (30 in the shipped profile). See the Audit Log page
 # rejected_burst_threshold = 10   # Distinct firewall-rejected destinations that make a HIGH (one alone: WARNING)
 # rejected_burst_window_sec = 60  # Window for rejected_burst_threshold (seconds)
 
