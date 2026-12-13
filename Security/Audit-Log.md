@@ -30,7 +30,7 @@ Each monitor daemon (security and nftables) prunes its own log (`<container-name
 
 While it runs, a daemon holds an advisory `flock` on a sidecar file `~/.coi/audit/.<log>.lock` (e.g. `.<container-name>.jsonl.lock`) for its whole life. The lock lives on a sidecar because a prune replaces the log by rename. A monitor start that finds the lock held waits: after 2 seconds it prints `[security] Waiting for audit log <path>: another coi process holds it (coi clean pruning it, or another monitor)...` to stderr; after 5 minutes it gives up with an error.
 
-A `coi clean` run prunes every `~/.coi/audit/*.jsonl` with the same retention as part of cleaning stopped containers (see [Clean Up](Container-Operations#clean-up)). It skips a log whose lock is held (`~/.coi/audit` holds every project's logs), the log of any listed container that is not stopped, and a log written in the last 10 minutes (a `-nft` log: the last 7 days). A prune that is killed leaves a temp file `.<log>.prune-*`; while pruning is on, the next prune or `coi clean` deletes those older than 1 hour (a dry run sweeps nothing).
+A `coi clean` run prunes every `~/.coi/audit/*.jsonl` with the same retention as part of cleaning stopped containers (see [Clean Up](Container-Operations#clean-up)). It skips a log whose lock is held (`~/.coi/audit` holds every project's logs) and a log written in the last 10 minutes (a `-nft` log: the last 7 days). A prune that is killed leaves a temp file `.<log>.prune-*`; while pruning is on, the next prune or `coi clean` deletes those older than 1 hour (a dry run sweeps nothing).
 
 ### Policy Decision Records
 
