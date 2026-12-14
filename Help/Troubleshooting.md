@@ -167,12 +167,14 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Diagnosis:**
 
 ```bash
-# Check the audit log (persists after container is killed)
+# Check the audit log (persists after the container is gone; aged entries are pruned by default)
 cat ~/.coi/audit/<container-name>.jsonl
 
 # Look for CRITICAL-level threats
 cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
 ```
+
+Entries older than `[monitoring] audit_log_retention_days` are pruned; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).
 
 **Resolution:**
 
