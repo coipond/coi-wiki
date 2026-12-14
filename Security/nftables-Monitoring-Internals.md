@@ -196,7 +196,7 @@ NetworkEvent{
      forwards only the first, so a packet logged by several rules is checked
      once and a flagged one writes one threat and audit record
    - exception: two rules share the NFT_SUSPICIOUS prefix, so a TCP packet to
-     a private or metadata address on a suspicious port logs it twice; both
+     a private or metadata address on a suspicious port is logged twice; both
      lines are forwarded, so it is checked twice and a flagged one writes two
      audit records (the second as deduplicated), unless the first event kills
      the container
