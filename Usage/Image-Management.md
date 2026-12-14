@@ -142,7 +142,9 @@ coi build --profile my-custom
 coi shell --profile my-custom
 ```
 
-To build the images of all profiles at once, run `coi build --all` (`-a`). It takes the `default` profile first, then the other profiles in alphabetical order. A profile is built if its image is `coi-default` (also when `image` is unset), or if its `[container.build]` has a `script` or `commands`; other profiles are skipped. It sees the profiles in `~/.coi/profiles/`, in `.coi/profiles/` of the current directory, and in `profiles/` next to the `$COI_CONFIG` file, if set. An image that already exists is skipped unless you add `--force`; with `--force`, `coi-default` is rebuilt for each profile that uses it.
+`coi build` builds the `coi-default` image from your resolved config: the selected profile applied over `~/.coi/config.toml`, the same resolution `coi shell` and `coi run` use. For `coi-default`, a profile without its own `[container.build]` inherits the top-level `agents`, `base`, `compression` and `cloud_init`. With no `--profile`, the [`[defaults] profile`](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile) applies only when it maps to `coi-default` (its `[container] image` is unset or `coi-default`); otherwise the top-level config builds `coi-default`. An unknown `[defaults] profile` fails the build.
+
+To build the images of all profiles at once, run `coi build --all` (`-a`). It ignores `--profile` and starts from the same profile a bare `coi build` uses, then takes the `default` profile, then the other profiles in alphabetical order. A profile is built if its image is `coi-default` (also when `image` is unset), or if its `[container.build]` has a `script` or `commands`; other profiles are skipped. It sees the profiles in `~/.coi/profiles/`, in `.coi/profiles/` of the current directory, and in `profiles/` next to the `$COI_CONFIG` file, if set. Each image alias is built once, from the first profile in that order that maps to it. A later profile that maps to an already-built alias is skipped; if it is one of your own profiles and its `[container.build]` differs from the build used, coi warns: `Warning: profile '<name>' sets [container.build] for image '<image>', but '<image>' is built once, from profile '<source>'; set [container] image in '<name>' to build it separately`. An image that already exists is skipped unless you add `--force`; `--force` rebuilds each alias once.
 
 ## Use Cases
 
@@ -399,7 +401,7 @@ coi build --profile your-profile
 
 ```bash
 coi update          # update the binary
-coi build --force   # force rebuild the image
+coi build --force   # force rebuild coi-default from your resolved config
 ```
 
 Release notes indicate when `coi build --force` is needed after an update.
