@@ -1,6 +1,6 @@
 # Audit Log
 
-Coi records its policy decisions and security events to a structured, host-side audit log (JSON Lines), and exposes them with the `coi audit` command. The log is the forensic record of what coi decided when it set up the container and what the security monitor saw during a session — it lives on the host, persists after the container is gone (entries older than `[monitoring] audit_log_retention_days` are pruned; see [Retention and Pruning](#retention-and-pruning)), and is queryable with standard tools (`jq`, `grep`).
+Coi records its policy decisions and security events to a structured, host-side audit log (JSON Lines), and exposes them with the `coi audit` command. The log is the forensic record of what coi decided when it set up the container and what the security monitor saw during a session — it lives on the host, persists after the container is gone (entries older than `[monitoring] audit_log_retention_days` are pruned; `0` keeps everything, pruning off; see [Retention and Pruning](#retention-and-pruning)), and is queryable with standard tools (`jq`, `grep`).
 
 For the detection engine that produces the threat events (threat levels, automated pause/kill, nftables monitoring), see [Security Monitoring](Security-Monitoring).
 

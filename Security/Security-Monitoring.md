@@ -363,7 +363,7 @@ Threat events are written to a structured JSON Lines audit log
 when it sets up the container, and can be read with `coi audit`.
 This is the forensic record of what coi decided at setup and what the monitor
 detected — it persists after the container is gone (entries older than
-`[monitoring] audit_log_retention_days` are pruned) and is queryable with
+`[monitoring] audit_log_retention_days` are pruned; `0` keeps everything, pruning off) and is queryable with
 `jq`/`grep`.
 
 ➡️ See the dedicated [Audit Log](Audit-Log) page for the on-disk format, the full
