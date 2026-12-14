@@ -27,7 +27,7 @@ config_files = ["config.json"]          # relative to config_dir
 sandbox_settings_file = "settings.json" # a JSON file in config_dir
 auto_context_file = "CONTEXT.md"        # in config_dir, gets the sandbox context
 skills_dir = ".mytool/skills"           # skills directory, relative to the home directory
-memory_paths = ["memory"]               # in config_dir, [tool] memory = "fresh" removes them
+memory_paths = ["memory"]               # in config_dir, memory of earlier sessions
 session_excluded_files = ["server.key"] # in config_dir, left out of the saved session
 
 [sandbox_settings]
@@ -60,8 +60,8 @@ The names and arguments in this example are placeholders: use the ones your tool
 | `auto_context_file` | A file in `config_dir` that gets the [sandbox context](Sandbox-Context#auto-context-injection). Without it, the tool gets no auto-context. |
 | `[env]` | Environment variables for the tool in the container. |
 | `[session] files` | A glob in `config_dir`. The base name of the newest matching file, without its extension, is the session ID that `resume_args` gets. |
-| `skills_dir` | The tool's skills directory, relative to the home directory. [`[tool] skills`](Configuration#installing-skills-skills) copies each listed folder into it. |
-| `memory_paths` | Paths in `config_dir` that hold the tool's memory of earlier sessions. [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removes them before a new session in a reused persistent container. |
+| `skills_dir` | The tool's skills directory, relative to the home directory. [`[tool] skills`](Configuration#installing-skills-skills) copies the listed folders into it; that page lists which folders are skipped and when a mount skips the whole install. |
+| `memory_paths` | Paths in `config_dir` that hold the tool's memory of earlier sessions. [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removes them before each new `coi shell` session in a reused persistent container; that page lists the exceptions (`coi run`, a live tool session, `--container`, `--resume`). |
 | `[[data_dirs]]` | A container directory whose data must survive ephemeral containers without living in the workspace. Each entry has a `name` and a `path` relative to the home directory: coi mounts a per-workspace host directory (`~/.coi/tool-data/<tool>/<workspace-hash>/<name>`) over it. |
 | `session_excluded_files` | Files in `config_dir` that coi leaves out of a saved session. |
 | `sqlite_wal_files` | SQLite DBs in `config_dir` that run in WAL mode. On resume, coi removes the container's `<db>-wal` and `<db>-shm` before it pushes a DB the host has. Each DB and its `<db>-wal` must be in `config_files`. |
@@ -92,7 +92,7 @@ With an invalid definition, `coi shell` and `coi tool spec` fail with exit code 
 - **Symlinks work.** `~/.coi/tools/<name>` can be a symlink to a directory, for example from a dotfile manager.
 - **`coi build` does not install it.** Install the binary with [`[container.build]`](Image-Management#creating-custom-images) `script` or `commands`, or with [`[tool] pre_launch`](Configuration#running-commands-before-the-agent-pre_launch). `coi build` warns about this when the configured tool is a declared tool, and a launch without the binary says so (see [Tool Not Installed](Supported-Tools#tool-not-installed)).
 - **The same session handling as a built-in.** A declared tool gets the same git identity, credentials and session save. Its saved sessions are in `~/.coi/sessions-<name>/`, and `coi list`, `coi clean --sessions` and `coi df` find them also when another tool is configured.
-- **`[tool] skills` installs into `skills_dir`.** coi copies each [`[tool] skills`](Configuration#installing-skills-skills) folder into the tool's `skills_dir`. A tool without a skills directory skips the whole list with the warning `[tool] skills ignored: <name> has no skills directory`.
+- **`[tool] skills` installs into `skills_dir`.** coi copies the [`[tool] skills`](Configuration#installing-skills-skills) folders into the tool's `skills_dir`, subject to the skip rules that page lists. A tool without a skills directory skips the whole list with the warning `[tool] skills ignored: <name> has no skills directory`.
 - **No prompt support.** A declared tool cannot run `coi run --prompt` (it exits with code 2), and `coi tool spec` does not put the prompt in the launch command: it returns the prompt file path for [out-of-band delivery](Headless-Orchestration#prompt-delivery-for-tools-that-cannot-embed-it).
 
 ## Built-in Tools in Go
