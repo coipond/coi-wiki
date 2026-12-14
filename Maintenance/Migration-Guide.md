@@ -459,7 +459,7 @@ Compare against the [releases page](https://github.com/coipond/coi/releases) to 
 
 **Affected versions:** All versions before this fix was introduced.
 
-**Symptom:** Security settings like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appeared disabled even though they were set to `true` in a lower-priority config file.
+**Symptom:** Security settings like `[network] block_private_networks`, `[monitoring] auto_pause_on_high`, or `[monitoring] auto_kill_on_critical` appeared disabled even though they were set to `true` in a lower-priority config file.
 
 **Cause:** The multi-layer config merge (global → project → profile → CLI) used plain `bool` fields. When a higher-priority config omitted a boolean field, it defaulted to `false` and silently overwrote the `true` value from a lower-priority file.
 

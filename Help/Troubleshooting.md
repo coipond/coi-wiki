@@ -243,11 +243,11 @@ incus exec <container-name> -- chown -R <your-uid>:<your-uid> /home/code
 
 ## Security Settings Silently Disabled
 
-**Symptom:** Security features like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
+**Symptom:** Security features like `[network] block_private_networks`, `[monitoring] auto_pause_on_high`, or `[monitoring] auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
 
-**Cause:** A config layer of higher priority sets the field to `false`, or another setting overrides it: for example, `allow_local_network_access = true` turns private-network blocking off while `block_private_networks` stays `true`.
+**Cause:** A config layer of higher priority sets the field to `false`, or another setting overrides it: for example, `[network] allow_local_network_access = true` turns private-network blocking off while `block_private_networks` stays `true`.
 
-**Fix:** A field that a config file omits does not override the value from a lower-priority layer. Find the layer that sets the field to `false`, or the overriding setting, and remove it. A project config's `block_private_networks = false` is ignored with a warning.
+**Fix:** A field that a config file omits does not override the value from a lower-priority layer. Find the layer that sets the field to `false`, or the overriding setting, and remove it. A project config's `[network] block_private_networks = false` is ignored with a warning.
 
 **Verification:** Check that your security settings are applied:
 
