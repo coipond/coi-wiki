@@ -450,7 +450,7 @@ coi health
 
 **What to do:**
 
-1. If `coi list` still shows the container, delete it: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
+1. If `coi list` still shows the container, delete it: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that). A delete-protected container is the exception: `coi clean` never deletes it — no clean flag overrides protection — and `coi kill` stops it and keeps it unless it is ephemeral (Incus deletes an ephemeral container on stop), printing `stopped, kept (delete-protected)`. To delete one, run `coi container unprotect <name>` first (see [Container Operations - Start/Stop/Delete](Container-Operations#startstopdelete)); a protection key set through an Incus profile must be removed from that profile.
 2. Run `coi clean`. It clears the immutable bits of containers that no longer exist, using the records in `~/.coi/immutable-locks/`. When it finds stopped Coi containers, it first asks before it deletes them; if you answer no, it stops before it clears the bits.
 
 ## Incus Is Not Available
