@@ -400,7 +400,7 @@ coi kill myproject-2 --force     # Kill slot 2 by alias
 coi attach myproject-2           # Attach to slot 2 by alias
 ```
 
-Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user.coi.alias` metadata on each container. `coi list` shows aliases next to container names. When `[container] alias` names an alias that `~/.coi/aliases.json` registers to another workspace, `coi shell` fails with `alias conflict: ...` before it creates a container.
+Aliases are registered in `~/.coi/aliases.json` on first use and stored as `user.coi.alias` metadata on each container. `coi list` shows aliases next to container names. When `[container] alias` names an alias that `~/.coi/aliases.json` registers to another workspace, `coi shell` fails with `alias conflict: ...` before it creates a container. Without `$HOME`, `aliases.json` lives in coi's per-user runtime directory instead of `~/.coi` (see [Configuration - Without `$HOME`](Configuration#without-home)); when that directory is refused, loading the registry fails with `failed to locate alias registry: <reason>`.
 
 `coi shell <alias>` always uses the alias's workspace. If `-w` names another directory (compared as an absolute path), coi ignores it and prints `Warning: alias '<alias>' uses workspace <dir>; ignoring -w <dir>` on stderr.
 

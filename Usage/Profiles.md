@@ -27,6 +27,8 @@ Profile directories are scanned in these locations:
 | `./.coi/profiles/NAME/config.toml` | project (untrusted) |
 | `$(dirname $COI_CONFIG)/profiles/NAME/config.toml` | when `COI_CONFIG` is set (trusted) |
 
+When `$HOME` is unset or empty, the user location is coi's per-user runtime directory (`$XDG_RUNTIME_DIR/coi`, else `/tmp/coi-<uid>`), and profiles there are untrusted, like project profiles: see [Configuration - Without `$HOME`](Configuration#without-home).
+
 `coi profile`, `coi health`, `coi build` and `coi clean` read every profile. Every other command reads only the profile it applies and the profiles it inherits from. The applied profile is the one given with `--profile`, an alias-saved or `--resume`-remembered profile, or the [`[defaults] profile`](#selecting-the-profile-a-bare-coi-uses-defaults-profile), which `coi shell`, `coi run`, `coi attach`, `coi monitor`, `coi snapshot` and `coi container launch/start` apply. `coi clean` takes only the `[clean]` section of the `[defaults] profile` (see [Clean Up](Container-Operations#clean-up)). One exception: `coi shell --resume` (or `--continue`) without `--profile` or an alias-saved profile also reads the `[defaults] profile`, even when it applies the `--resume`-remembered profile. A command that applies no profile, such as `coi container list` or `coi version`, reads none.
 
 A profile with invalid TOML or a setting the [JSON Schema](#json-schema) rejects fails `coi profile`, `coi build` and `coi clean`. Any other command fails on it only when it reads that profile: when it applies that profile or one that inherits from it, or in the `coi shell --resume` case above. In both cases the error contains `invalid configuration:` and the exit code is `5` (see [Exit Codes](Container-Operations#exit-codes)). `coi health` does not fail on it unless it applies that profile: it uses the default config instead.
@@ -477,7 +479,7 @@ Flags (profiles are authored by editing their `config.toml`; there are no `--ima
 - `--user` - force creation in `~/.coi/profiles/`
 - `--project` - force creation in `./.coi/profiles/`
 
-Without `--user`/`--project`, the location auto-detects: project `.coi/` if it exists, otherwise `~/.coi/`. Settings like `[container] image` / `persistent` are edited into the created `config.toml` afterwards (`coi profile edit <name>`).
+Without `--user`/`--project`, the location auto-detects: project `.coi/` if it exists, otherwise `~/.coi/`. Without `$HOME`, `--user` fails with `cannot determine home directory: <reason>`, and so does the auto-detected user location when the workspace has no `.coi/`; `coi profile create` never writes to the per-user runtime directory (see [Configuration - Without `$HOME`](Configuration#without-home)). Settings like `[container] image` / `persistent` are edited into the created `config.toml` afterwards (`coi profile edit <name>`).
 
 ### Edit a Profile
 

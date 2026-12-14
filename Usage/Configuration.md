@@ -10,6 +10,29 @@ Coi uses TOML configuration files. The primary user config lives at:
 
 Create this file manually, or run `coi profile create default` to write a commented starter (it never overwrites an existing file). See the [Full Config Reference](#full-config-reference) below for a complete example you can copy and trim down.
 
+## Without `$HOME`
+
+When `$HOME` is unset or empty (a service account, a cron job, a systemd unit), coi has no home directory. It then keeps its user files in a per-user directory instead of `~/.coi`:
+
+1. `$XDG_RUNTIME_DIR/coi`, when `$XDG_RUNTIME_DIR` is set to an absolute path
+2. otherwise `/tmp/coi-<uid>`, where `<uid>` is the current uid
+
+coi creates the directory with mode `0700`. It holds the user config `config.toml`, the user profiles under `profiles/`, `aliases.json` and `immutable-locks/`. With `$HOME` set, all of these stay under `~/.coi`.
+
+The user config and the user profiles in that directory are untrusted, like a project config: what a project config cannot set, they cannot set either (see [What You Can Set In `.coi/config.toml`](#what-you-can-set-in-coiconfigtoml) and [Profiles - Directory Structure](Profiles#directory-structure)). `$COI_CONFIG` stays trusted.
+
+When that directory cannot be created or checked, or an existing one is not a directory, belongs to another user or is group or world writable, coi refuses it. Every config load then prints one line on stderr — `WARNING: user config and profiles not loaded: <reason>` — and loads no user config and no user profiles; the project config and `$COI_CONFIG` still load. The `<reason>` is one of:
+
+```text
+failed to create runtime directory: <reason>
+failed to check runtime directory: <reason>
+runtime directory <dir> is not a directory; remove it or set $HOME
+runtime directory <dir> belongs to uid <N>, not to the current user (uid <M>); remove it or set $HOME
+runtime directory <dir> is group or world writable (mode <NNNN>); run chmod 700 on it or set $HOME
+```
+
+Reading `aliases.json` then fails with `failed to locate alias registry: <reason>`, and saving an immutable-lock manifest fails, logged as `Warning: Failed to save immutable manifest: locate manifest dir: <reason>`.
+
 ## Configuration Hierarchy
 
 Settings are loaded in order, with later sources overriding earlier ones:
