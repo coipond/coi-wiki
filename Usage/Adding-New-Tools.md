@@ -26,6 +26,9 @@ config_dir = ".mytool"                  # relative to the home directory
 config_files = ["config.json"]          # relative to config_dir
 sandbox_settings_file = "settings.json" # a JSON file in config_dir
 auto_context_file = "CONTEXT.md"        # in config_dir, gets the sandbox context
+skills_dir = ".mytool/skills"           # skills directory, relative to the home directory
+memory_paths = ["memory"]               # in config_dir, [tool] memory = "fresh" removes them
+session_excluded_files = ["server.key"] # in config_dir, left out of the saved session
 
 [sandbox_settings]
 auto_approve = true
@@ -35,6 +38,10 @@ MYTOOL_HISTORY = "{workspace}/.mytool-history"
 
 [session]
 files = "sessions/*.json"
+
+[[data_dirs]]
+name = "history"                        # unique name
+path = ".mytool/history"                # relative to the home directory
 ```
 
 The names and arguments in this example are placeholders: use the ones your tool takes.
@@ -53,6 +60,11 @@ The names and arguments in this example are placeholders: use the ones your tool
 | `auto_context_file` | A file in `config_dir` that gets the [sandbox context](Sandbox-Context#auto-context-injection). Without it, the tool gets no auto-context. |
 | `[env]` | Environment variables for the tool in the container. |
 | `[session] files` | A glob in `config_dir`. The base name of the newest matching file, without its extension, is the session ID that `resume_args` gets. |
+| `skills_dir` | The tool's skills directory, relative to the home directory. [`[tool] skills`](Configuration#installing-skills-skills) copies each listed folder into it. |
+| `memory_paths` | Paths in `config_dir` that hold the tool's memory of earlier sessions. [`[tool] memory = "fresh"`](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) removes them before a new session in a reused persistent container. |
+| `[[data_dirs]]` | A container directory whose data must survive ephemeral containers without living in the workspace. Each entry has a `name` and a `path` relative to the home directory: coi mounts a per-workspace host directory (`~/.coi/tool-data/<tool>/<workspace-hash>/<name>`) over it. |
+| `session_excluded_files` | Files in `config_dir` that coi leaves out of a saved session. |
+| `sqlite_wal_files` | SQLite DBs in `config_dir` that run in WAL mode. On resume, coi removes the container's `<db>-wal` and `<db>-shm` before it pushes a DB the host has. Each DB and its `<db>-wal` must be in `config_files`. |
 
 Placeholders:
 
@@ -63,8 +75,11 @@ Rules:
 
 - The directory name must match `^[a-z0-9][a-z0-9_-]*$`.
 - Each argument may contain only letters, digits and `._:/@+=,{}-`: no whitespace, quotes or `$`.
-- `config_dir`, `config_files`, `sandbox_settings_file`, `auto_context_file` and `[session] files` must be relative paths inside their directory, and not the directory itself (`.`).
-- `config_files`, `sandbox_settings_file`, `auto_context_file` and `[session] files` need `config_dir`.
+- `config_dir`, `config_files`, `sandbox_settings_file`, `auto_context_file`, `skills_dir`, `memory_paths`, `session_excluded_files`, `sqlite_wal_files`, each `[[data_dirs]] path` and `[session] files` must be relative paths inside their directory, and not the directory itself (`.`).
+- `config_files`, `sandbox_settings_file`, `auto_context_file`, `memory_paths`, `session_excluded_files`, `sqlite_wal_files` and `[session] files` need `config_dir`.
+- Each `memory_paths` entry may contain only letters, digits and `._/@+,=:-`: no whitespace, quotes, globs or `$`.
+- Each `[[data_dirs]]` needs a `name` matching `^[a-z0-9][a-z0-9_-]*$` and a `path`; no two entries may share a `name` or a `path`. `from_workspace` and `from_container` are for built-in tools only: using one in a declared tool is an error.
+- Each `sqlite_wal_files` DB and its `<db>-wal` must be in `config_files`.
 - Each `[env]` name must be a valid variable name, `^[A-Za-z_][A-Za-z0-9_]*$`.
 - `[session] files` must be a valid glob.
 - An unknown key is an error.
@@ -77,9 +92,12 @@ With an invalid definition, `coi shell` and `coi tool spec` fail with exit code 
 - **Symlinks work.** `~/.coi/tools/<name>` can be a symlink to a directory, for example from a dotfile manager.
 - **`coi build` does not install it.** Install the binary with [`[container.build]`](Image-Management#creating-custom-images) `script` or `commands`, or with [`[tool] pre_launch`](Configuration#running-commands-before-the-agent-pre_launch). `coi build` warns about this when the configured tool is a declared tool, and a launch without the binary says so (see [Tool Not Installed](Supported-Tools#tool-not-installed)).
 - **The same session handling as a built-in.** A declared tool gets the same git identity, credentials and session save. Its saved sessions are in `~/.coi/sessions-<name>/`, and `coi list`, `coi clean --sessions` and `coi df` find them also when another tool is configured.
+- **`[tool] skills` installs into `skills_dir`.** coi copies each [`[tool] skills`](Configuration#installing-skills-skills) folder into the tool's `skills_dir`. A tool without a skills directory skips the whole list with the warning `[tool] skills ignored: <name> has no skills directory`.
 - **No prompt support.** A declared tool cannot run `coi run --prompt` (it exits with code 2), and `coi tool spec` does not put the prompt in the launch command: it returns the prompt file path for [out-of-band delivery](Headless-Orchestration#prompt-delivery-for-tools-that-cannot-embed-it).
 
 ## Built-in Tools in Go
+
+A built-in tool reads its data from an embedded `tool.toml` definition, `internal/tool/builtin/<name>/tool.toml`, in the same format as `~/.coi/tools`. Instead of `config_dir` it sets `bundle = "<credential bundle>"`: the config directory and its files come from that bundle, not from the file. Go code keeps what the file cannot say (for example opencode's launch args, sandbox settings and session discovery: see the comment in `builtin/opencode/tool.toml`) and reads the rest from the definition with `mustBuiltin`.
 
 A built-in tool implements the `Tool` interface:
 
@@ -140,6 +158,34 @@ Tools that reference the context file path in their config (like OpenCode's `ins
 type ToolWithAutoContextPath interface {
     Tool
     SetAutoContextPath(path string)  // Absolute path to sandbox context file
+}
+```
+
+These interfaces match the `skills_dir`, `memory_paths`, `[[data_dirs]]`, `session_excluded_files` and `sqlite_wal_files` keys: a declared tool implements them all from its definition, and a built-in implements the ones it needs in Go:
+
+```go
+type ToolWithSkillsDir interface {
+    Tool
+    SkillsDir() string                // Skills directory, relative to the home dir
+}
+
+type ToolWithMemoryPaths interface {
+    Tool
+    MemoryPaths() []string            // Paths in the config dir holding memory of earlier sessions
+}
+
+type ToolWithDataDirs interface {
+    Tool
+    DataDirs() []DataDir              // Data dirs backed by per-workspace host dirs
+}
+
+type ToolWithSessionExcludes interface {
+    Tool
+    SessionExcludedFiles() []string   // Paths in the config dir left out of a saved session
+}
+
+type ToolWithSQLiteWALFiles interface {
+    SQLiteWALFiles() []string         // SQLite DBs in WAL mode, as paths inside the config dir
 }
 ```
 
