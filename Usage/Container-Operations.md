@@ -540,7 +540,7 @@ readonly = true
 
 ### Manage `/etc/hosts` at Runtime (`coi hosts`)
 
-`coi hosts add|list|remove <container> …` manages static host entries in a running container's `/etc/hosts`, applying firewall reachability that matches the container's network mode. The firewall hole is removed with the container's network isolation, and the `/etc/hosts` line is cleared at the next session setup or goes with a deleted container.
+`coi hosts add|list|remove <container> …` manages static host entries in a running container's `/etc/hosts`, applying firewall reachability that matches the container's network mode. The entries are cleared at the next session setup or go with a deleted container; the firewall hole is also removed when the container's network rules are torn down.
 
 ```bash
 coi hosts add my-container 10.0.0.5 db.internal   # add an IP → hostname(s) mapping
