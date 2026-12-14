@@ -94,7 +94,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[env_commands]` | map | Env vars minted from host commands at session start (`VAR = "~/bin/mint.sh"`). **Trusted-scope only** — stripped from an untrusted project profile |
 | `env_command_timeout` | string | Profile-root duration bounding each `[env_commands]` invocation (e.g. `"5s"`; default `30s`). **Trusted-scope only**. Echoed by `coi profile info` |
 | `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name), `shutdown_timeout`, `ready_timeout`, `docker` (default `true`), `stale_base_check` (`"warn"` default, `"error"`, `"off"`), `keep_on_failed_save` (default `false`), `delete_protection` (default `false`, echoed by `coi profile info` when set; see [Container Operations - Start/Stop/Delete](Container-Operations#startstopdelete))). `session_name` and `docker = true` are **trusted-scope only** — stripped from a project profile; `delete_protection = true` is honored from a project config and prints a note |
-| `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode2/pi, `cloud_init` — default `false`). When `coi build` builds `coi-default`, a profile without this section inherits the top-level `agents`, `base`, `compression` and `cloud_init` |
+| `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode2/pi, `cloud_init` — default `false`). When `coi build` builds `coi-default`, this section merges field by field over the top-level one: a profile that sets only some of `agents`, `base`, `compression` and `cloud_init` inherits the rest |
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`, `pre_launch`, `skills` (see [Installing Skills](Configuration#installing-skills-skills)), `memory` (`"keep"` default, `"fresh"`)). `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope only** — stripped (with a warning) from a project profile, since they read host files into the container or run commands at every session start |
 | `[tool.claude]` | section | Claude-specific settings (`model`, `effort_level`); `model` is delivered to Claude Code as `ANTHROPIC_MODEL` |
@@ -341,16 +341,21 @@ replace it, run `coi shell <alias> --profile <name>` once, or remove its `"profi
 with a warning — a cloned or agent-planted repo cannot silently redirect your no-flag
 default to a weaker profile.
 
-**Unknown name is a hard error where it is applied.** If `[defaults] profile`
-names a profile that does not exist, the error surfaces when a command that
-applies it runs: a session command (`coi shell` / `coi run`), or `coi build`
-resolving its default source — a bare `coi build`, or `coi build --all`
-(which ignores `--profile`). The message points at `coi profile list`. Commands
-that apply no profile (`coi list`, `coi kill`, `coi profile list`, …) keep working,
-since they never apply a profile and should not break over a typo in it.
+**Unknown name is a hard error for `coi shell`, `coi run` and `coi build`.** If
+`[defaults] profile` names a profile that does not exist, `coi shell` / `coi run`
+fail when they apply it, and so does `coi build` when it resolves its default
+source — a bare `coi build`, or `coi build --all` (which ignores `--profile`);
+`coi build --profile <name>` without `--all` never reads the `[defaults] profile`.
+The message points at `coi profile list`. The other commands that apply it
+(`coi attach`, `coi monitor`, `coi snapshot`, `coi container launch/start`, and
+`coi clean` for its `[clean]` section) only warn and continue: they are the
+recovery tools. A command that applies no profile (`coi list`, `coi kill`,
+`coi profile list`, …) is unaffected.
 
-Applies to the session-launching commands (`coi shell`, `coi run`) and, when it maps
-to `coi-default`, to `coi build` (see [Image Management](Image-Management)).
+Applies to the session-launching commands (`coi shell`, `coi run`), to `coi attach`,
+`coi monitor`, `coi snapshot` and `coi container launch/start`, to `coi clean` (its
+`[clean]` section only), and to `coi build` when it maps to `coi-default` (see
+[Image Management](Image-Management)).
 
 ### Built-in `hardened` Profile (Safe-Open for Untrusted Repos)
 
