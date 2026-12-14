@@ -167,12 +167,14 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Diagnosis:**
 
 ```bash
-# Check the audit log (persists after container is killed)
+# Check the audit log (persists after the container is gone; aged entries are pruned by default)
 cat ~/.coi/audit/<container-name>.jsonl
 
 # Look for CRITICAL-level threats
 cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
 ```
+
+Entries older than `[monitoring] audit_log_retention_days` are pruned; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).
 
 **Resolution:**
 
@@ -241,11 +243,11 @@ incus exec <container-name> -- chown -R <your-uid>:<your-uid> /home/code
 
 ## Security Settings Silently Disabled
 
-**Symptom:** Security features like `block_private_networks`, `auto_pause_on_high`, or `auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
+**Symptom:** Security features like `[network] block_private_networks`, `[monitoring] auto_pause_on_high`, or `[monitoring] auto_kill_on_critical` appear to be disabled even though you have not explicitly turned them off.
 
-**Cause:** A config layer of higher priority sets the field to `false`, or another setting overrides it: for example, `allow_local_network_access = true` turns private-network blocking off while `block_private_networks` stays `true`.
+**Cause:** A config layer of higher priority sets the field to `false`, or another setting overrides it: for example, `[network] allow_local_network_access = true` turns private-network blocking off while `block_private_networks` stays `true`.
 
-**Fix:** A field that a config file omits does not override the value from a lower-priority layer. Find the layer that sets the field to `false`, or the overriding setting, and remove it. A project config's `block_private_networks = false` is ignored with a warning.
+**Fix:** A field that a config file omits does not override the value from a lower-priority layer. Find the layer that sets the field to `false`, or the overriding setting, and remove it. A project config's `[network] block_private_networks = false` is ignored with a warning.
 
 **Verification:** Check that your security settings are applied:
 
@@ -448,7 +450,7 @@ coi health
 
 **What to do:**
 
-1. If `coi list` still shows the container, delete it: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that).
+1. If `coi list` still shows the container, delete it: `coi kill <container>` (running or stopped). `coi clean` also deletes it if it is stopped and not persistent, together with every other stopped Coi container that is not persistent (with [`[clean] stopped_older_than`](Container-Operations#clean-up) set, only stopped containers last started longer ago than that). A delete-protected container is the exception: `coi clean` never deletes it — no clean flag overrides protection — and `coi kill` stops it and keeps it unless it is ephemeral (Incus deletes an ephemeral container on stop), printing `stopped, kept (delete-protected)`. To delete one, run `coi container unprotect <name>` first (see [Container Operations - Start/Stop/Delete](Container-Operations#startstopdelete)); a protection key set through an Incus profile must be removed from that profile.
 2. Run `coi clean`. It clears the immutable bits of containers that no longer exist, using the records in `~/.coi/immutable-locks/`. When it finds stopped Coi containers, it first asks before it deletes them; if you answer no, it stops before it clears the bits.
 
 ## Incus Is Not Available
