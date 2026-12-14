@@ -444,7 +444,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 [monitoring.nft]
 # enabled = false                  # Enable nftables network monitoring
 # rate_limit_per_second = 100
-# dns_query_threshold = 100        # Alert if >N port-53 packets/min
+# dns_query_threshold = 100        # Alert if >N logged port-53 packets/min
 # log_dns_queries = true
 # lima_host = ""                   # Lima host for macOS (e.g., "lima-default")
 
