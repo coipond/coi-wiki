@@ -147,7 +147,7 @@ The system responds based on threat severity:
 1. **Log**: Record the event for later review
 2. **Alert**: Display warning to user in real-time
 3. **Pause**: Suspend the container (user can resume it with `coi unfreeze` or kill it)
-4. **Kill**: Delete the container immediately (`incus delete --force`): everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive. A persistent container (`[container] persistent = true`, or marked with [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist)) is paused instead and kept: the security notice names the threat and says the container was not deleted because it is persistent, and `coi list` shows `Reason: monitor:<threat title>`. When coi cannot read whether the container is persistent, it deletes it
+4. **Kill**: Delete the container immediately (`incus delete --force`): everything installed or changed inside it is lost. The workspace, other host directories mounted into the container and a [`forensics_on_kill`](#preserving-a-killed-container-for-forensics-forensics_on_kill) copy survive. A persistent container (`[container] persistent = true`, or marked with [`coi persist`](Container-Lifecycle-and-Sessions#coi-persist)) is paused instead and kept: the security notice names the threat and says the container was not deleted because it is persistent, and `coi list` shows `Reason: monitor:<threat title>`. When coi cannot read whether the container is persistent, it goes to the kill. A delete-protected container that reaches the kill is stopped and kept, unless it is ephemeral (Incus deletes an ephemeral container on stop regardless): it gets the notice `Container <name> STOPPED, not deleted because it is delete-protected, due to critical security threat. To delete it: coi container unprotect <name>` instead of the KILLED notice (see [Container Operations - Start/Stop/Delete](Container-Operations#startstopdelete))
 
 ### Unfreezing Paused Containers
 
@@ -180,7 +180,9 @@ With `auto_pause_on_high` enabled:
 An auto-kill fires exactly when the container's state is most worth
 investigating — but by default the killed container is deleted, so only the
 audit log, the workspace and other host directories mounted into it survive. A
-persistent container is paused instead of killed, so no copy is made. Set
+persistent container is paused instead of killed, so no copy is made. A
+delete-protected container that reaches the kill is stopped and kept unless it
+is ephemeral (see [Automated Response](#automated-response)). Set
 `forensics_on_kill = true` to keep the evidence:
 
 ```toml
@@ -205,9 +207,11 @@ incus delete --force <name>               # dispose when finished
 
 At most 3 copies are kept per container (oldest pruned) so repeated incidents
 cannot fill the pool; on a btrfs/zfs pool each copy is a near-instant COW
-reflink. It is off by default because preserving a container on every kill
-would otherwise accumulate stopped containers — enable it deliberately when you
-want post-incident forensics.
+reflink. A copy of a delete-protected container is made with both protection
+keys (`security.protection.delete` and `user.coi.delete_protection`) set to
+`false`, so the pruning can delete it. It is off by default because preserving
+a container on every kill would otherwise accumulate stopped containers —
+enable it deliberately when you want post-incident forensics.
 
 ### Interpreter one-liner policy (`reverse_shell_one_liners`)
 
