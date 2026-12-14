@@ -29,7 +29,7 @@ Profile directories are scanned in these locations:
 
 When `$HOME` is unset or empty, the user location is coi's per-user runtime directory (`$XDG_RUNTIME_DIR/coi`, else `/tmp/coi-<uid>`), and profiles there are untrusted, like project profiles — unless `$COI_CONFIG` points at a file in that directory (see [Configuration - Without `$HOME`](Configuration#without-home)).
 
-`coi profile`, `coi health`, `coi build` and `coi clean` read every profile. Every other command reads only the profile it applies and the profiles it inherits from. The applied profile is the one given with `--profile`, an alias-saved or `--resume`-remembered profile, or the [`[defaults] profile`](#selecting-the-profile-a-bare-coi-uses-defaults-profile), which `coi shell`, `coi run`, `coi attach`, `coi monitor`, `coi snapshot` and `coi container launch/start` apply. `coi build` uses it too, but only when it maps to `coi-default` (its `[container] image` is unset or `coi-default`); a `[defaults] profile` with its own image does not change what a bare `coi build` produces. `coi clean` takes only the `[clean]` section of the `[defaults] profile` (see [Clean Up](Container-Operations#clean-up)). One exception: `coi shell --resume` (or `--continue`) without `--profile` or an alias-saved profile also reads the `[defaults] profile`, even when it applies the `--resume`-remembered profile. A command that applies no profile, such as `coi container list` or `coi version`, reads none.
+`coi profile`, `coi health`, `coi build` and `coi clean` read every profile. Every other command reads only the profile it applies and the profiles it inherits from. The applied profile is the one given with `--profile`, an alias-saved or `--resume`-remembered profile, or the [`[defaults] profile`](#selecting-the-profile-a-bare-coi-uses-defaults-profile), which `coi shell`, `coi run`, `coi attach`, `coi monitor`, `coi snapshot`, `coi freeze` (without a container name) and `coi container launch/start` apply. `coi build` uses it too, but only when the image it resolves to is unset or `coi-default`; a `[defaults] profile` with its own image does not change what a bare `coi build` produces. `coi clean` takes only the `[clean]` section of the `[defaults] profile` (see [Clean Up](Container-Operations#clean-up)). One exception: `coi shell --resume` (or `--continue`) without `--profile` or an alias-saved profile also reads the `[defaults] profile`, even when it applies the `--resume`-remembered profile. A command that applies no profile, such as `coi container list` or `coi version`, reads none.
 
 A profile with invalid TOML or a setting the [JSON Schema](#json-schema) rejects fails `coi profile`, `coi build` and `coi clean`. Any other command fails on it only when it reads that profile: when it applies that profile or one that inherits from it, or in the `coi shell --resume` case above. In both cases the error contains `invalid configuration:` and the exit code is `5` (see [Exit Codes](Container-Operations#exit-codes)). `coi health` does not fail on it unless it applies that profile: it uses the default config instead.
 
@@ -347,15 +347,15 @@ fail when they apply it, and so does `coi build` when it resolves its default
 source — a bare `coi build`, or `coi build --all` (which ignores `--profile`);
 `coi build --profile <name>` without `--all` never reads the `[defaults] profile`.
 The message points at `coi profile list`. The other commands that apply it
-(`coi attach`, `coi monitor`, `coi snapshot`, `coi container launch/start`, and
-`coi clean` for its `[clean]` section) only warn and continue: they are the
-recovery tools. A command that applies no profile (`coi list`, `coi kill`,
-`coi profile list`, …) is unaffected.
+(`coi attach`, `coi monitor`, `coi snapshot`, `coi freeze` without a container name,
+`coi container launch/start`, and `coi clean` for its `[clean]` section) only warn
+and continue: they are the recovery tools. A command that applies no profile
+(`coi list`, `coi kill`, `coi profile list`, …) is unaffected.
 
 Applies to the session-launching commands (`coi shell`, `coi run`), to `coi attach`,
-`coi monitor`, `coi snapshot` and `coi container launch/start`, to `coi clean` (its
-`[clean]` section only), and to `coi build` when it maps to `coi-default` (see
-[Image Management](Image-Management)).
+`coi monitor`, `coi snapshot`, `coi freeze` (without a container name) and
+`coi container launch/start`, to `coi clean` (its `[clean]` section only), and to
+`coi build` when it maps to `coi-default` (see [Image Management](Image-Management)).
 
 ### Built-in `hardened` Profile (Safe-Open for Untrusted Repos)
 
