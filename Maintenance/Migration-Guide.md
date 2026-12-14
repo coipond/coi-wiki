@@ -2,6 +2,12 @@
 
 This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
+# Upgrading from 0.19
+
+## Breaking: Config and Profiles
+
+- **Without `$HOME`, the user config, profiles, `aliases.json` and immutable-lock manifests are in a per-user directory** - they were read from `/tmp/.coi`, a directory any user on the host can create, so a `/tmp/.coi/config.toml` written by another user was loaded as yours. They now live in `$XDG_RUNTIME_DIR/coi` when `$XDG_RUNTIME_DIR` is an absolute path, else in `/tmp/coi-<uid>` (created with mode `0700`). Move your `config.toml`, `profiles/` and `aliases.json` from `/tmp/.coi` to that directory; coi does not read `/tmp/.coi`. While that directory cannot be created or checked, or an existing one is not a directory, belongs to another user or is group or world writable, coi prints `WARNING: user config and profiles not loaded: <reason>` on stderr and loads no user config and no user profiles. A path locked under a manifest in `/tmp/.coi/immutable-locks` stays immutable until you run `sudo chattr -R -i <path>` on it. See [Configuration - Without `$HOME`](Configuration#without-home).
+
 # Upgrading to 0.19
 
 0.19.0 makes usage errors exit `2`, gives the default profile CPU, memory and process limits, keeps stopped persistent containers out of `coi clean`, refuses to start `open` mode when it cannot block the cloud metadata endpoint, and widens what the security monitor flags and what coi mounts read-only. Check any script that tests coi's exit codes or reads `coi container exec --capture` output.
