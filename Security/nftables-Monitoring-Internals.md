@@ -195,11 +195,11 @@ NetworkEvent{
    - each LOG rule a logged packet matches writes its own line; the reader
      forwards only the first, so a packet logged by several rules is checked
      once and a flagged one writes one threat and audit record
-   - exception: two rules share the NFT_SUSPICIOUS prefix, so a TCP packet to
-     a private or metadata address on a suspicious port is logged twice; both
-     lines are forwarded, so it is checked twice and a flagged one writes two
-     audit records (the second as deduplicated), unless the first event kills
-     the container
+   - exception: two rules share the NFT_SUSPICIOUS prefix, so that prefix
+     appears twice for a TCP packet to a private or metadata address on a
+     suspicious port; the reader makes two events from that packet, so it is
+     checked twice and a flagged one writes two audit records (the second as
+     deduplicated), unless the first event kills the container
 5. NetworkDetector analyzes event (the first check that matches decides):
    - IsPrivateNetworkIP(dst) → HIGH (not in open mode; WARNING when the
      firewall rejects the attempt, HIGH again for a burst of them)
