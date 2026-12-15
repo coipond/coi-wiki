@@ -42,7 +42,7 @@ The JSON output sets `image_outdated` to `true` for that container (`false` for 
 
 The JSON output also has `delete_protected`: `true` for a delete-protected container, `false` for the others (see [Start/Stop/Delete](#startstopdelete)).
 
-With `--all`, the JSON output also has a `saved_sessions` array with the saved sessions of the configured tool (in `~/.coi/sessions-<tool>/`), when it has at least one. Each entry has `ID`, `SavedAt` and `Workspace`, and these keys, which `coi shell` writes to the session's `metadata.json` when the session starts:
+With `--all`, the JSON output also has a `saved_sessions` array with the saved sessions of the configured tool (in `~/.coi/sessions-<tool>/`), when it has at least one. Each entry has `id`, `saved_at` and `workspace`, and these keys, which `coi shell` writes to the session's `metadata.json` when the session starts:
 
 - `coi_version`: the coi version that ran the session.
 - `tool`: the name of the AI tool, for example `claude`.
@@ -559,7 +559,7 @@ readonly = true
 
 ### Manage `/etc/hosts` at Runtime (`coi hosts`)
 
-`coi hosts add|list|remove <container> …` manages static host entries in a running container's `/etc/hosts`, applying firewall reachability that matches the container's network mode. Entries are session-scoped (torn down when the container stops).
+`coi hosts add|list|remove <container> …` manages static host entries in a running container's `/etc/hosts`, applying firewall reachability that matches the container's network mode. The entries are cleared at the next session setup or go with a deleted container; the firewall hole is also removed when the container's network rules are torn down.
 
 ```bash
 coi hosts add my-container 10.0.0.5 db.internal   # add an IP → hostname(s) mapping
