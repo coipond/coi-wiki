@@ -230,13 +230,13 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other va
 #                            # (e.g. a wrapper script); it receives the tool's usual arguments.
 #                            # A plain command name or path — no spaces or shell syntax.
 # Commands run inside the container, in order, before the tool starts in
-# `coi shell` — e.g. keep the agent current without rebuilding the image.
+# `coi shell` — e.g. install the workspace's dependencies.
 # Output shows in the session; each command gets 5 minutes (it and anything it
 # started are stopped after that); a failing or slow command is reported and
 # the tool starts anyway; Ctrl+C skips the rest. Commands get no terminal input.
 # TRUSTED-SCOPE ONLY: ignored (with a warning) from a project ./.coi/config.toml
 # or a project profile. See "Running commands before the agent" below.
-# pre_launch = ["claude update"]
+# pre_launch = ["npm install"]
 # Host skill folders (each holding a SKILL.md), copied read-only into the
 # selected tool's skills directory at every launch. TRUSTED-SCOPE ONLY.
 # See "Installing Skills" below.
@@ -535,7 +535,7 @@ coi shell \
 **Shell-only flags:**
 
 ```bash
-coi shell --debug          # Launch bash instead of AI tool (for debugging)
+coi shell --no-tool        # Set up the container as usual, run bash instead of the AI tool (--debug is the same flag)
 coi shell --background     # Run in background
 coi shell --container NAME # Target specific container
 coi shell --json           # Print the effective grants as one JSON line on stderr
@@ -666,18 +666,19 @@ The value must be a plain command name or path (letters, digits and `._:/@+-`; n
 
 ## Running Commands Before the Agent (`pre_launch`)
 
-`[tool] pre_launch` runs commands inside the container, in order, every time `coi shell` starts the tool — for example to keep the agent current without rebuilding the image:
+`[tool] pre_launch` runs commands inside the container, in order, every time `coi shell` starts the tool — for example to install the workspace's dependencies:
 
 ```toml
 # ~/.coi/config.toml (or a profile under ~/.coi/profiles)
 [tool]
-pre_launch = ["claude update"]
+pre_launch = ["npm install"]
 ```
 
 - Each entry is a full shell command, so it can also run a script with arguments: `pre_launch = ["/workspace/scripts/before-agent.sh --quiet"]`.
 - Commands run as the container user, in the workspace, with the session's environment. Their output shows in the session.
 - Each command gets **5 minutes**; after that it is stopped (anything it left running in the background may keep running). A failing or timed-out command is reported and the next one runs; the tool **always starts**. Ctrl+C skips the current command and the remaining ones, and the tool starts right away.
 - Commands get no terminal input, so they must not prompt.
+- `claude update` here does not change the claude coi starts: without [`[tool] binary`](#replacing-the-tools-executable-binary), coi launches the version pinned in the image (see [Supported Tools → Keeping Tools Up to Date](Supported-Tools#keeping-tools-up-to-date)).
 - It applies to `coi shell` (new sessions, re-launching into an existing tmux session, and `[shell.tmux] enabled = false`), not to headless `coi run`.
 - **Trusted-scope only.** Commands that run automatically at every session start are honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` or `$(dirname $COI_CONFIG)/profiles` — never from a project's `.coi/config.toml` or a project profile, where they are ignored with a warning (a cloned repo can't switch them on).
 

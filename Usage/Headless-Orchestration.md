@@ -194,9 +194,9 @@ for Claude Code, `hooks` such as `PreToolUse`, `Stop` and `SessionEnd` in
 `~/.claude/settings.json`, with their scripts under `~/.claude/hooks/`. coi
 installs no tool hooks of its own. Write yours into the container:
 
-1. Start the container with `coi shell --debug --background`. Without
-   `--debug`, `--background` also starts the tool in coi's own tmux session,
-   before your hooks exist, so that instance runs without them. With `--debug`
+1. Start the container with `coi shell --no-tool --background`. Without
+   `--no-tool`, `--background` also starts the tool in coi's own tmux session,
+   before your hooks exist, so that instance runs without them. With `--no-tool`
    the session runs `bash` instead of the tool. coi prints the container name
    (see [Container Naming](Container-Lifecycle-and-Sessions#container-naming));
    steps 2 and 3 use it as `<ctr>`.

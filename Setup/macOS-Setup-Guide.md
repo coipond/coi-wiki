@@ -4,6 +4,51 @@ Coi can run on macOS by using Incus inside a [Colima](https://github.com/abiosof
 
 **Automatic Environment Detection**: Coi automatically detects when running inside a Colima, Lima, or OrbStack VM and adjusts its UID-mapping configuration accordingly. No UID-mapping configuration is needed in the normal case — including when your Mac user's UID is not 1000. The rare exception is a start that still fails on idmapped mounts after Coi's automatic `raw.idmap` fallback, or a workspace that mounts but stays unwritable; see [Manual Override](#manual-override).
 
+## One-Command Install (`install-macos.sh`)
+
+`install-macos.sh` sets up Coi in a Lima VM and installs a `coi` command on the Mac that runs Coi in the VM, in the current folder:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install-macos.sh | bash
+```
+
+It needs macOS 13 or later, and [Homebrew](https://brew.sh) when Lima is not installed yet. It shows its plan and waits for RETURN (`--yes` skips this), then:
+
+1. checks free disk space when it creates the VM, and installs Lima with Homebrew when it is missing,
+2. creates (or reuses) a Lima VM named `coi`: Ubuntu 24.04, the Mac's CPU architecture, Apple's Virtualization.framework (`vz`), with your home folder (or `COI_VM_SHARE`) shared read-write at the same path over virtiofs,
+3. runs the Linux `install.sh` inside the VM, unattended (it sets up a btrfs storage pool, see [Storage on Lima and Colima](#storage-on-lima-and-colima)),
+4. restarts the VM once so the `incus-admin` group applies, and builds the Coi image,
+5. installs the `coi` command on the Mac (in `/usr/local/bin` by default).
+
+The full output goes to `~/Library/Logs/coi-install-macos.log`. Running the script again reuses the VM and updates Coi in it.
+
+Your projects must be under the shared folder: from a folder outside it, the Mac's `coi` command stops with an error. The VM can read and write everything in the shared folder; it is not an extra security boundary, the container is, as on Linux.
+
+When it creates the VM, the script does not start with less than 15 GiB free on the Mac (`COI_SKIP_DISK_CHECK=1` skips this check). While it runs, it stops the install and exits when the Mac drops below 2 GiB free, with `Error: Your Mac is almost out of disk space (<N> GiB free), so the install stopped before the VM's disk filled up and broke.` Free some space, then run the script again: it reuses the VM and picks up where it stopped. A VM it was still creating is deleted.
+
+| Argument or option | Effect |
+|---|---|
+| `install` (default) | Set up or update |
+| `status` | Show the VM and the `coi` command |
+| `uninstall` | Delete the VM (with all Coi containers and images in it) and the `coi` command; files in your home folder and Lima stay |
+| `-y`, `--yes` | Do not stop to confirm the plan, e.g. `curl -fsSL <url> \| bash -s -- --yes` |
+| `--skip-build` | Do not run `coi build` at the end |
+| `-v`, `--verbose` | Show every command's output instead of spinners |
+| `-h`, `--help` | List every option and variable |
+
+`COI_VM_NAME` (default `coi`) names the VM that the script and the Mac's `coi` command use. These variables apply when the VM is created:
+
+| Variable | Default |
+|---|---|
+| `COI_VM_CPUS` | half the Mac's CPUs, 2 to 8 |
+| `COI_VM_MEMORY` | a quarter of the Mac's memory in GiB, 4 to 16 |
+| `COI_VM_DISK` | 60 (GiB) |
+| `COI_VM_SHARE` | your home folder |
+
+`COI_VERSION` picks the Coi release installed in the VM (default: the latest), `COI_BIN_DIR` where the Mac's `coi` command goes, and `COI_LOG_FILE` the log file.
+
+To set up the VM by hand instead, see [Setup Instructions](#setup-instructions) (Colima) or [OrbStack](#orbstack).
+
 ## How It Works
 
 Coi has two independent mechanisms that make workspace ownership come out right on a Mac VM, both automatic:
@@ -231,6 +276,10 @@ curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | bas
 coi build
 coi shell
 ```
+
+### Storage on Lima and Colima
+
+In a Lima or Colima VM that shares folders over virtiofs (the installer checks `/proc/mounts`), Coi's installer sets up a btrfs storage pool instead of ZFS: ZFS's cache can take up to half of the VM's memory. `install-macos.sh` creates such a VM.
 
 ## OrbStack
 

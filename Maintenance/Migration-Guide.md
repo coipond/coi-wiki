@@ -2,15 +2,42 @@
 
 This page documents breaking changes between Coi versions and how to migrate. Check this page after a `coi update` if the release notes mention configuration or behavior changes.
 
-# Upgrading from 0.19
+# Upgrading from 0.20
+
+## Breaking: Tools in the Image
+
+- **The image installs claude, codex, omp, goose and opencode (v1) with mise, at pinned versions** - `coi build` ran the claude, codex and omp install scripts and downloaded the newest OpenCode v1 release, so each build got the latest release. Now each tool is installed at a version pinned in coi, under `~/.local/share/coi/agents-mise/installs`, and `/usr/local/bin/<tool>` links it as before; a newer version comes with a newer coi image. `claude update` still installs the latest release into `~/.local/bin`, but coi starts the pinned claude (unless `[tool] binary` names another executable), so a `[tool] pre_launch = ["claude update"]` no longer changes the claude coi starts. `codex update` fails, and `opencode upgrade` (v1) asks whether to install anyway. The image also installs a pinned OpenCode v2; `opencode2 upgrade` still installs the newest 2.x. Takes effect in containers created from an image built after the update (`coi build --force`). See [Supported Tools - Keeping Tools Up to Date](Supported-Tools#keeping-tools-up-to-date).
+
+# Upgrading to 0.20
+
+0.20.0 changes how `coi build` builds `coi-default`, moves the user config to a per-user directory when `$HOME` is unset, and changes output that scripts may read: `coi list --format json` keys, `coi run` warnings, `coi container exists` and `coi container running` exit codes, and the `coi shell` grants report. `[monitoring] audit_log_retention_days` now prunes the audit log. Check any script that reads these outputs.
+
+```bash
+coi update          # get the 0.20.0 binary
+coi version         # confirm 0.20.0
+```
 
 ## Breaking: Commands
 
 - **`coi list --format json` saved sessions use snake_case keys** - the `saved_sessions` entries use the keys `id`, `saved_at` and `workspace` instead of `ID`, `SavedAt` and `Workspace`; scripts that read the old keys must change. See [Container Operations - List Containers](Container-Operations#list-containers).
+- **`coi container exists` and `coi container running` exit `3` when the Incus check fails** - `1` now always means "no". See [Container Operations - Exit Codes](Container-Operations#exit-codes).
+- **`coi run` warns about untrusted project config in one line per item** - the same warnings as `coi shell`, instead of a four-line `WARNING:` block or a count of dropped credential entries: `Warning: ignoring untrusted mount from <config>: <host> -> <container> (...)`, in the same form for sockets and credential entries, and `Warning: ignoring untrusted <port> from <config> (...)` for ports. On a reused persistent container, dropped mounts give one line instead: `Warning: <N> untrusted mount(s) remain attached from when this container was created; ...`. Scripts that match the old texts must match the new ones. See [Out-of-Workspace Mounts From a Project Config Now Need `coi trust`](#1-out-of-workspace-mounts-from-a-project-config-now-need-coi-trust).
+- **`coi shell --background` refuses an environment variable name that is not a shell name** - as `coi shell` without `--background` does; rename e.g. `MY-VAR` to `MY_VAR`. See [Configuration - Full Config Reference](Configuration#full-config-reference).
+- **Forwarded sockets count as private data in the `coi shell` grants report** - a forwarded SSH agent or `[[sockets]]` entry with public egress now gives a `Risk` row and a `sockets` `exfiltration_risk` item. See [Container Lifecycle and Sessions - Effective Grants at Startup](Container-Lifecycle-and-Sessions#effective-grants-at-startup).
+- **`coi build` builds `coi-default` from the profile applied over `~/.coi/config.toml`, and `--all` builds it once** - a profile without its own `[container.build]` now inherits the top-level build settings. `coi build --all` ignores `--profile`, builds `coi-default` once from `[defaults] profile` (or the top-level config) and each custom alias once, and warns when two profiles set different builds for one alias. See [Image Management - Workflow 2: Profile with Build Script](Image-Management#workflow-2-profile-with-build-script).
+
+## Breaking: Tools in the Image
+
+- **`opencode2 upgrade` refuses OpenCode versions before 2.2.0** - it installs from OpenCode's GitHub releases, which start at 2.2.0, and exits `2` for an older version. Takes effect in containers created from an image built after the update (`coi build --force`). See [Supported Tools - opencode2](Supported-Tools#opencode2-opencode-v2).
 
 ## Breaking: Config and Profiles
 
 - **Without `$HOME`, the user config, profiles, `aliases.json` and immutable-lock manifests are in a per-user directory** - they were read from `/tmp/.coi`, a directory any user on the host can create, so a `/tmp/.coi/config.toml` written by another user was loaded as yours. They now live in `$XDG_RUNTIME_DIR/coi` when `$XDG_RUNTIME_DIR` is an absolute path, else in `/tmp/coi-<uid>` (created with mode `0700`). Move your `config.toml`, `profiles/` and `aliases.json` from `/tmp/.coi` to that directory; coi does not read `/tmp/.coi`. While that directory cannot be created or checked, or an existing one is not a directory, belongs to another user or is group or world writable, coi prints `WARNING: user config and profiles not loaded: <reason>` on stderr and loads no user config and no user profiles. A path locked under a manifest in `/tmp/.coi/immutable-locks` stays immutable until you run `sudo chattr -R -i <path>` on it. See [Configuration - Without `$HOME`](Configuration#without-home).
+
+## Breaking: Security Monitor and Audit Log
+
+- **The network monitor checks a logged packet once, not once per log line** - a forwarded DNS query counted 2 or 3 times toward `dns_query_threshold` and could write duplicate threats. A threshold raised to allow for that can be lowered. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
+- **`[monitoring] audit_log_retention_days` prunes the audit log** - entries older than N days (default 30) are removed by the monitor and `coi clean`; `0` keeps everything. Before, the key was ignored and the logs grew forever. See [Audit Log - Retention and Pruning](Audit-Log#retention-and-pruning).
 
 # Upgrading to 0.19
 
