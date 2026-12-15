@@ -226,6 +226,8 @@ The daemon logs only the network events its detector flags as threats, to:
 
 **Format:** JSON Lines (one JSON object per line)
 
+For the `action` values an audit record can carry, see [Audit Log Field Reference](Audit-Log#audit-log-field-reference).
+
 **Example Entry:**
 
 ```json
