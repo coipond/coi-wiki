@@ -364,6 +364,8 @@ skills = ["~/skills/release"]
 | `codex` | `~/.codex/skills` |
 | `omp`, `goose` | `~/.agents/skills` |
 
+A [declared tool](Adding-New-Tools#declaring-a-tool) with `skills_dir` in its `tool.toml` gets the same install into that directory.
+
 See [Configuration → Installing skills](Configuration#installing-skills-skills) for the rules, including why it does not combine with a skills mount.
 
 ## Tool Not Installed

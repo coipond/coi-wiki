@@ -285,13 +285,13 @@ The exception is unprivileged user namespaces for a non-root user, on hosts that
 | Rootless Podman / Buildah | Cannot set up the user namespace | Run them with `sudo`, or use Docker |
 | Flatpak | Cannot start apps | None inside the container |
 
-Root inside the container is unaffected, as are hosts that do not restrict unprivileged user namespaces. To get the mask into an existing image, run `coi build --force`; a persistent container keeps the image it was created from until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) and start a new session. The new container does not keep the packages and services of the old one (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
+Root inside the container is unaffected, as are hosts that do not restrict unprivileged user namespaces. To get the mask into an existing image, run `coi build --force`; a persistent container keeps the image it was created from until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) (for a delete-protected container, `coi container unprotect <name>` first — `coi list` shows the name; a protection key set through an Incus profile must be removed from that profile) and start a new session. The new container does not keep the packages and services of the old one (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
 
 ## No snapd in the Image
 
 The Ubuntu base image ships snapd, which contacts the Snap Store as soon as a container starts. In `restricted` and `allowlist` modes the [security monitor](Security-Monitoring) could flag that connection and pause the container, if security monitoring is on (`[monitoring] enabled = true`, off by default; see [Enabling Security Monitoring](Security-Monitoring#enabling-security-monitoring)). So `coi build` removes snapd and pins it in apt: `snap` is not available, and apt does not install snapd or a package that needs it (such as Ubuntu's `firefox` and `chromium` packages). Install such tools another way (mise, a release binary).
 
-An existing image keeps snapd until you run `coi build --force`, and a persistent container until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) and start a new session (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
+An existing image keeps snapd until you run `coi build --force`, and a persistent container until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) (for a delete-protected container, `coi container unprotect <name>` first — `coi list` shows the name; a protection key set through an Incus profile must be removed from that profile) and start a new session (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
 
 ## SSH Host Keys
 

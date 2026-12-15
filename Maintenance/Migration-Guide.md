@@ -43,7 +43,7 @@ coi version         # confirm 0.19.0
 
 ## Breaking: Security Monitor
 
-- **`auto_kill_on_critical` pauses a persistent container instead of deleting it** - `coi list` shows `Reason: monitor:<threat>`; then `coi unfreeze` or `coi kill` it. Non-persistent containers are still deleted. See [Security Monitoring - Automated Response](Security-Monitoring#automated-response).
+- **`[monitoring] auto_kill_on_critical` pauses a persistent container instead of deleting it** - `coi list` shows `Reason: monitor:<threat>`; then `coi unfreeze` or `coi kill` it. Non-persistent containers are still deleted. See [Security Monitoring - Automated Response](Security-Monitoring#automated-response).
 - **The monitor flags writes to tool credential files in root's home** - a HIGH threat that pauses the session, as in the `code` user's home; a `sudo <tool> login` now pauses too. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
 - **`coi monitor` checks connections with the session's `[network]` and `[monitoring]` settings** - not the current directory's, so it flags and permits what the session monitor does. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
 
@@ -96,7 +96,7 @@ coi build --force   # rebuild the image (needed for the /tmp size limit)
 ## Breaking: Security Monitor
 
 - **In `restricted` and `allowlist` mode, a connection attempt the firewall rejects is a WARNING, not a HIGH threat** - it no longer pauses the container. This covers the checks for a private address, an address outside the allowlist and a suspicious port; the CRITICAL checks (such as the metadata endpoint) are not affected. When coi cannot get the container's IP address, rejected attempts stay HIGH. Rejected attempts to `[monitoring] rejected_burst_threshold` (default 10) distinct destinations within `rejected_burst_window_sec` (default 60) seconds are HIGH. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
-- **Writes to persistence and credential files are flagged** - the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file coi copies into that home. A write is HIGH and, with the default `auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+- **Writes to persistence and credential files are flagged** - the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file coi copies into that home. A write is HIGH and, with the default `[monitoring] auto_pause_on_high = true`, pauses the session; run `coi unfreeze` to continue. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
 
 ## Notes
 
@@ -119,7 +119,7 @@ coi build --force   # rebuild the image (default base Ubuntu 26.04, no snapd)
 ## Breaking: Network Isolation
 
 - **`open` mode blocks the cloud metadata endpoint** - 169.254.0.0/16 is rejected by default. Set `[network] block_metadata_endpoint = false` to reach it. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
-- **`restricted` and `allowlist` modes block Tailscale and CGNAT addresses** - `100.64.0.0/10` is treated as a private network. To reach a peer, use `[[network.hosts]]` or `allow_local_network_access = true`. See [Static Host Entries - Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability).
+- **`restricted` and `allowlist` modes block Tailscale and CGNAT addresses** - `100.64.0.0/10` is treated as a private network. To reach a peer, use `[[network.hosts]]` or `[network] allow_local_network_access = true`. See [Static Host Entries - Mode-Aware Reachability](Static-Host-Entries#mode-aware-reachability).
 
 ## Breaking: Security Monitor
 
@@ -191,7 +191,7 @@ Docker and Playwright are unaffected. On hosts that restrict unprivileged user n
 
 ## New in 0.15 (No Action Needed)
 
-- **A single LAN service in allowlist mode** - a [`[[network.hosts]]`](Static-Host-Entries#a-lan-service-in-allowlist-mode) entry with a private IP and `ports` is reachable on just those ports, without `allow_local_network_access` opening the whole LAN. Security monitoring no longer flags or pauses on such connections.
+- **A single LAN service in allowlist mode** - a [`[[network.hosts]]`](Static-Host-Entries#a-lan-service-in-allowlist-mode) entry with a private IP and `ports` is reachable on just those ports, without `[network] allow_local_network_access` opening the whole LAN. Security monitoring no longer flags or pauses on such connections.
 - **`coi container start` / `launch` / `stop` manage the firewall** - launch and start apply the network isolation, stop removes the rules. See [Container Operations](Container-Operations#startstopdelete).
 
 # Upgrading from 0.11 to 0.12

@@ -41,10 +41,10 @@ An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The bloc
 
 coi counts three legs of an exfiltration risk: private data the agent can read, public egress, and content the agent reads that can steer it to send the data out. The third leg is not a grant: any page, issue or dependency the agent reads can carry it, so coi takes it as always present. The **Risk** row is the last row. It shows only when the session also has the other two legs:
 
-- **Private data**, any of: the **Tool config** files (`tool config`), the **Credentials** files (`credentials`), the **Mounts** (`mounts`; the workspace is not a mount), and the variables whose value comes from the host through `forward_env` or from `env_commands` (`host env`). Other **Env** variables do not count.
+- **Private data**, any of: the **Tool config** files (`tool config`), the **Credentials** files (`credentials`), the **Mounts** (`mounts`; the workspace is not a mount), the **Sockets** (`sockets`; including the SSH agent), and the variables whose value comes from the host through `forward_env` or from `env_commands` (`host env`). Other **Env** variables do not count.
 - **Public egress**: network mode `restricted`, `open` or `learn` (`public egress (<mode>)`). `allowlist` mode has no egress leg, so it shows no Risk row.
 
-The row lists each leg with its grants (files by name, mounts by container path, variables by name), then how to remove a leg:
+The row lists each leg with its grants (files by name, mounts and sockets by container path, variables by name), then how to remove a leg:
 
 ```text
   Risk         exfiltration: tool config (.credentials.json, .claude.json) + credentials (credentials) + public egress (restricted)
@@ -87,7 +87,7 @@ Empty and unset values:
 - An empty list is `[]`, except in `network`, where an unset value can be `null`. `workspace` is `null` when the container has no workspace device, and `max_duration` is left out when no maximum is set.
 - In `network`, a setting the mode does not enforce is `null`. For example: `lan`, `host_access`, `allowed_ports` and each host's `ports` in `open` mode, `allowed_domains` outside `allowlist` mode, `dns_servers` outside `restricted` mode. `allowed_ports`, `dns_servers` and a host's `ports` are also `null` when none are set.
 
-`exfiltration_risk` lists the legs of the [Risk row](#effective-grants-at-startup) as `{"kind": ..., "items": [...]}` objects, and is `[]` when the text block shows no Risk row. The kinds are `tool_files`, `credentials`, `mounts`, `host_env` and `egress`. The items are the host paths of the files, the container paths of the mounts, the variable names, and the network mode for `egress`. For example, a session in `open` mode with one credentials file and one mount:
+`exfiltration_risk` lists the legs of the [Risk row](#effective-grants-at-startup) as `{"kind": ..., "items": [...]}` objects, and is `[]` when the text block shows no Risk row. The kinds are `tool_files`, `credentials`, `mounts`, `sockets`, `host_env` and `egress`. The items are the host paths of the files, the container paths of the mounts and sockets, the variable names, and the network mode for `egress`. For example, a session in `open` mode with one credentials file and one mount:
 
 ```json
 "exfiltration_risk": [
@@ -136,7 +136,7 @@ Keeps the entire container with all modifications:
 - Set it in the project's `./.coi/config.toml`, your user config, or a profile — there is no CLI flag
 - On `--resume`, an explicitly configured `persistent` wins over the resumed session's saved mode, so config can convert a session's persistence; when unset, the saved mode is inherited
 - A stopped persistent container gets the current `[limits]` when `coi shell` or `coi run` starts it again; a running one keeps its limits (see [When Limits Apply](Resource-and-Time-Limits#when-limits-apply))
-- With `[tool] memory = "fresh"`, each new `coi shell` session in the reused container starts without the tool's earlier conversation history and memory; installed packages, files and settings stay. coi removes the tool's memory files in the container (claude and codex; for goose only its memory extension's memories, goose's sessions stay); the saved sessions on the host are kept. `coi run` keeps the tool's memory. `--resume` brings back the resumed session's memory. A session still running in the container is attached to as it is, and so is a container named with `--container`. When coi removed the memory, the built-in sandbox context tells the agent so; with a custom `context_file` from trusted-scope config the agent is not told (see [Sandbox Context File](Sandbox-Context)).
+- With `[tool] memory = "fresh"`, each new `coi shell` session in the reused container starts without the tool's earlier conversation history and memory; installed packages, files and settings stay. coi removes the tool's memory files in the container (claude and codex; for goose only its memory extension's memories, goose's sessions stay; for a declared tool, its `memory_paths`); the saved sessions on the host are kept. `coi run` keeps the tool's memory. `--resume` brings back the resumed session's memory. A session still running in the container is attached to as it is, and so is a container named with `--container`. When coi removed the memory, the built-in sandbox context tells the agent so; with a custom `context_file` from trusted-scope config the agent is not told (see [Sandbox Context File](Sandbox-Context)).
 
 ### `coi persist`
 
@@ -217,7 +217,7 @@ NODE_ENV = "development"
 - `Ctrl+b d` → detaches from tmux, container stays running
 - `close` or `sudo poweroff` → stops container, session is saved, then container is deleted (or kept in persistent mode). Coi tells `exit` from `close` immediately on leaving the session; if the image's `close` and `poweroff` commands do not mark the shutdown request, it needs a short extra check (~1.5 s). The `close` command is a safe alias for `poweroff` that only exists inside Coi containers, preventing accidental host shutdowns if typed outside the container.
 
-**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `close` and `poweroff` print `no sudo in this session; exit the tool or run 'coi shutdown' on the host` and exit with status 1. If they fail with a sudo error instead, the image was built without this check: rebuild it with `coi build --force` to get the check and the fast exit detection (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update), and [Base Image](Image-Management#base-image) for profile images). A persistent container keeps its image until it is recreated (see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container)), and `coi shutdown` deletes it: see the note under [Long-Running Project](#long-running-project-persistent-mode).
+**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `close` and `poweroff` print `no sudo in this session; exit the tool or run 'coi shutdown' on the host` and exit with status 1. If they fail with a sudo error instead, the image was built without this check: rebuild it with `coi build --force` to get the check and the fast exit detection (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update), and [Base Image](Image-Management#base-image) for profile images). A persistent container keeps its image until it is recreated (see [Running a Different AI Tool in the Same Container](#running-a-different-ai-tool-in-the-same-container)), and `coi shutdown` deletes it: see the note under [Long-Running Project](#long-running-project-persistent-mode). A delete-protected container is kept until `coi container unprotect` (see [Container Operations - Start/Stop/Delete](Container-Operations#startstopdelete)).
 
 When `coi shell` in persistent mode reuses its container, running or stopped, or `coi run` in persistent mode restarts it, coi compares the image the container was created from with the image its alias names now. When the alias was rebuilt since (for example with `coi build --force`), coi warns:
 
@@ -229,13 +229,13 @@ There is no warning for a container entered with `--container`, for a session wi
 
 ### From Outside (Host)
 
-- `coi shutdown <name>` → graceful stop, then delete (60s grace window by default); see [Shut Down Containers](Container-Operations#shut-down-containers)
+- `coi shutdown <name>` → graceful stop, then delete (60s grace window by default); a delete-protected container is stopped and kept unless it is ephemeral; see [Shut Down Containers](Container-Operations#shut-down-containers)
 - The grace window is config, not a flag: `[container] shutdown_timeout = 30`
 - `coi shutdown --all` → graceful stop all containers (with confirmation)
 - `coi shutdown --all --force` → graceful stop all without confirmation
-- `coi close` → accepted alias for `coi shutdown`, identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it. Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
-- `coi kill <name>` → force stop and delete immediately
-- `coi kill --all` → force stop and delete all containers (with confirmation)
+- `coi close` → accepted alias for `coi shutdown`, identical flags and all (e.g. `coi close --all`). It echoes the in-container `close` verb: for the usual ephemeral container the two match (both end with the container gone), but for a persistent container they differ — the in-container `close` keeps it (stopped, reused next session) whereas `coi shutdown`/`coi close` deletes it (a delete-protected one is kept until `coi container unprotect`). Shells will not tab-suggest `close`, since completion covers command names only, not aliases.
+- `coi kill <name>` → force stop and delete immediately; a delete-protected container is stopped and kept unless it is ephemeral
+- `coi kill --all` → force stop and delete all containers (with confirmation); a delete-protected container is stopped and kept unless it is ephemeral
 - `coi kill --all --force` → force stop all without confirmation
 - `coi freeze` → freeze (pause) a running container; see [Freeze Containers](Container-Operations#freeze-containers)
 - `coi unfreeze` → unfreeze a paused container (e.g., after security monitor auto-pause)
@@ -353,7 +353,7 @@ sudo poweroff                # When done, shutdown and save
 coi shell --resume           # Resume with all installed tools intact
 ```
 
-**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `sudo poweroff` does not work, and `coi shutdown` deletes the persistent container. Leave the session with `exit` or `Ctrl+b d` instead: the session is saved and the container keeps running. Then stop it on the host with `coi container stop <name>` (see [Start/Stop/Delete](Container-Operations#startstopdelete)); the stopped container is kept for the next session.
+**Note:** In a session without sudo (`[security] passwordless_sudo = false`), `sudo poweroff` does not work, and `coi shutdown` deletes the persistent container (a delete-protected one is kept until `coi container unprotect`). Leave the session with `exit` or `Ctrl+b d` instead: the session is saved and the container keeps running. Then stop it on the host with `coi container stop <name>` (see [Start/Stop/Delete](Container-Operations#startstopdelete)); the stopped container is kept for the next session.
 
 ### Parallel Sessions (Multi-Slot)
 
@@ -458,7 +458,7 @@ coi shell --profile box-codex    # re-enters the SAME box, now running Codex
 
 There is no `--tool` flag — the tool is chosen entirely by which profile you launch. Both profiles must set the same `session_name` with `persistent = true`, and both must live in trusted scope (see the trusted-scope note above).
 
-**Both tools must be in the container at launch.** The usual way is to list them in [`[container.build] agents`](Configuration#full-config-reference) before the box is first created (codex, as in the example above, is opt-in at build time). A persistent container keeps the image it was created from, so it gets a tool added to `agents` later only when it is recreated: run `coi build --force`, then delete the container with `coi shutdown <name>` (see [From Outside (Host)](#from-outside-host)); the next launch creates it again from the new image. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](#what-gets-preserved)). The other way is a [`[tool] pre_launch`](Supported-Tools#keeping-tools-up-to-date-and-wrapping-them) command that installs the tool. If the selected tool is not in the container, coi says so at launch; see [Tool Not Installed](Supported-Tools#tool-not-installed).
+**Both tools must be in the container at launch.** The usual way is to list them in [`[container.build] agents`](Configuration#full-config-reference) before the box is first created (codex, as in the example above, is opt-in at build time). A persistent container keeps the image it was created from, so it gets a tool added to `agents` later only when it is recreated: run `coi build --force`, then delete the container with `coi shutdown <name>` (for a delete-protected container, `coi container unprotect <name>` first; see [From Outside (Host)](#from-outside-host)); the next launch creates it again from the new image. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](#what-gets-preserved)). The other way is a [`[tool] pre_launch`](Supported-Tools#keeping-tools-up-to-date-and-wrapping-them) command that installs the tool. If the selected tool is not in the container, coi says so at launch; see [Tool Not Installed](Supported-Tools#tool-not-installed).
 
 **Credentials are seeded on first switch (#708).** The first time a newly-selected tool runs in a reused container, coi seeds that tool's CLI config and credentials into it, so the tool you just switched to is authenticated even though it was never used in this container before. coi does not re-copy the original tool's config, and it never touches conversation history — history is per-tool, so each assistant keeps its own transcripts across switches.
 
