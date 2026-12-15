@@ -23,6 +23,8 @@ Run the install script from the [Coi repository](https://github.com/coipond/coi)
 curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | bash
 ```
 
+On a Mac, use the one-command installer `install-macos.sh` instead ([One-Command Install](macOS-Setup-Guide#one-command-install-install-macossh)); it sets up its own Lima VM. If you set up a Colima or OrbStack VM by hand, run the command above inside that VM instead.
+
 This installs the `coi` binary. It does not set up shell completions; see [Shell Completion](Container-Operations#shell-completion). Verify it worked:
 
 ```bash
