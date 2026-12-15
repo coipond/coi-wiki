@@ -32,11 +32,11 @@ Only specific domains allowed:
 mode = "allowlist"
 ```
 
-- Requires configuration with `allowed_domains` list
-- **TTL-aware DNS refresh**: Domain IPs are re-resolved based on actual DNS TTL values, not a fixed interval. Domains with short TTLs (e.g., CDNs, cloud services) refresh more frequently, preventing allowed domains from becoming unreachable when their IPs rotate. The `refresh_interval_minutes` config acts as a maximum cap; the actual interval is the minimum TTL across all resolved domains (with a 60-second floor to prevent excessive queries)
-- Blocks private networks (RFC1918 and 100.64.0.0/10) and 169.254.0.0/16 (cloud metadata) by default, even when an allowlisted name resolves there; a private [`[[network.hosts]]`](Static-Host-Entries) entry is still reachable on its ports (but not a container on the agent's own bridge — see [Container Access to Other Containers](#container-access-to-other-containers)). With `[network] allow_local_network_access = true`, the private networks are accepted instead (only on the `allowed_ports` if set; the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports, see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)), and 169.254.0.0/16 stays rejected unless `block_metadata_endpoint = false`, which makes an allowlisted address there, or an allowlisted name that resolves there, reachable. `[network] block_private_networks` has no effect in this mode, and `block_metadata_endpoint = false` has an effect only together with `allow_local_network_access = true`
-- A literal IP or CIDR `allowed_domains` entry that these rules block gets a warning naming the entry when coi applies the rules (`coi shell`, `coi run`, `coi container launch`, `coi container start`): an entry in RFC1918 or 100.64.0.0/10 without `[network] allow_local_network_access`, and an entry in 169.254.0.0/16 unless `allow_local_network_access = true` and `block_metadata_endpoint = false`. No warning for an address of the host itself (the host input chain lets it through, see [Container Access to Host Services](#container-access-to-host-services)) or for an address whose ports a private `[[network.hosts]]` entry opens. Hostnames are not checked
-- Blocks services on the host itself, except DHCP and ping to the gateway, unless `allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services))
+- Requires configuration with `[network] allowed_domains` list
+- **TTL-aware DNS refresh**: Domain IPs are re-resolved based on actual DNS TTL values, not a fixed interval. Domains with short TTLs (e.g., CDNs, cloud services) refresh more frequently, preventing allowed domains from becoming unreachable when their IPs rotate. The `[network] refresh_interval_minutes` config acts as a maximum cap; the actual interval is the minimum TTL across all resolved domains (with a 60-second floor to prevent excessive queries)
+- Blocks private networks (RFC1918 and 100.64.0.0/10) and 169.254.0.0/16 (cloud metadata) by default, even when an allowlisted name resolves there; a private [`[[network.hosts]]`](Static-Host-Entries) entry is still reachable on its ports (but not a container on the agent's own bridge — see [Container Access to Other Containers](#container-access-to-other-containers)). With `[network] allow_local_network_access = true`, the private networks are accepted instead (only on the `allowed_ports` if set; the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports, see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)), and 169.254.0.0/16 stays rejected unless `block_metadata_endpoint = false`, which makes an allowlisted address there, or an allowlisted name that resolves there, reachable. `block_private_networks` has no effect in this mode, and `block_metadata_endpoint = false` has an effect only together with `allow_local_network_access = true`
+- A literal IP or CIDR `[network] allowed_domains` entry that these rules block gets a warning naming the entry when coi applies the rules (`coi shell`, `coi run`, `coi container launch`, `coi container start`): an entry in RFC1918 or 100.64.0.0/10 without `allow_local_network_access`, and an entry in 169.254.0.0/16 unless `allow_local_network_access = true` and `block_metadata_endpoint = false`. No warning for an address of the host itself (the host input chain lets it through, see [Container Access to Host Services](#container-access-to-host-services)) or for an address whose ports a private `[[network.hosts]]` entry opens. Hostnames are not checked
+- Blocks services on the host itself, except DHCP and ping to the gateway, unless `[network] allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services))
 - IP caching for DNS failure resilience
 
 ### Open Mode
@@ -55,7 +55,7 @@ mode = "open"
 
 ### Learn Mode
 
-Runs as open mode and suggests an `allowed_domains` list for allowlist mode from the destinations the container reached:
+Runs as open mode and suggests a `[network] allowed_domains` list for allowlist mode from the destinations the container reached:
 
 ```toml
 [network]
@@ -64,7 +64,7 @@ mode = "learn"
 
 - Filters traffic as [open mode](#open-mode) does: only 169.254.0.0/16 (cloud metadata) is blocked, unless `[network] block_metadata_endpoint = false`. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (only the metadata endpoint blocked)`, or `open (no egress filtering)` with `block_metadata_endpoint = false` (JSON: `"mode": "learn"`)
 - Needs nftables plus passwordless sudo for `nft`. Without them (also with `[network] use_sudo = false`), a session with `[network] block_metadata_endpoint = true` (the default) does not start: coi prints the reason and the fix. With `block_metadata_endpoint = false` the session starts but records nothing, so coi prints no suggestion
-- A project `./.coi/config.toml` or project profile cannot set it: Coi ignores it with a warning, as it does `mode = "open"`
+- A project `./.coi/config.toml` or project profile cannot set it: Coi ignores it with a warning, as it does `[network] mode = "open"`
 - Records, on the host, the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct address, protocol and port combinations per session. Each session starts with an empty record, also in a reused container
 - When `coi shell` returns or `coi run` finishes, coi prints the suggestion on stderr (see the example below). `coi shell` also saves it to `~/.coi/logs/<container>.allowed-domains.toml`, next to the [session log](Session-Logs)
 - The suggestion covers only what the container reached until `coi shell` returned. When the container keeps running (detached, `--background`, or kept running after `exit`), coi keeps recording, but never prints or saves those later destinations
@@ -134,18 +134,18 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 
 ### Important for Allowlist Mode
 
-- **Gateway handling**: Coi reads the gateway IP from the network that the container's `eth0` is attached to, so a container on a network other than the default one gets that network's gateway. In allowlist mode the firewall accepts it only for DHCP and a rate-limited ping, plus the ports of `[[network.hosts]]` and `allowed_domains` entries that name it, unless `allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services)); DNS to it is blocked like all DNS. The security monitor does not flag the gateway's DNS and DHCP ports (see [Security Monitoring](Security-Monitoring#process-level-threats)). You do not need to add the gateway IP to `allowed_domains`.
+- **Gateway handling**: Coi reads the gateway IP from the network that the container's `eth0` is attached to, so a container on a network other than the default one gets that network's gateway. In allowlist mode the firewall accepts it only for DHCP and a rate-limited ping, plus the ports of `[[network.hosts]]` and `[network] allowed_domains` entries that name it, unless `allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services)); DNS to it is blocked like all DNS. The security monitor does not flag the gateway's DNS and DHCP ports (see [Security Monitoring](Security-Monitoring#process-level-threats)). You do not need to add the gateway IP to `allowed_domains`.
 - **No DNS servers needed**: allowlist mode blocks all DNS from the container. Coi resolves each allowed hostname on the host and writes the addresses into the container's `/etc/hosts`, so listing `8.8.8.8`/`1.1.1.1` buys nothing. If the container runs systemd-resolved, Coi stops it until the container's next boot, so `resolvectl` does not work: names in `/etc/hosts` still resolve, and a lookup of any other name fails at once. Coi also puts `files [!SUCCESS=return]` in front of the `hosts:` modules in the container's `/etc/nsswitch.conf` (or adds a `hosts:` line if there is none), so a name not in `/etc/hosts` fails without a DNS query. When a running container that an allowlist session left this way is set up in restricted or open mode, Coi starts systemd-resolved again and removes the prefix. On a container with systemd, `coi-nss-restore.service` also removes the prefix at the next boot. Changes that packages make to the `hosts:` line meanwhile (for example `libnss-mdns`, `libnss-myhostname`) are kept.
 - **Firewall rule ordering**: port-scoped accepts for private `[[network.hosts]]` entries → DNS reject → gateway DHCP accept → 169.254.0.0/16 reject (with `[network] block_metadata_endpoint`, the default) → RFC1918 + 100.64.0.0/10 reject (or private-network accept with `allow_local_network_access`) → 169.254.0.0/16 reject (with `block_metadata_endpoint = false` and without `allow_local_network_access`) → port-scoped accepts for allowlisted addresses → rate-limited ICMP echo → default reject. Traffic to the host itself goes through the input chain instead: port-scoped accepts for `[[network.hosts]]` host-address entries → DNS reject → replies on existing connections → gateway DHCP accept → rate-limited ping to the gateway → port-scoped accepts for `allowed_domains` host-address entries → reject. In both chains, each reject has a TCP reset rule ahead of it.
 - Supports both domain names (`github.com`) and raw IPv4 addresses (`8.8.8.8`)
 - Subdomains must be listed explicitly (`github.com` ≠ `api.github.com`)
 - Domains behind CDNs may have many IPs that change frequently
 - DNS failures use cached IPs from previous successful resolution
-- **goose**: add the API host of your goose provider to `allowed_domains` in your coi config. That is the provider's default host, unless your goose config or an env var sets another one. For a provider on another machine in a private range (such as an Ollama server on your LAN), use a `[[network.hosts]]` entry instead (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). For a provider on the host itself, see [Container Access to Host Services](#container-access-to-host-services). `models.dev` does not need an `allowed_domains` entry (see [goose](Supported-Tools#goose)).
+- **goose**: add the API host of your goose provider to `[network] allowed_domains` in your coi config. That is the provider's default host, unless your goose config or an env var sets another one. For a provider on another machine in a private range (such as an Ollama server on your LAN), use a `[[network.hosts]]` entry instead (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). For a provider on the host itself, see [Container Access to Host Services](#container-access-to-host-services). `models.dev` does not need an `allowed_domains` entry (see [goose](Supported-Tools#goose)).
 
 ## Egress Hardening: DNS Pinning and Port Scoping
 
-Beyond the coarse mode choice, three composable controls narrow what a container can reach. `dns_servers` and `allowed_ports` are trusted-scope only (honored from `~/.coi/config.toml` / `$COI_CONFIG`, stripped from a project `./.coi/config.toml`); `allowed_domains` entries, including their `:ports` suffixes, are honored from project config too.
+Beyond the coarse mode choice, three composable controls narrow what a container can reach. `[network] dns_servers` and `allowed_ports` are trusted-scope only (honored from `~/.coi/config.toml` / `$COI_CONFIG`, stripped from a project `./.coi/config.toml`); `allowed_domains` entries, including their `:ports` suffixes, are honored from project config too.
 
 ### DNS Resolver Pinning (`dns_servers`)
 
@@ -161,12 +161,12 @@ Coi accepts `:53` only to the listed IPv4 addresses and rejects every other off-
 
 - IPv4 addresses only.
 - **Not valid in allowlist mode** (which blocks all DNS by design and resolves via `/etc/hosts`); Coi fails closed if you set both.
-- **Caveat:** pinning `:53` only bites when port 443 is also constrained (allowlist mode, or `allowed_ports`), otherwise malware can still tunnel DNS-over-HTTPS on 443.
+- **Caveat:** pinning `:53` only bites when port 443 is also constrained (allowlist mode, or `[network] allowed_ports`), otherwise malware can still tunnel DNS-over-HTTPS on 443.
 - **Caveat:** pinning does not filter queries to the bridge's own resolver. `dig TXT example.com @1.1.1.1` is rejected, but `dig TXT example.com` goes through the container's normal DNS and still resolves, so data in a DNS record still reaches the container.
 
 ### Egress Port Allowlist (`allowed_ports`)
 
-Restrict which destination ports the container may reach. In restricted mode this caps the otherwise-open internet egress. In allowlist mode it is the default for `allowed_domains` and [`[[network.hosts]]`](Static-Host-Entries) entries that name no port: an entry with its own ports uses those instead (see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)). In both modes it also caps the local network opened by `allow_local_network_access` (see below). Everything else is rejected (ICMP echo still works, so `ping`/health checks are fine):
+Restrict which destination ports the container may reach. In restricted mode this caps the otherwise-open internet egress. In allowlist mode it is the default for `[network] allowed_domains` and [`[[network.hosts]]`](Static-Host-Entries) entries that name no port: an entry with its own ports uses those instead (see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)). In both modes it also caps the local network opened by `allow_local_network_access` (see below). Everything else is rejected (ICMP echo still works, so `ping`/health checks are fine):
 
 ```toml
 [network]
@@ -174,11 +174,11 @@ mode          = "restricted"
 allowed_ports = [80, 443]   # web only; blocks SSH (22), DB ports, IoT panels, ...
 ```
 
-This turns "installed a malicious package that now scans the LAN" into a far smaller problem: even reachable hosts are reachable only on the ports they legitimately need. The cap applies to the LAN too - even with `allow_local_network_access = true`, the local network is reachable only on these ports (in allowlist mode, the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports, see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)), so enabling local access does not silently reopen SSH/DB ports. Bridge-provided DNS is unaffected; add `53` if the container resolves via an off-box resolver.
+This turns "installed a malicious package that now scans the LAN" into a far smaller problem: even reachable hosts are reachable only on the ports they legitimately need. The cap applies to the LAN too - even with `[network] allow_local_network_access = true`, the local network is reachable only on these ports (in allowlist mode, the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports, see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)), so enabling local access does not silently reopen SSH/DB ports. Bridge-provided DNS is unaffected; add `53` if the container resolves via an off-box resolver.
 
 ### Per-Destination Ports (`allowed_domains` with `:ports`)
 
-When destinations legitimately need different ports, scope each `allowed_domains` entry individually with a `:ports` suffix - a single port, a comma list, or a `lo-hi` range:
+When destinations legitimately need different ports, scope each `[network] allowed_domains` entry individually with a `:ports` suffix - a single port, a comma list, or a `lo-hi` range:
 
 ```toml
 [network]
@@ -193,11 +193,11 @@ allowed_domains = [
 ]
 ```
 
-Each destination is then reachable only on its own ports, which `allowed_ports` neither widens nor narrows. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
+Each destination is then reachable only on its own ports, which `[network] allowed_ports` neither widens nor narrows. An entry with no `:ports` inherits the global `allowed_ports` (else all ports), so existing allowlists behave unchanged. IPv4 only; a malformed port fails the session closed at startup.
 
 A port suffix does not open a private address: an entry in a private range stays blocked as described in [Allowlist Mode](#allowlist-mode). With `[network] allow_local_network_access = true`, a suffix on an RFC1918 or 100.64.0.0/10 entry does not limit it either: local access accepts those ranges on every port, or on the global `allowed_ports` if set, and the entry's own ports are reachable as well; port 53 stays blocked in every case. To reach one LAN service only on its ports, keep local access off and use a `[[network.hosts]]` entry with `ports` (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). A 169.254.0.0/16 entry keeps its ports: when it is reachable (`allow_local_network_access = true` and `block_metadata_endpoint = false`), only its own ports are open. An entry that names an address of the host itself is the exception: the host opens it on its ports, within the limits in [Container Access to Host Services](#container-access-to-host-services).
 
-> **Note:** With [Security Monitoring](Security-Monitoring) enabled, connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) are flagged even when the firewall allows them, so avoid those ports for allowlisted services. An `allowed_domains` entry with a port suffix is the exception, for an address (such as `"203.0.113.5:8080"`) and for a hostname (such as `"ci.example.com:8080"`): that destination on those ports is not flagged (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables)).
+> **Note:** With [Security Monitoring](Security-Monitoring) enabled, connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) are flagged even when the firewall allows them, so avoid those ports for allowlisted services. A `[network] allowed_domains` entry with a port suffix is the exception, for an address (such as `"203.0.113.5:8080"`) and for a hostname (such as `"ci.example.com:8080"`): that destination on those ports is not flagged (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables)).
 
 ### The "Internet Open, LAN Only `git.internal.example:443`" Recipe
 
@@ -214,7 +214,7 @@ hostnames = ["git.internal.example"]
 ports     = [443]
 ```
 
-The allowlist-mode version - "only GitHub and Anthropic on the internet, and on the LAN only `git.internal.example:443`" - needs no `dns_servers` (allowlist mode resolves names on the host and blocks DNS from the container), and `ports` is required for the LAN host:
+The allowlist-mode version - "only GitHub and Anthropic on the internet, and on the LAN only `git.internal.example:443`" - needs no `[network] dns_servers` (allowlist mode resolves names on the host and blocks DNS from the container), and `ports` is required for the LAN host:
 
 ```toml
 [network]
@@ -237,11 +237,11 @@ In `restricted` and `allowlist` mode, Coi also filters traffic from the containe
 - DHCP (UDP 67) to the gateway
 - Ping to the gateway, rate-limited
 - DNS (UDP/TCP 53) to the gateway, in `restricted` mode only (allowlist mode blocks all DNS)
-- The ports of `[[network.hosts]]` and `allowed_domains` entries that name a host address
+- The ports of `[[network.hosts]]` and `[network] allowed_domains` entries that name a host address
 
 A database or dev server that listens on the host is therefore not reachable from the container. `open` mode does not filter this traffic. If Coi cannot detect the gateway (restricted mode then starts with a warning), DHCP and DNS are accepted to any host address.
 
-To reach one host service, list the host address with its ports. In allowlist mode it can be an `allowed_domains` entry:
+To reach one host service, list the host address with its ports. In allowlist mode it can be a `[network] allowed_domains` entry:
 
 ```toml
 [network]
@@ -249,16 +249,16 @@ mode            = "allowlist"
 allowed_domains = ["github.com", "192.168.1.10:5432"]   # 192.168.1.10 is an address of this host
 ```
 
-In either mode it can be a `[[network.hosts]]` entry with `ports` (see [Static Host Entries](Static-Host-Entries)). An entry with no ports uses the global `allowed_ports`; with neither, the address stays closed and Coi prints a warning. In allowlist mode with `allow_local_network_access` off (the default), a private `[[network.hosts]]` address with neither is refused at setup with an explanation instead. In allowlist mode a `[[network.hosts]]` entry whose ports (or, without them, the global `allowed_ports`) include 53 or 853 is refused at setup. An `allowed_domains` entry opens its ports (or, without them, the global `allowed_ports`) except 53 and 853; if no port is left, the address stays closed and Coi prints a warning. An `allowed_domains` name that resolves to a host address also stays closed, and Coi prints a warning: list the address itself.
+In either mode it can be a `[[network.hosts]]` entry with `ports` (see [Static Host Entries](Static-Host-Entries)). An entry with no ports uses the global `[network] allowed_ports`; with neither, the address stays closed and Coi prints a warning. In allowlist mode with `allow_local_network_access` off (the default), a private `[[network.hosts]]` address with neither is refused at setup with an explanation instead. In allowlist mode a `[[network.hosts]]` entry whose ports (or, without them, the global `allowed_ports`) include 53 or 853 is refused at setup. An `allowed_domains` entry opens its ports (or, without them, the global `allowed_ports`) except 53 and 853; if no port is left, the address stays closed and Coi prints a warning. An `allowed_domains` name that resolves to a host address also stays closed, and Coi prints a warning: list the address itself.
 
-To let the container reach every service on the host, set `allow_host_access` in trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`):
+To let the container reach every service on the host, set `[network] allow_host_access` in trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`):
 
 ```toml
 [network]
 allow_host_access = true   # default false
 ```
 
-With `allow_host_access` on, allowlist mode still blocks DNS (port 53) to the host. From a project `./.coi/config.toml` or a project profile it is ignored with a warning. When it is on in restricted or allowlist mode, the Network row of the [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) shows `host services allowed (allow_host_access)`.
+With `[network] allow_host_access` on, allowlist mode still blocks DNS (port 53) to the host. From a project `./.coi/config.toml` or a project profile it is ignored with a warning. When it is on in restricted or allowlist mode, the Network row of the [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) shows `host services allowed (allow_host_access)`.
 
 ## Container Access to Other Containers
 
