@@ -358,8 +358,6 @@ pre_launch = ["npm install"]                       # run before the tool starts,
 - `pre_launch` runs commands in the container before the tool starts; a failing or slow command never blocks the session. It is honored only from your own config, not a project's.
 - `binary` replaces the executable coi launches; it receives the tool's usual arguments, so a wrapper can do its own setup and `exec` the tool.
 
-A `pre_launch = ["claude update"]` does not change the claude coi starts (see [Keeping Tools Up to Date](#keeping-tools-up-to-date)).
-
 See [Configuration → Running commands before the agent](Configuration#running-commands-before-the-agent-pre_launch) and [Replacing the tool's executable](Configuration#replacing-the-tools-executable-binary).
 
 ## Skills
