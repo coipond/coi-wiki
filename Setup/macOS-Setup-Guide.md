@@ -4,6 +4,52 @@ Coi can run on macOS by using Incus inside a [Colima](https://github.com/abiosof
 
 **Automatic Environment Detection**: Coi automatically detects when running inside a Colima, Lima, or OrbStack VM and adjusts its UID-mapping configuration accordingly. No UID-mapping configuration is needed in the normal case — including when your Mac user's UID is not 1000. The rare exception is a start that still fails on idmapped mounts after Coi's automatic `raw.idmap` fallback, or a workspace that mounts but stays unwritable; see [Manual Override](#manual-override).
 
+## One-Command Install (`install-macos.sh`)
+
+`install-macos.sh` sets up Coi in a Lima VM and installs a `coi` command on the Mac that runs Coi in the VM, in the current folder:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install-macos.sh | bash
+```
+
+It needs macOS 13 or later, and [Homebrew](https://brew.sh) when Lima is not installed yet. It shows its plan and waits for RETURN (`--yes` skips this), then:
+
+1. checks free disk space and installs Lima with Homebrew when it is missing,
+2. creates (or reuses) a Lima VM named `coi`: Ubuntu 24.04, the Mac's CPU architecture, Apple's Virtualization.framework (`vz`), with your home folder (or `COI_VM_SHARE`) shared read-write at the same path over virtiofs,
+3. runs the Linux `install.sh` inside the VM, unattended,
+4. restarts the VM once so the `incus-admin` group applies, and builds the Coi image,
+5. installs the `coi` command on the Mac (in `/usr/local/bin` by default).
+
+The full output goes to `~/Library/Logs/coi-install-macos.log`. Running the script again reuses the VM and updates Coi in it.
+
+Your projects must be under the shared folder: from a folder outside it, the Mac's `coi` command stops with an error. The VM can read and write everything in the shared folder; it is not an extra security boundary, the container is, as on Linux.
+
+The script does not start with less than 15 GiB free on the Mac (`COI_SKIP_DISK_CHECK=1` skips this check). While it runs, it stops a step when the Mac drops below 2 GiB free.
+
+| Argument or option | Effect |
+|---|---|
+| `install` (default) | Set up or update |
+| `status` | Show the VM and the `coi` command |
+| `uninstall` | Delete the VM (with all Coi containers and images in it) and the `coi` command; files in your home folder and Lima stay |
+| `-y`, `--yes` | Do not stop to confirm the plan, e.g. `curl -fsSL <url> \| bash -s -- --yes` |
+| `--skip-build` | Do not run `coi build` at the end |
+| `-v`, `--verbose` | Show every command's output instead of spinners |
+| `-h`, `--help` | List every option and variable |
+
+These variables apply when the VM is created:
+
+| Variable | Default |
+|---|---|
+| `COI_VM_NAME` | `coi` |
+| `COI_VM_CPUS` | half the Mac's CPUs, 2 to 8 |
+| `COI_VM_MEMORY` | a quarter of the Mac's memory in GiB, 4 to 16 |
+| `COI_VM_DISK` | 60 (GiB) |
+| `COI_VM_SHARE` | your home folder |
+
+`COI_VERSION` picks the Coi release installed in the VM (default: the latest), `COI_BIN_DIR` where the Mac's `coi` command goes, and `COI_LOG_FILE` the log file.
+
+To set up the VM by hand instead, see [Setup Instructions](#setup-instructions) (Colima) or [OrbStack](#orbstack).
+
 ## How It Works
 
 Coi has two independent mechanisms that make workspace ownership come out right on a Mac VM, both automatic:
@@ -266,7 +312,7 @@ Coi handles both cases automatically: it detects the FUSE-backed source before s
 
 ### Storage on OrbStack
 
-The OrbStack VM kernel has no ZFS tooling, so Coi's installer sets up a btrfs storage pool instead (still copy-on-write, still fast). A pool created another way (e.g. by a plain `incus admin init`) may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up when it can).
+The OrbStack VM kernel has no ZFS tooling, so Coi's installer sets up a btrfs storage pool instead (still copy-on-write, still fast). In a Lima or Colima VM, the installer also sets up btrfs instead of ZFS: ZFS's cache can take up to half of the VM's memory. A pool created another way (e.g. by a plain `incus admin init`) may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up when it can).
 
 ### Keep Your Workspace Where You Like
 

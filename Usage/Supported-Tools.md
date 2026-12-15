@@ -109,9 +109,9 @@ OpenCode v2, installed as `opencode2` next to `opencode` (v1).
 name = "opencode2"
 ```
 
-**In the default image:** `coi build` installs the newest 2.x release with mise from OpenCode's GitHub releases (`aqua:anomalyco/opencode`), and 2.4.3 when that install fails. `opencode2` runs the newest installed 2.x. On an image where OpenCode v2 was unpacked by hand instead of installed with mise, `opencode2 upgrade` fails with "Could not detect the installation method": rebuild it with `coi build --force`.
+**In the default image:** `coi build` installs a pinned 2.x release with mise from OpenCode's GitHub releases (`github:anomalyco/opencode`) and checks the download against the release's sha256 digest and GitHub attestation. `opencode2` runs the newest installed 2.x. On an image where OpenCode v2 was unpacked by hand instead of installed with mise, `opencode2 upgrade` fails with "Could not detect the installation method": rebuild it with `coi build --force`.
 
-**Upgrading:** in the container, `opencode2 upgrade` installs the newest 2.x with mise, and `opencode2 upgrade <version>` that 2.x version; both remove the other installed versions. opencode2 has its own mise data dir (`~/.local/share/coi/opencode2-mise`) and is not in the global mise config: its binary is also called `opencode`, and a shim for it on `PATH` would shadow OpenCode v1.
+**Upgrading:** in the container, `opencode2 upgrade` installs the newest 2.x with mise, and `opencode2 upgrade <version>` that 2.x version; both remove the other installed versions. OpenCode's GitHub releases start at 2.2.0, so `opencode2 upgrade` with an older version exits `2` with `opencode2 upgrade: versions before 2.2.0 have no GitHub release`. opencode2 has its own mise data dir (`~/.local/share/coi/opencode2-mise`) and is not in the global mise config: its binary is also called `opencode`, and a shim for it on `PATH` would shadow OpenCode v1.
 
 opencode2 launches like [opencode](#opencode): same flags and the same config dir (`~/.config/opencode/`). The differences:
 
@@ -234,7 +234,7 @@ agents = ["claude", "goose"]   # omit this key to install the default set (claud
 coi build --force
 ```
 
-The build installs the pinned goose release from its release tarball and checks the tarball's sha256 first.
+The build installs a pinned goose release with mise (see [Keeping Tools Up to Date](#keeping-tools-up-to-date)).
 
 **Configuration:**
 
@@ -330,19 +330,35 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
   In a [profile](Profiles), such a value fails schema validation. [Directory Structure](Profiles#directory-structure) lists which commands then fail.
 - **Auto mode under `interactive`:** for Claude, Coi writes the Claude Code managed-settings policy (`disableAutoMode`) only under `bypass`. That policy is the highest-precedence tier, un-overridable by any user setting, and it strips auto mode from the in-session Shift+Tab cycle. So `interactive` is a genuinely interactive session: you get manual approval prompts by default and can opt into auto mode yourself. Under `bypass` the policy suppresses Claude's startup auto-mode prompt.
 
-## Keeping Tools Up to Date and Wrapping Them
+## Keeping Tools Up to Date
 
-Two `[tool]` settings, which can be combined, cover this without rebuilding the image:
+`coi build` installs claude, codex, omp, goose and opencode (v1) with mise, each at a version pinned in coi's image build script. mise checks each download against the release's sha256 digest. The tools are installed under `~/.local/share/coi/agents-mise/installs`, and `/usr/local/bin/<tool>` links each one. [opencode2](#opencode2-opencode-v2) is also pinned, in its own mise data dir.
+
+A newer version of a tool comes with a newer coi image: run `coi update`, then `coi build --force` (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update)). A persistent container keeps the image it was created from.
+
+The tools' own updaters in the container:
+
+- `claude update` installs the latest release into `~/.local/bin`, but coi still starts the pinned claude in `/usr/local/bin`. Claude Code's auto-updater is off: the image sets `DISABLE_AUTOUPDATER` in `/etc/claude-code/managed-settings.d/coi.json`.
+- `codex update` fails with `Could not detect the Codex installation method`.
+- `opencode upgrade` (v1) asks whether to install anyway.
+- `omp update` replaces omp in place.
+- `opencode2 upgrade` installs the newest 2.x (see [opencode2](#opencode2-opencode-v2)).
+
+## Running Commands Before the Tool and Wrapping It
+
+Two `[tool]` settings, which can be combined, run your own commands or executable without rebuilding the image:
 
 ```toml
 # ~/.coi/config.toml
 [tool]
-pre_launch = ["claude update"]                     # run before the tool starts, every session
+pre_launch = ["npm install"]                       # run before the tool starts, every session
 # binary = "/workspace/scripts/claude-wrapper.sh"  # launch this instead of the tool's executable
 ```
 
 - `pre_launch` runs commands in the container before the tool starts; a failing or slow command never blocks the session. It is honored only from your own config, not a project's.
 - `binary` replaces the executable coi launches; it receives the tool's usual arguments, so a wrapper can do its own setup and `exec` the tool.
+
+A `pre_launch = ["claude update"]` does not change the claude coi starts (see [Keeping Tools Up to Date](#keeping-tools-up-to-date)).
 
 See [Configuration → Running commands before the agent](Configuration#running-commands-before-the-agent-pre_launch) and [Replacing the tool's executable](Configuration#replacing-the-tools-executable-binary).
 
@@ -384,7 +400,7 @@ For a [declared tool](Adding-New-Tools#declaring-a-tool), `coi shell` prints ano
 coi: <binary> not found in this container. <tool> is a declared tool, and coi build does not install it: install its binary with [container.build] script or commands or [tool] pre_launch.
 ```
 
-The check runs after the [`[tool] pre_launch`](#keeping-tools-up-to-date-and-wrapping-them) commands, so a tool that they install still starts. A persistent container keeps the image it was created from, so it gets a tool added to `agents` only when it is recreated.
+The check runs after the [`[tool] pre_launch`](#running-commands-before-the-tool-and-wrapping-it) commands, so a tool that they install still starts. A persistent container keeps the image it was created from, so it gets a tool added to `agents` only when it is recreated.
 
 ## Adding New Tools
 

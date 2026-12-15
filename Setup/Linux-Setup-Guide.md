@@ -17,7 +17,7 @@ coi build
 coi shell
 ```
 
-The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests use btrfs). It checks the downloaded binary against the release `checksums.txt` and stops without installing on a mismatch or a missing checksum. The sections below cover manual setup for cases where the script cannot auto-detect your environment.
+The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack, Lima and Colima guests use btrfs). It checks the downloaded binary against the release `checksums.txt` and stops without installing on a mismatch or a missing checksum. The sections below cover manual setup for cases where the script cannot auto-detect your environment.
 
 ## Arch Linux / CachyOS / Manjaro
 
