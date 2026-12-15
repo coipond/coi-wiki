@@ -401,7 +401,7 @@ coi build --profile your-profile
 
 ```bash
 coi update          # update the binary
-coi build --force   # force rebuild coi-default from your resolved config
+coi build --force   # force rebuild the image your config resolves to
 ```
 
 Release notes indicate when `coi build --force` is needed after an update.

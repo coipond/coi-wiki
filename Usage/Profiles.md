@@ -352,10 +352,9 @@ The message points at `coi profile list`. The other commands that apply it
 and continue: they are the recovery tools. A command that applies no profile
 (`coi list`, `coi kill`, `coi profile list`, …) is unaffected.
 
-Applies to the session-launching commands (`coi shell`, `coi run`), to `coi attach`,
-`coi monitor`, `coi snapshot`, `coi freeze` (without a container name) and
-`coi container launch/start`, to `coi clean` (its `[clean]` section only), and to
-`coi build` when it maps to `coi-default` (see [Image Management](Image-Management)).
+The `[defaults] profile` applies to the commands listed above; `coi build` uses it
+only when the image it resolves to is unset or `coi-default` (see
+[Image Management](Image-Management)).
 
 ### Built-in `hardened` Profile (Safe-Open for Untrusted Repos)
 
