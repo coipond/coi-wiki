@@ -39,7 +39,7 @@ coi version         # confirm 0.19.0
 ## Breaking: Network Isolation
 
 - **`open` mode fails to start when it cannot block the cloud metadata endpoint** - `coi shell`, `coi run`, `coi container start` and `coi container launch` ran with 169.254.0.0/16 reachable when nft was unusable. Fix nft (`coi health --fix`) or set `[network] block_metadata_endpoint = false`. See [Network Isolation - Open Mode](Network-Isolation#open-mode).
-- **`coi container launch` and `coi container start` set eth0 anti-spoofing on coi containers** - `coi container launch` sets the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`) before the first boot, as `coi shell` does, and fails in `restricted` and `allowlist` mode when they cannot be set (`open` mode warns). `coi container start` sets them only on a stopped container in those two modes, and refuses a running or frozen one that lacks them. An `open`-mode container they launch does not reach another coi container on the bridge that also has `security.port_isolation` set; a same-bridge container without the key (one coi did not create) still reaches it and is reached by it. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what those keys block.
+- **`coi container launch` and `coi container start` set eth0 anti-spoofing on coi containers** - `coi container launch` sets the three `eth0` keys (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`) before the first boot, as `coi shell` does, and fails in `restricted` and `allowlist` mode when they cannot be set (`open` mode warns). `coi container start` sets them only on a stopped container in those two modes, and refuses a running or frozen one that lacks them. When those keys are set, an `open`-mode container they launch does not reach a same-bridge container that also has `security.port_isolation`; a same-bridge container without the key still reaches it and is reached by it, for example a container coi did not create or a coi container whose keys were never set. See [Stricter IPv6 / Boot-Time Network Enforcement](#6-stricter-ipv6--boot-time-network-enforcement) for what those keys block.
 
 ## Breaking: Security Monitor
 
@@ -352,7 +352,7 @@ In `network.mode = "allowlist"`, egress to an allowed host is now limited to TCP
 
 ### 6. Stricter IPv6 / Boot-Time Network Enforcement
 
-When coi creates a container, it sets NIC anti-spoofing and port isolation on its bridged `eth0` (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). These block source IP/MAC spoofing, and `security.port_isolation` keeps the container apart from other containers on the bridge that also have it set.
+When coi creates a container, it sets NIC anti-spoofing and port isolation on its bridged `eth0` (`security.ipv4_filtering`, `security.mac_filtering`, `security.port_isolation`). These block IPv4 source address and MAC spoofing, and `security.port_isolation` keeps the container apart from other containers on the bridge that also have it set.
 
 In `restricted` and `allowlist` mode:
 
