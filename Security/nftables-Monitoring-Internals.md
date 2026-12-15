@@ -143,12 +143,17 @@ nft insert rule ip filter FORWARD \
     ip daddr { 169.254.169.254, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } \
     log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
 
-# Rule 2: Log UDP DNS queries (no rate limit, only with log_dns_queries)
+# Rule 2: Always log suspicious TCP ports (no rate limit)
+nft insert rule ip filter FORWARD \
+    ip saddr 10.47.62.50 tcp dport { 4444,5555,1234,31337,12345,6666-6697 } \
+    log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
+
+# Rule 3: Log UDP DNS queries (no rate limit, only with log_dns_queries)
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 udp dport 53 \
     log prefix "NFT_DNS[10.47.62.50]: "
 
-# Rule 3: Rate-limited logging for all other traffic
+# Rule 4: Rate-limited logging for all other traffic
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 \
     limit rate 100/second \
