@@ -678,7 +678,7 @@ pre_launch = ["npm install"]
 - Commands run as the container user, in the workspace, with the session's environment. Their output shows in the session.
 - Each command gets **5 minutes**; after that it is stopped (anything it left running in the background may keep running). A failing or timed-out command is reported and the next one runs; the tool **always starts**. Ctrl+C skips the current command and the remaining ones, and the tool starts right away.
 - Commands get no terminal input, so they must not prompt.
-- `claude update` here does not change the claude coi starts: coi launches the version pinned in the image (see [Supported Tools → Keeping Tools Up to Date](Supported-Tools#keeping-tools-up-to-date)).
+- `claude update` here does not change the claude coi starts: without [`[tool] binary`](#replacing-the-tools-executable-binary), coi launches the version pinned in the image (see [Supported Tools → Keeping Tools Up to Date](Supported-Tools#keeping-tools-up-to-date)).
 - It applies to `coi shell` (new sessions, re-launching into an existing tmux session, and `[shell.tmux] enabled = false`), not to headless `coi run`.
 - **Trusted-scope only.** Commands that run automatically at every session start are honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` or `$(dirname $COI_CONFIG)/profiles` — never from a project's `.coi/config.toml` or a project profile, where they are ignored with a warning (a cloned repo can't switch them on).
 

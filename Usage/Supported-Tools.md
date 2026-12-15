@@ -332,13 +332,13 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 
 ## Keeping Tools Up to Date
 
-`coi build` installs claude, codex, omp, goose and opencode (v1) with mise, each at a version pinned in coi's image build script. mise checks each download against the release's sha256 digest. The tools are installed under `~/.local/share/coi/agents-mise/installs`, and `/usr/local/bin/<tool>` links each one. [opencode2](#opencode2-opencode-v2) is also pinned, in its own mise data dir.
+Of the tools in `[container.build] agents`, `coi build` installs claude, codex, omp, goose and opencode (v1) with mise, each at a version pinned in coi's image build script. mise checks each download against the release's sha256 digest. The tools are installed under `~/.local/share/coi/agents-mise/installs`, and `/usr/local/bin/<tool>` links each one. [opencode2](#opencode2-opencode-v2) is also pinned, in its own mise data dir.
 
-A newer version of a tool comes with a newer coi image: run `coi update`, then `coi build --force` (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update)). A persistent container keeps the image it was created from.
+A newer version of these tools and opencode2 comes with a newer coi image: run `coi update`, then `coi build --force` (see [Old Image After Coi Update](Image-Management#old-image-after-coi-update)). A persistent container keeps the image it was created from. pi is not pinned: the build runs pi's install script (`https://pi.dev/install.sh`), so `coi build --force` gets the newest pi.
 
 The tools' own updaters in the container:
 
-- `claude update` installs the latest release into `~/.local/bin`, but coi still starts the pinned claude in `/usr/local/bin`. Claude Code's auto-updater is off: the image sets `DISABLE_AUTOUPDATER` in `/etc/claude-code/managed-settings.d/coi.json`.
+- `claude update` installs the latest release into `~/.local/bin`, but coi still starts the pinned claude in `/usr/local/bin` (unless [`[tool] binary`](#running-commands-before-the-tool-and-wrapping-it) names another executable). Claude Code's auto-updater is off: the image sets `DISABLE_AUTOUPDATER` in `/etc/claude-code/managed-settings.d/coi.json`.
 - `codex update` fails with `Could not detect the Codex installation method`.
 - `opencode upgrade` (v1) asks whether to install anyway.
 - `omp update` replaces omp in place.
