@@ -23,6 +23,8 @@ Run the install script from the [Coi repository](https://github.com/coipond/coi)
 curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | bash
 ```
 
+On a Mac, use the one-command installer `install-macos.sh` instead: [One-Command Install](macOS-Setup-Guide#one-command-install-install-macossh).
+
 This installs the `coi` binary. It does not set up shell completions; see [Shell Completion](Container-Operations#shell-completion). Verify it worked:
 
 ```bash
