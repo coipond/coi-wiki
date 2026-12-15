@@ -141,23 +141,23 @@ When a container starts, Coi inserts LOG rules at the top of the `ip filter FORW
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 \
     ip daddr { 169.254.169.254, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } \
-    log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
+    log prefix "NFT_SUSPICIOUS[10.47.62.50]: " level info counter
 
 # Rule 2: Always log suspicious TCP ports (no rate limit)
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 tcp dport { 4444,5555,1234,31337,12345,6666-6697 } \
-    log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
+    log prefix "NFT_SUSPICIOUS[10.47.62.50]: " level info counter
 
 # Rule 3: Log UDP DNS queries (no rate limit, only with log_dns_queries)
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 udp dport 53 \
-    log prefix "NFT_DNS[10.47.62.50]: "
+    log prefix "NFT_DNS[10.47.62.50]: " level info counter
 
 # Rule 4: Rate-limited logging for all other traffic
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 \
     limit rate 100/second \
-    log prefix "NFT_COI[10.47.62.50]: "
+    log prefix "NFT_COI[10.47.62.50]: " level info counter
 ```
 
 **Key Points:**
@@ -165,7 +165,7 @@ nft insert rule ip filter FORWARD \
 - LOG rules sit at the top of the FORWARD chain, so they log before any firewall verdict rules further down
 - No verdict - packets continue to firewall rules
 - Scoped by container IP - only logs that container's traffic
-- Unique prefix allows filtering in journald
+- Distinct prefixes per traffic category (NFT_SUSPICIOUS, NFT_DNS, NFT_COI) allow filtering in journald
 
 ### Kernel Log Format
 
