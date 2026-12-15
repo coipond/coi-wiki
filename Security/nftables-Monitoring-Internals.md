@@ -44,7 +44,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **WARNING Level:**
 
 - **DNS query anomalies** - Queries to unexpected DNS servers
-- **High DNS volume** - >100 port-53 log entries/minute by default (potential DNS tunneling)
+- **High DNS volume** - >100 logged port-53 packets/minute by default (potential DNS tunneling)
 
 ### Forwarded Traffic Visibility
 
@@ -111,7 +111,7 @@ auto_kill_on_critical = true     # Kill container on CRITICAL threats (pause a p
 [monitoring.nft]
 enabled = true                   # Enable nftables network monitoring (disabled by default)
 rate_limit_per_second = 100      # Log volume limit for normal traffic
-dns_query_threshold = 100        # Alert if >N port-53 log entries/minute
+dns_query_threshold = 100        # Alert if >N logged port-53 packets/minute
 log_dns_queries = true           # Separate DNS logging (port 53)
 lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
 ```
@@ -143,12 +143,17 @@ nft insert rule ip filter FORWARD \
     ip daddr { 169.254.169.254, 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 } \
     log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
 
-# Rule 2: Log UDP DNS queries (no rate limit, only with log_dns_queries)
+# Rule 2: Always log suspicious TCP ports (no rate limit)
+nft insert rule ip filter FORWARD \
+    ip saddr 10.47.62.50 tcp dport { 4444,5555,1234,31337,12345,6666-6697 } \
+    log prefix "NFT_SUSPICIOUS[10.47.62.50]: "
+
+# Rule 3: Log UDP DNS queries (no rate limit, only with log_dns_queries)
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 udp dport 53 \
     log prefix "NFT_DNS[10.47.62.50]: "
 
-# Rule 3: Rate-limited logging for all other traffic
+# Rule 4: Rate-limited logging for all other traffic
 nft insert rule ip filter FORWARD \
     ip saddr 10.47.62.50 \
     limit rate 100/second \
@@ -189,7 +194,17 @@ NetworkEvent{
 1. Network packet → nftables LOG rule
 2. Kernel log entry → journald
 3. JournalReader streams log (via go-systemd)
-4. LogReader parses NFT_* entries → NetworkEvent
+4. LogReader parses NFT_* entries → NetworkEvent (one event per logged packet;
+   a packet only the rate-limited rule matches is not logged above the limit,
+   so it makes no event):
+   - each LOG rule a logged packet matches writes its own line; the reader
+     forwards only the first, so a packet logged by several rules is checked
+     once and a flagged one writes one threat and audit record
+   - exception: two rules share the NFT_SUSPICIOUS prefix, so that prefix
+     appears twice for a TCP packet to a private or metadata address on a
+     suspicious port; the reader makes two events from that packet, so it is
+     checked twice and a flagged one writes two audit records (the second as
+     deduplicated), unless the first event kills the container
 5. NetworkDetector analyzes event (the first check that matches decides):
    - IsPrivateNetworkIP(dst) → HIGH (not in open mode; WARNING when the
      firewall rejects the attempt, HIGH again for a burst of them)

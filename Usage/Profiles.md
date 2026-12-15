@@ -29,7 +29,7 @@ Profile directories are scanned in these locations:
 
 When `$HOME` is unset or empty, the user location is coi's per-user runtime directory (`$XDG_RUNTIME_DIR/coi`, else `/tmp/coi-<uid>`), and profiles there are untrusted, like project profiles — unless `$COI_CONFIG` points at a file in that directory (see [Configuration - Without `$HOME`](Configuration#without-home)).
 
-`coi profile`, `coi health`, `coi build` and `coi clean` read every profile. Every other command reads only the profile it applies and the profiles it inherits from. The applied profile is the one given with `--profile`, an alias-saved or `--resume`-remembered profile, or the [`[defaults] profile`](#selecting-the-profile-a-bare-coi-uses-defaults-profile), which `coi shell`, `coi run`, `coi attach`, `coi monitor`, `coi snapshot` and `coi container launch/start` apply. `coi clean` takes only the `[clean]` section of the `[defaults] profile` (see [Clean Up](Container-Operations#clean-up)). One exception: `coi shell --resume` (or `--continue`) without `--profile` or an alias-saved profile also reads the `[defaults] profile`, even when it applies the `--resume`-remembered profile. A command that applies no profile, such as `coi container list` or `coi version`, reads none.
+`coi profile`, `coi health`, `coi build` and `coi clean` read every profile. Every other command reads only the profile it applies and the profiles it inherits from. The applied profile is the one given with `--profile`, an alias-saved or `--resume`-remembered profile, or the [`[defaults] profile`](#selecting-the-profile-a-bare-coi-uses-defaults-profile), which `coi shell`, `coi run`, `coi attach`, `coi monitor`, `coi snapshot`, `coi freeze` (without a container name) and `coi container launch/start` apply. `coi build` uses it too, but only when the image it resolves to is unset or `coi-default`; a `[defaults] profile` with its own image does not change what a bare `coi build` produces. `coi clean` takes only the `[clean]` section of the `[defaults] profile` (see [Clean Up](Container-Operations#clean-up)). One exception: `coi shell --resume` (or `--continue`) without `--profile` or an alias-saved profile also reads the `[defaults] profile`, even when it applies the `--resume`-remembered profile. A command that applies no profile, such as `coi container list` or `coi version`, reads none.
 
 A profile with invalid TOML or a setting the [JSON Schema](#json-schema) rejects fails `coi profile`, `coi build` and `coi clean`. Any other command fails on it only when it reads that profile: when it applies that profile or one that inherits from it, or in the `coi shell --resume` case above. In both cases the error contains `invalid configuration:` and the exit code is `5` (see [Exit Codes](Container-Operations#exit-codes)). `coi health` does not fail on it unless it applies that profile: it uses the default config instead.
 
@@ -94,7 +94,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[env_commands]` | map | Env vars minted from host commands at session start (`VAR = "~/bin/mint.sh"`). **Trusted-scope only** — stripped from an untrusted project profile |
 | `env_command_timeout` | string | Profile-root duration bounding each `[env_commands]` invocation (e.g. `"5s"`; default `30s`). **Trusted-scope only**. Echoed by `coi profile info` |
 | `[container]` | section | Container settings (`image`, `persistent`, `storage_pool`, `alias`, `session_name` — see [Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name), `shutdown_timeout`, `ready_timeout`, `docker` (default `true`), `stale_base_check` (`"warn"` default, `"error"`, `"off"`), `keep_on_failed_save` (default `false`), `delete_protection` (default `false`, echoed by `coi profile info` when set; see [Container Operations - Start/Stop/Delete](Container-Operations#startstopdelete))). `session_name` and `docker = true` are **trusted-scope only** — stripped from a project profile; `delete_protection = true` is honored from a project config and prints a note |
-| `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode2/pi, `cloud_init` — default `false`) |
+| `[container.build]` | section | Custom image build (`base`, `script`, `commands`, `compression` — `""` = Incus default, `agents` — default set claude/opencode2/pi, `cloud_init` — default `false`). When `coi build` builds `coi-default`, this section merges field by field over the top-level one: a profile that sets only some of `agents`, `base`, `compression` and `cloud_init` inherits the rest |
 | `[environment]` | map | Static environment variables |
 | `[tool]` | section | AI tool config (`name`, `binary`, `permission_mode`, `context_file`, `auto_context`, `pre_launch`, `skills` (see [Installing Skills](Configuration#installing-skills-skills)), `memory` (`"keep"` default, `"fresh"`)). `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope only** — stripped (with a warning) from a project profile, since they read host files into the container or run commands at every session start |
 | `[tool.claude]` | section | Claude-specific settings (`model`, `effort_level`); `model` is delivered to Claude Code as `ANTHROPIC_MODEL` |
@@ -341,13 +341,19 @@ replace it, run `coi shell <alias> --profile <name>` once, or remove its `"profi
 with a warning — a cloned or agent-planted repo cannot silently redirect your no-flag
 default to a weaker profile.
 
-**Unknown name is a hard error only at session launch.** If `[defaults] profile`
-names a profile that does not exist, the error surfaces only when a session command
-(`coi shell` / `coi run`) goes to apply it, with a message pointing at
-`coi profile list`. Every other command (`coi list`, `coi kill`, `coi profile list`, …)
-keeps working, since they never apply a profile and should not break over a typo in it.
+**Unknown name is a hard error for `coi shell`, `coi run` and `coi build`.** If
+`[defaults] profile` names a profile that does not exist, `coi shell` / `coi run`
+fail when they apply it, and so does `coi build` when it resolves its default
+source — a bare `coi build`, or `coi build --all` (which ignores `--profile`);
+`coi build --profile <name>` without `--all` never reads the `[defaults] profile`.
+The message points at `coi profile list`. The other commands that apply it
+(`coi attach`, `coi monitor`, `coi snapshot`, `coi freeze` without a container name,
+`coi container launch/start`, and `coi clean` for its `[clean]` section) only warn
+and continue: they are the recovery tools. A command that applies no profile
+(`coi list`, `coi kill`, `coi profile list`, …) is unaffected.
 
-Applies to the session-launching commands (`coi shell`, `coi run`).
+`coi build` uses the `[defaults] profile` only when the image it resolves to is
+unset or `coi-default` (see [Image Management](Image-Management)).
 
 ### Built-in `hardened` Profile (Safe-Open for Untrusted Repos)
 
@@ -383,7 +389,7 @@ To reach other hosts (for example your model provider for opencode, pi, omp or g
 
 It overrides only the keys it sets (a global `mode = "open"` still becomes `allowlist` under `--profile hardened`); every other key keeps the value from your config files (see Limitations below). It ships built-in (no setup), and can be overridden by a same-named disk profile in a trusted location (`~/.coi/profiles/hardened/` or `$(dirname $COI_CONFIG)/profiles/hardened/`); a project profile cannot use the name (see [List Profiles](#list-profiles)).
 
-Without sudo, packages come from the image ([`[container.build]`](Image-Management#workflow-2-profile-with-build-script) `script` or `commands`), and `close`/`poweroff` inside the container do not end the session: run `coi shutdown` on the host ([Stopping Containers](Container-Lifecycle-and-Sessions#from-inside-the-container)). A persistent container without sudo (for example after `coi persist`) is deleted by `coi shutdown` (a delete-protected one is kept until `coi container unprotect`); see the note under [Long-Running Project](Container-Lifecycle-and-Sessions#long-running-project-persistent-mode).
+Without sudo, packages come from the image ([`[container.build]`](Image-Management#workflow-2-profile-with-build-script) `script` or `commands`), and `close`/`poweroff` inside the container do not end the session: run `coi shutdown` on the host ([Stopping Containers](Container-Lifecycle-and-Sessions#from-inside-the-container)). A persistent container without sudo (for example after `coi persist`) is deleted by `coi shutdown` (a delete-protected one is kept until `coi container unprotect`; a protection key set through an Incus profile must be removed from that profile); see the note under [Long-Running Project](Container-Lifecycle-and-Sessions#long-running-project-persistent-mode).
 
 **Limitations:** the preset hardens network egress, secrets, immutability, ephemerality, SSH-agent forwarding, sudo, monitoring, the kernel attack surface, and session duration. `secret_paths` is a sensible default set, not exhaustive — add repo-specific paths via your own config if needed. It does not change `[tool] permission_mode`, so with the default `bypass` the AI tool still runs commands without asking. To approve each command yourself, set `permission_mode = "interactive"`: this works for Claude Code, opencode, opencode2, Codex CLI and [goose](Supported-Tools#goose); pi and omp ignore it ([Permission Prompts Are Bypassed](Limits-and-Non-Goals#permission-prompts-are-bypassed)).
 

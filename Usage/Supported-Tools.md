@@ -199,7 +199,7 @@ agents = ["claude", "codex"]   # omit this key to install the default set (claud
 coi build --force
 ```
 
-If the image would be built without your configured tool (see `agents` above), coi warns when it builds the image (`coi build`, or the auto-build on `coi shell`/`coi run`). If the tool is still missing at launch, see [Tool Not Installed](#tool-not-installed).
+If the image would be built without your configured tool (see `agents` above), coi warns when it builds the image (`coi build`, or the auto-build on `coi shell`/`coi run`). The check uses the resolved agent set — the profile's `[container.build] agents` over the top-level ones — so a profile without its own `[container.build]` does not trigger the warning when the top-level `agents` include the tool. If the tool is still missing at launch, see [Tool Not Installed](#tool-not-installed).
 
 **Permission mode:** `bypass` (default) maps to `--dangerously-bypass-approvals-and-sandbox` - the Incus container is the sandbox, codex's own Landlock sandbox may not work nested inside it, and the flag also skips the first-run folder-trust prompt. `interactive` keeps codex's own approval prompts (`-s workspace-write -a on-request`).
 
@@ -388,7 +388,7 @@ The check runs after the [`[tool] pre_launch`](#keeping-tools-up-to-date-and-wra
 
 ## Adding New Tools
 
-A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<name>/tool.toml` and select it with `[tool] name = "<name>"`. A built-in tool is written in Go against the `Tool` interface.
+A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<name>/tool.toml` and select it with `[tool] name = "<name>"`. A built-in tool is written in Go against the `Tool` interface, but reads its data from an embedded `tool.toml` definition ([Built-in Tools in Go](Adding-New-Tools#built-in-tools-in-go)).
 
 **→ See [Adding New Tools](Adding-New-Tools)** for the `tool.toml` keys and the Go interfaces.
 

@@ -179,11 +179,15 @@ storage_pool = ""              # empty = Incus default pool
 #                              # Takes effect on the next `coi build --force`.
 
 [defaults]
-# Profile a bare `coi` (no --profile) launches into. Lowest-precedence profile
-# source: an explicit --profile, an alias, and a --resume-remembered profile all
-# win over it. Honored ONLY from trusted-scope config (~/.coi/config.toml /
-# $COI_CONFIG); ignored (with a warning) from a project ./.coi/config.toml.
-# An unknown name is a hard error only when `coi shell`/`coi run` applies it.
+# Profile a bare `coi` (no --profile) launches into; a bare `coi build` or
+# `coi build --all` builds `coi-default` from it when the image it resolves to
+# is unset or `coi-default`. Lowest-precedence profile source: an explicit
+# --profile, an alias, and a --resume-remembered profile all win over it
+# (`coi build --all` ignores --profile). Honored ONLY from trusted-scope
+# config (~/.coi/config.toml / $COI_CONFIG); ignored (with a warning) from a
+# project ./.coi/config.toml. An unknown name is a hard error for `coi shell`,
+# `coi run`, and for `coi build` when it resolves its default source (a bare
+# `coi build` or `coi build --all`).
 # profile = "pickles"
 # Forward host environment variables into the container by name
 # Values are read from the host at session start - never stored in config
@@ -477,7 +481,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 [monitoring.nft]
 # enabled = false                  # Enable nftables network monitoring
 # rate_limit_per_second = 100
-# dns_query_threshold = 100        # Alert if >N DNS queries/min
+# dns_query_threshold = 100        # Alert if >N logged port-53 packets/min
 # log_dns_queries = true
 # lima_host = ""                   # Lima host for macOS (e.g., "lima-default")
 
@@ -607,7 +611,7 @@ readonly = true
 
 Do not mount the entire `~/.config/opencode` or `~/.claude` directory - Coi manages those automatically and mounting over them will cause config files to be wiped on both host and container.
 
-> **Note:** With `[container] persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning for it. To attach it, recreate the container: delete it with [`coi shutdown <container>`](Container-Operations#shut-down-containers) (for a delete-protected container, `coi container unprotect <name>` first), then run `coi shell`. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)). A mount from an untrusted project `./.coi/config.toml` that points outside the workspace is the exception: Coi attaches it only after `coi trust` (or with `COI_TRUST_ALL=1`), in a new container too, and a reused container prints a warning with the number of such untrusted mounts.
+> **Note:** With `[container] persistent = true`, Coi attaches mount entries only when it creates the container. A mount added to the config later is not attached when the container is reused, and Coi shows no warning for it. To attach it, recreate the container: delete it with [`coi shutdown <container>`](Container-Operations#shut-down-containers) (for a delete-protected container, `coi container unprotect <container>` first — `coi list` shows the name; a protection key set through an Incus profile must be removed from that profile), then run `coi shell`. The new container does not keep the packages and services of the old one; workspace files and the AI tool session are kept (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)). A mount from an untrusted project `./.coi/config.toml` that points outside the workspace is the exception: Coi attaches it only after `coi trust` (or with `COI_TRUST_ALL=1`), in a new container too, and a reused container prints a warning with the number of such untrusted mounts.
 
 When `coi shell` or `coi run` creates a container with mounts, coi records the directory each mount's `host` path resolves to (symlinks followed) in the container's Incus config key `user.coi.mount_sources`. Before `coi shell`, `coi run` or `coi container start` starts that container again, and before `coi shell` attaches to it while it runs, coi resolves each recorded mount's source again. When one now resolves to a different directory, for example because a symlink in the path points elsewhere, coi refuses to start or attach:
 
@@ -675,7 +679,7 @@ pre_launch = ["claude update"]
 - Each command gets **5 minutes**; after that it is stopped (anything it left running in the background may keep running). A failing or timed-out command is reported and the next one runs; the tool **always starts**. Ctrl+C skips the current command and the remaining ones, and the tool starts right away.
 - Commands get no terminal input, so they must not prompt.
 - It applies to `coi shell` (new sessions, re-launching into an existing tmux session, and `[shell.tmux] enabled = false`), not to headless `coi run`.
-- **Trusted-scope only.** Commands that run automatically at every session start are honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` — never from a project's `.coi/config.toml` or a project profile, where they are ignored with a warning (a cloned repo can't switch them on).
+- **Trusted-scope only.** Commands that run automatically at every session start are honored from `~/.coi/config.toml`, `$COI_CONFIG` and profiles under `~/.coi/profiles` or `$(dirname $COI_CONFIG)/profiles` — never from a project's `.coi/config.toml` or a project profile, where they are ignored with a warning (a cloned repo can't switch them on).
 
 `pre_launch` and `binary` combine: the `pre_launch` commands finish first, then `binary` (or the default tool) starts.
 
@@ -712,7 +716,7 @@ protected_branches = ["main", "master", "release"]   # replace the list
 - Refused on a protected branch: commits and merge commits, and moving the branch to a commit the remote doesn't already have — cherry-pick, revert, `git am`, fast-forward merge, rebase, `reset`, `update-ref`, `branch -f`, or deleting and recreating it. Pushes whose destination is a protected branch are refused too.
 - Still allowed: `git pull` and `git reset --hard origin/main` (commits the remote already has), deleting the branch, the first commit of a brand-new repository, and pushes **into** a local bare repository.
 - `git fetch origin main:main` is refused (git moves `main` before `origin/main`, so the guard can't tell it from a local commit); use `git fetch origin && git branch -f main origin/main`, which the refusal message suggests.
-- Only your own config (`~/.coi/config.toml`, `$COI_CONFIG`, profiles under `~/.coi/profiles`) can change or disable the list; a project's `.coi/config.toml` or project profile can't, and the default stays on.
+- Only your own config (`~/.coi/config.toml`, `$COI_CONFIG`, profiles under `~/.coi/profiles` or `$(dirname $COI_CONFIG)/profiles`) can change or disable the list; a project's `.coi/config.toml` or project profile can't, and the default stays on.
 - The hooks guard against accidental commits, not a determined workaround: `git commit --no-verify`, a repository-local `core.hooksPath` (e.g. husky), `git branch -M`/`-C`, `git symbolic-ref`, or writing a commit under `refs/remotes/` first get around the local checks. Server-side branch protection is the real backstop.
 
 ## Profiles
