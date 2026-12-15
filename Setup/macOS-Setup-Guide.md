@@ -16,7 +16,7 @@ It needs macOS 13 or later, and [Homebrew](https://brew.sh) when Lima is not ins
 
 1. checks free disk space when it creates the VM, and installs Lima with Homebrew when it is missing,
 2. creates (or reuses) a Lima VM named `coi`: Ubuntu 24.04, the Mac's CPU architecture, Apple's Virtualization.framework (`vz`), with your home folder (or `COI_VM_SHARE`) shared read-write at the same path over virtiofs,
-3. runs the Linux `install.sh` inside the VM, unattended,
+3. runs the Linux `install.sh` inside the VM, unattended (it sets up a btrfs storage pool, see [Storage on Lima and Colima](#storage-on-lima-and-colima)),
 4. restarts the VM once so the `incus-admin` group applies, and builds the Coi image,
 5. installs the `coi` command on the Mac (in `/usr/local/bin` by default).
 
@@ -24,7 +24,7 @@ The full output goes to `~/Library/Logs/coi-install-macos.log`. Running the scri
 
 Your projects must be under the shared folder: from a folder outside it, the Mac's `coi` command stops with an error. The VM can read and write everything in the shared folder; it is not an extra security boundary, the container is, as on Linux.
 
-When it creates the VM, the script does not start with less than 15 GiB free on the Mac (`COI_SKIP_DISK_CHECK=1` skips this check). While it runs, it stops a step when the Mac drops below 2 GiB free.
+When it creates the VM, the script does not start with less than 15 GiB free on the Mac (`COI_SKIP_DISK_CHECK=1` skips this check). While it runs, it stops the install and exits when the Mac drops below 2 GiB free, with `Error: Your Mac is almost out of disk space (<N> GiB free), so the install stopped before the VM's disk filled up and broke.` Free some space, then run the script again: it reuses the VM and picks up where it stopped. A VM it was still creating is deleted.
 
 | Argument or option | Effect |
 |---|---|
@@ -277,6 +277,10 @@ coi build
 coi shell
 ```
 
+### Storage on Lima and Colima
+
+In a Lima or Colima VM that shares folders over virtiofs (the installer checks `/proc/mounts`), Coi's installer sets up a btrfs storage pool instead of ZFS: ZFS's cache can take up to half of the VM's memory. `install-macos.sh` creates such a VM.
+
 ## OrbStack
 
 [OrbStack](https://orbstack.dev) is a popular fast alternative to Colima/Lima and is fully supported. Create an Ubuntu machine, install Incus in it, and run Coi inside — your macOS files are available in the machine under `/mnt/mac`.
@@ -311,7 +315,7 @@ Coi handles both cases automatically: it detects the FUSE-backed source before s
 
 ### Storage on OrbStack
 
-The OrbStack VM kernel has no ZFS tooling, so Coi's installer sets up a btrfs storage pool instead (still copy-on-write, still fast). In a Lima or Colima VM that shares folders over virtiofs (the installer checks `/proc/mounts`), the installer also sets up btrfs instead of ZFS: ZFS's cache can take up to half of the VM's memory. A pool created another way (e.g. by a plain `incus admin init`) may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up when it can).
+The OrbStack VM kernel has no ZFS tooling, so Coi's installer sets up a btrfs storage pool instead (still copy-on-write, still fast). A pool created another way (e.g. by a plain `incus admin init`) may be on the slow `dir` driver — every session then re-unpacks the whole container image (~5-6s per unpacked GB). `coi health` warns about this; the fix is recreating the pool with btrfs (re-running `install.sh` sets one up when it can).
 
 ### Keep Your Workspace Where You Like
 
