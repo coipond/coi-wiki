@@ -176,7 +176,7 @@ The host's `SSH_AUTH_SOCK` is bridged into the container at `/tmp/ssh-agent.sock
 **Key points:**
 
 - Disabled by default (opt-in for security)
-- Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
+- Trusted-scope only: `forward_agent = true` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/` or `$(dirname $COI_CONFIG)/profiles/`, or the `COI_CONFIG` file
 - Gracefully skips if no SSH agent is running on the host
 - Works with both ephemeral and persistent containers
 - When a session reuses a container (a persistent one, one named with `--container`, or a running one resumed with `--resume`, also while another session runs in it), coi removes the SSH agent's proxy device (`ssh-agent`) and each `[[sockets]]` proxy device that the config does not ask for
@@ -202,7 +202,7 @@ NODE_ENV = "development"
 **Key points:**
 
 - Values are read from the host at session start - never stored in config files
-- Trusted-scope only: `forward_env` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/`, or the `COI_CONFIG` file
+- Trusted-scope only: `forward_env` is ignored (with a warning) in a project config or project profile; set it in `~/.coi/config.toml`, a profile under `~/.coi/profiles/` or `$(dirname $COI_CONFIG)/profiles/`, or the `COI_CONFIG` file
 - In the tmux session of `coi shell`, forwarded variables are passed via `tmux new-session -e` and `tmux set-environment`. Coi writes these tmux commands to temporary files in the container that only the user the AI tool runs as can read (mode 0600), runs them from those files and then removes them, so no forwarded value appears in the command line of any process in the container, tmux included. The values propagate to new tmux windows/panes. `coi run` and `coi shell` without tmux start no tmux session and use neither these tmux commands nor the temporary files
 - No forwarded value goes on the host `incus` command line either: `coi run` and `coi shell` without tmux pass the variables to the container in a file in its `/tmp` that only the user the AI tool runs as can read (mode 0600), deleted before the command starts
 - Missing variables produce a warning but do not fail the session
