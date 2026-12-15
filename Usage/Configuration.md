@@ -183,7 +183,8 @@ storage_pool = ""              # empty = Incus default pool
 # source: an explicit --profile, an alias, and a --resume-remembered profile all
 # win over it. Honored ONLY from trusted-scope config (~/.coi/config.toml /
 # $COI_CONFIG); ignored (with a warning) from a project ./.coi/config.toml.
-# An unknown name is a hard error only when `coi shell`/`coi run` applies it.
+# An unknown name is a hard error when `coi shell`, `coi run` or `coi build`
+# applies it (a bare `coi build` or `coi build --all`).
 # profile = "pickles"
 # Forward host environment variables into the container by name
 # Values are read from the host at session start - never stored in config
