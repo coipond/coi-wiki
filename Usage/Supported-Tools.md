@@ -388,7 +388,7 @@ The check runs after the [`[tool] pre_launch`](#keeping-tools-up-to-date-and-wra
 
 ## Adding New Tools
 
-A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<name>/tool.toml` and select it with `[tool] name = "<name>"`. A built-in tool is written in Go against the `Tool` interface.
+A new AI coding assistant does not need Go code: declare it in `~/.coi/tools/<name>/tool.toml` and select it with `[tool] name = "<name>"`. A built-in tool is written in Go against the `Tool` interface, but reads its data from an embedded `tool.toml` definition ([Built-in Tools in Go](Adding-New-Tools#built-in-tools-in-go)).
 
 **→ See [Adding New Tools](Adding-New-Tools)** for the `tool.toml` keys and the Go interfaces.
 
