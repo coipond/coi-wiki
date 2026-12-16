@@ -239,14 +239,17 @@ For the `action` values an audit record can carry, see [Audit Log Field Referenc
   "title": "Metadata endpoint access",
   "description": "Attempted connection to cloud metadata endpoint",
   "evidence": {
-    "timestamp": "2026-02-09T12:34:56Z",
-    "container_ip": "10.47.62.50",
-    "src_ip": "10.47.62.50",
-    "dst_ip": "169.254.169.254",
-    "dst_port": 80,
-    "src_port": 54321,
-    "protocol": "TCP",
-    "flags": "SYN"
+    "network": {
+      "connection": {
+        "protocol": "TCP",
+        "local_addr": "10.47.62.50:54321",
+        "remote_addr": "169.254.169.254:80",
+        "state": "",
+        "suspicious": false
+      },
+      "reason": "TCP connection to 169.254.169.254:80",
+      "remote_host": "169.254.169.254"
+    }
   },
   "action": "killed"
 }
