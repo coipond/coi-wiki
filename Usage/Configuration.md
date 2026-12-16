@@ -33,7 +33,7 @@ runtime directory <dir> belongs to uid <N>, not to the current user (uid <M>); r
 runtime directory <dir> is group or world writable (mode <NNNN>); run chmod 700 on it or set $HOME
 ```
 
-Loading `aliases.json` then fails with `failed to locate alias registry: <reason>` (see [Container Aliases](Container-Lifecycle-and-Sessions#container-aliases) for what each command does when the registry cannot load). Saving an immutable-lock manifest fails, logged as `Warning: Failed to save immutable manifest: locate manifest dir: <reason>`, and every network cache operation fails with the same reason.
+Loading `aliases.json` then fails with `failed to locate alias registry: <reason>` (see [Container Aliases](Container-Lifecycle-and-Sessions#container-aliases) for what each command does when the registry cannot load). Saving an immutable-lock manifest fails, logged as `Warning: Cannot save immutable lock manifest, so protected paths get no immutable attribute: locate manifest dir: <reason>`, and every network cache operation fails with the same reason.
 
 ## Configuration Hierarchy
 
