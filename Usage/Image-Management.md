@@ -279,7 +279,7 @@ The coi image masks the guest's `apparmor.service`, so the profiles in the conta
 
 Most tools are unaffected. Docker loads its own `docker-default` profile, so `docker run` works and stays confined, and Playwright's headless Chromium launches normally.
 
-The exception is unprivileged user namespaces for a non-root user, on hosts that restrict them (`kernel.apparmor_restrict_unprivileged_userns = 1`). There, the guest profiles are what allow specific programs to create one. Without them:
+The exception is unprivileged user namespaces for a non-root user, on hosts that restrict them (Ubuntu 24.04 and later, `kernel.apparmor_restrict_unprivileged_userns = 1`). There, the guest profiles are what allow specific programs to create one. Without them:
 
 | Tool | Effect | Workaround |
 |------|--------|------------|
