@@ -10,7 +10,7 @@ This page documents breaking changes between Coi versions and how to migrate. Ch
 
 ## Breaking: Config and Profiles
 
-- **coi skips a project `.coi` that belongs to another user** - before, coi loaded `<cwd>/.coi/config.toml` and `<cwd>/.coi/profiles` whoever owned them (sanitized as untrusted), so running coi in a shared directory such as `/tmp` loaded another user's config. Now coi skips a `.coi` (directory, file or symlink) in the current directory owned by neither the current user nor root - its `config.toml`, its `profiles/` and its `[container] alias` - and prints one warning naming its path and owner. When `$COI_CONFIG` points at a file inside such a `.coi`, coi still loads that file and the profiles next to it, as trusted. See [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration).
+- **coi skips a `.coi` in the current directory owned by neither the current user nor root** - before, coi loaded `<cwd>/.coi/config.toml` and `<cwd>/.coi/profiles` whoever owned them (sanitized as untrusted), so running coi in a shared directory such as `/tmp` loaded another user's config. Now coi skips such a `.coi` (directory, file or symlink) - its `config.toml`, its `profiles/` and its `[container] alias` - and prints one warning naming its path and owner. When `$COI_CONFIG` names a file directly inside it, coi still loads that file and the profiles next to it, as trusted. See [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration).
 
 # Upgrading to 0.20
 

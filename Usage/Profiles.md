@@ -27,7 +27,7 @@ Profile directories are scanned in these locations:
 | `./.coi/profiles/NAME/config.toml` | project (untrusted) |
 | `$(dirname $COI_CONFIG)/profiles/NAME/config.toml` | when `COI_CONFIG` is set (trusted) |
 
-A `.coi` in the current directory owned by neither the current user nor root is not scanned, so its `profiles/` are not read (see [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration)).
+A `.coi` in the current directory owned by neither the current user nor root is not scanned, so its `profiles/` are not read — unless `$COI_CONFIG` names a file directly inside it, which makes coi scan them as trusted (see [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration)).
 
 When `$HOME` is unset or empty, the user location is coi's per-user runtime directory (`$XDG_RUNTIME_DIR/coi`, else `/tmp/coi-<uid>`), and profiles there are untrusted, like project profiles — unless `$COI_CONFIG` points at a file in that directory (see [Configuration - Without `$HOME`](Configuration#without-home)).
 

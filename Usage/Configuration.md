@@ -43,7 +43,7 @@ Settings are loaded in order, with later sources overriding earlier ones:
 |----------|--------|------|
 | 1 (lowest) | Built-in defaults | embedded `profiles/default/config.toml` |
 | 2 | User config | `~/.coi/config.toml` |
-| 3 | Project config | `./.coi/config.toml` (current directory) — a `.coi` owned by another user is skipped, see [Per-Repository Configuration](#per-repository-configuration) |
+| 3 | Project config | `./.coi/config.toml` (current directory) — a `.coi` owned by neither the current user nor root is skipped, see [Per-Repository Configuration](#per-repository-configuration) |
 | 4 | `$COI_CONFIG` file | the file `$COI_CONFIG` points at, if set — loaded in addition to, and on top of, both files above |
 | 5 (highest) | Profile | selected with `coi shell/run --profile <name>` |
 
@@ -77,7 +77,7 @@ A `.coi` in the current directory that belongs to neither the current user nor r
 WARNING: project config <path> not loaded: it belongs to <owner>, not to the current user or root
 ```
 
-`<path>` is the `.coi` path. `<owner>` is `<name> (uid N)`, or `uid N` when no user name resolves for that uid. The check covers a directory, a file or a symlink; for a symlink the owner of the entry and of its target both count, and a symlink whose target does not exist is judged by its own owner. A root-owned `.coi` is read. When `$COI_CONFIG` points at a file inside such a `.coi`, coi loads that file and the profiles next to it as trusted and prints no warning; the `.coi/config.toml` itself stays skipped unless it is the file `$COI_CONFIG` names.
+`<path>` is the `.coi` path. `<owner>` is `<name> (uid N)`, or `uid N` when no user name resolves for that uid. The check covers a directory, a file or a symlink; for a symlink the owner of the entry and of its target both count, and a symlink whose target does not exist is judged by its own owner. A root-owned `.coi` is read. When `$COI_CONFIG` names a file inside such a `.coi`, coi loads that file and the profiles next to it as trusted; the `.coi/config.toml` itself stays skipped unless it is the file `$COI_CONFIG` names. The warning is suppressed only when that file is directly in the `.coi` path; a deeper file inside it still prints one.
 
 ### Example `.coi/config.toml`
 
