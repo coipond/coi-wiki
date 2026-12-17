@@ -115,6 +115,8 @@ writable_hooks = true
 
 Protection-weakening settings are honored only from trusted-scope config. A project config (`.coi/config.toml` inside the workspace) cannot weaken protections: Coi's untrusted-config sanitizer strips keys like `writable_hooks = true` from it with a warning, since a cloned repo must not be able to disable its own read-only protection.
 
+A `.coi` in the current directory that belongs to neither the current user nor root is not read, so nothing in it reaches the sanitizer: coi skips its `config.toml`, its `profiles/` and its `[container] alias`. The check reads the `.coi` by path, so in a directory another user can write that has no sticky bit, that user could replace the `.coi` after the check; a sticky shared directory such as `/tmp` prevents that. See [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration).
+
 ## Configuring Protected Paths
 
 You can customize which paths are protected via the `[security]` config section.
