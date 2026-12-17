@@ -6,7 +6,7 @@ This page documents breaking changes between Coi versions and how to migrate. Ch
 
 ## Breaking: Commands
 
-- **A start that finds no free address on the container's Incus network exits `6`** - when the network's address pool was full, `coi shell`, `coi run` when it restarts an existing persistent container and `coi container start` exited `1`; they now exit `6`. A fresh `coi run` and `coi container launch` do not retry the start, so a full address pool still exits `1` there. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
+- **A start that still finds no free address on the container's Incus network after all start retries exits `6`** - `coi shell`, `coi run` when it restarts an existing persistent container and `coi container start` exited `1` when every start attempt failed and the last one found no free address; they now exit `6`. A fresh `coi run` and `coi container launch` do not retry the start, so a full address pool still exits `1` there. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
 - **`coi image exists` exits `3` when the Incus check fails** - `1` now always means "no"; before, a failed check exited `1`, the same as a "no" answer. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
 
 ## Breaking: Tools in the Image
