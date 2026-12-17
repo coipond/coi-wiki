@@ -207,11 +207,15 @@ incus delete --force <name>               # dispose when finished
 
 At most 3 copies are kept per container (oldest pruned) so repeated incidents
 cannot fill the pool; on a btrfs/zfs pool each copy is a near-instant COW
-reflink. A copy of a delete-protected container is made with both protection
-keys (`security.protection.delete` and `user.coi.delete_protection`) set to
-`false`, so the pruning can delete it. It is off by default because preserving
-a container on every kill would otherwise accumulate stopped containers —
-enable it deliberately when you want post-incident forensics.
+reflink. Each copy is made with both protection keys
+(`security.protection.delete` and `user.coi.delete_protection`) and the
+persistence key (`user.coi.persistent`) set to `false`, so the pruning can
+delete a copy of a delete-protected container. A copy is not persistent, even
+when its original is, so `coi clean` deletes it like any other stopped
+container, without `--include-persistent` (`[clean] stopped_older_than` still
+applies). `forensics_on_kill` is off by default because preserving a container
+on every kill would otherwise accumulate stopped containers — enable it
+deliberately when you want post-incident forensics.
 
 ### Interpreter one-liner policy (`reverse_shell_one_liners`)
 
