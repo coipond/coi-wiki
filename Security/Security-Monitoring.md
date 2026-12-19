@@ -92,6 +92,8 @@ The monitoring system detects multiple threat categories:
 
 **Note:** `file_read_rate_mb_per_sec = 0` does not turn the read and write rate check off: coi treats 0 as unset and keeps the value from a lower-priority config file, or the default of 10 MB/s if none sets one. A negative value in `~/.coi/config.toml` or the project's `.coi/config.toml` turns the rate check off; a profile's `config.toml` rejects a negative value (the schema accepts only 0 or more).
 
+**Note:** The read and write thresholds are not checked while a session's monitor starts up. The first sample only stores the I/O counters — the baseline. From that sample until the first poll interval under every threshold, at most 30 seconds, the large read and write threats are not raised: a tool reading its own files at start-up is not exfiltration. I/O still over the thresholds when those 30 seconds are up is reported then; I/O that ends before that is not reported. The window opens only where a tool starts right after the monitor: `coi shell`, `coi run --prompt`, the session supervisor that keeps monitoring after `coi shell` returns, and [`coi monitor`](Audit-Log) (one-shot and `--watch`). A `coi run` command without `--prompt` is checked from its first poll interval. Detection after the window is unchanged, and the other checks (network, processes, /tmp) run from the first poll interval. No setting changes the window.
+
 ### Sensitive File Access
 
 | Threat | Detection Method | Severity | Response |
@@ -338,7 +340,8 @@ auto_kill_on_critical = true      # Kill container on CRITICAL threats (pause a 
 forensics_on_kill = false         # Keep a *-forensics-* copy before an auto-kill (opt-in)
 reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 
-# File I/O thresholds
+# File I/O thresholds (not checked while a session's monitor starts up: until one
+# interval stays under the thresholds, at most 30 seconds)
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
 
@@ -465,7 +468,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
-3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset
+3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset, and a session's start-up I/O is not checked (see [Filesystem Threats](#filesystem-threats))
 
 4. **Use network isolation together** - Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
 

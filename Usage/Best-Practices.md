@@ -51,7 +51,7 @@ When in doubt, start with `restricted`. If package managers fail, add the requir
 
 - **Enable monitoring for any project you did not write** — Set `[monitoring] enabled = true` in your global `~/.coi/config.toml` so it applies everywhere, then disable per-project only if you have a specific reason.
 - **Review the audit log after suspicious sessions** — `cat ~/.coi/audit/<container-name>.jsonl` before deleting the container. Once the container is gone, the audit log is the only record — and entries older than `[monitoring] audit_log_retention_days` (default 30 days) are pruned, so copy the log or raise the setting to keep them longer (`0` keeps everything).
-- **Tune thresholds for large codebases** — Projects with many large files (ML datasets, compiled artifacts) may trigger the default read thresholds (50MB in one poll interval, or 10MB/s) legitimately. Increase `file_read_threshold_mb` and `file_read_rate_mb_per_sec` to reduce false positives.
+- **Tune thresholds for large codebases** — Projects with many large files (ML datasets, compiled artifacts) may trigger the default read thresholds (50MB in one poll interval, or 10MB/s) legitimately. Increase `file_read_threshold_mb` and `file_read_rate_mb_per_sec` to reduce false positives. A session's start-up I/O is not a reason to raise them: the monitor does not check it (until one poll interval stays under the thresholds, at most 30 seconds — see [Filesystem Threats](Security-Monitoring#filesystem-threats)).
 - **Do not disable `auto_pause_on_high`** — A paused container is recoverable (`coi unfreeze`). A killed process is not. Leave auto-pause enabled and investigate before resuming.
 
 ## Long-Running and Overnight Tasks
