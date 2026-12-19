@@ -468,7 +468,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
-3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset, and a `coi shell` or `coi run --prompt` start-up burst is not checked until the window closes, at most 30 seconds (see [Filesystem Threats](#filesystem-threats))
+3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset, and the start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not checked until the window closes, at most 30 seconds (see [Filesystem Threats](#filesystem-threats))
 
 4. **Use network isolation together** - Combine monitoring with [Network Isolation](Network-Isolation) for defense-in-depth
 
