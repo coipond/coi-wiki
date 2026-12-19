@@ -477,9 +477,9 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
 # poll_interval_sec = 2
 # file_read_threshold_mb = 50.0    # Alert if >N MB read in poll interval. Not checked
-#                                   # while a session's monitor starts up (at most 30 s)
+#                                  # while a session's monitor starts up (at most 30 s)
 # file_read_rate_mb_per_sec = 10.0 # Alert on sustained read rate. Not checked while a
-#                                   # session's monitor starts up (at most 30 s)
+#                                  # session's monitor starts up (at most 30 s)
 # process_count_threshold = 0      # Max processes before a fork-bomb alert (0 = disabled)
 # process_spawn_rate_threshold = 0 # Max processes spawned per poll interval before an alert (0 = disabled)
 # audit_log_retention_days = 30    # Days to keep audit log entries; older ones are pruned
