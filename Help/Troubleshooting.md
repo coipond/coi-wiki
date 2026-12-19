@@ -141,7 +141,7 @@ If you are unsure, review the audit log first. Look at the `title`, `category`, 
 
 **Prevention:**
 
-For projects that legitimately need large file operations, increase the thresholds. A session's start-up I/O is not a reason to do it: the monitor does not check it.
+For projects that legitimately need large file operations, increase the thresholds. A `coi shell` or `coi run --prompt` start-up burst is not a reason to do it: the monitor does not check it until the window closes, at most 30 seconds.
 
 ```toml
 # ~/.coi/config.toml or .coi/config.toml
