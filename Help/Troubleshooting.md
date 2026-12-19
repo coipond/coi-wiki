@@ -110,6 +110,8 @@ The in-container approach is self-contained and only affects Coi images, leaving
 - Suspicious process patterns that match known attack tools
 - A write to a persistence or credential file, such as `~/.bashrc` or a tool's credential file when the tool refreshes its token (see [Security Monitoring → Sensitive File Access](Security-Monitoring#sensitive-file-access))
 
+**Note:** A large read or write while the container's monitor starts up does not pause it: the monitor does not check these thresholds until one poll interval stays under them, at most 30 seconds. So a pause from a `coi run` command without `--prompt`, from a `coi shell` on a container whose monitor is already running, or after that window, is real I/O over the thresholds. See [Security Monitoring → Filesystem Threats](Security-Monitoring#filesystem-threats) for the rule.
+
 **Diagnosis:**
 
 ```bash
@@ -139,7 +141,7 @@ If you are unsure, review the audit log first. Look at the `title`, `category`, 
 
 **Prevention:**
 
-For projects that legitimately need large file operations, increase the thresholds:
+For projects that legitimately need large file operations, increase the thresholds. The start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not a reason to do it: the monitor does not check it until the window closes, at most 30 seconds.
 
 ```toml
 # ~/.coi/config.toml or .coi/config.toml
