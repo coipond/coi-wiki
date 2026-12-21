@@ -52,7 +52,7 @@ Each layer only overrides the fields it explicitly sets. Unset fields inherit fr
 Two exceptions:
 
 - **On-only flags.** `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection` can only be turned on. Once a layer sets one to `true`, a later layer's `false` does not turn it off. This applies to config files, profiles and profile inheritance alike. For example, with `preserve_workspace_path = true` in `~/.coi/config.toml`, a profile that sets `preserve_workspace_path = false` still mounts the workspace at its host path. To turn the flag off, remove the `true` from the earlier layer.
-- **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias launch. coi then applies the profile's `[container]` section again, but not its other sections. So the profile still wins for `[container]` (image, persistent, storage pool, build), and that project config wins for the rest (for example `[limits]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, security or git settings this way: coi strips the weakening keys from it first.
+- **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias launch. coi then applies the profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` sections again. So the profile still wins for those four (image, persistent, storage pool and build; network isolation; monitoring; the session limit), and that project config wins for the rest (for example `[limits.cpu]`, `[limits.memory]`, `[limits.disk]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. Exception: the `default` profile — and any profile that inherits from it — is a copy of your own config, made before that project config was read, so for those four sections the project config wins. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, monitoring, the session limit, security or git settings this way: coi strips the weakening keys from it first.
 
 A config file or profile with a key coi does not know (a typo, or a removed or renamed key) fails to load, and the error names each unknown key.
 
@@ -120,7 +120,7 @@ Any section from the full config is valid in a project config:
 |---------|-----------------|
 | `[container]` | Image, persistence, delete protection, alias, storage pool, shutdown/readiness timeouts (but `session_name` and `docker = true` are **trusted-scope config only** — ignored from project config; `docker = false` is honored) |
 | `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`forward_env` and `profile` are trusted-scope only; ignored with a warning from a project config, and `forward_env` also from a project profile). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
-| `[limits.*]` | CPU, memory, disk, and runtime limits |
+| `[limits.*]` | CPU, memory, disk, and runtime limits — but a project config may only tighten `[limits.runtime]` `max_duration`, `auto_stop`, `stop_idle_wait` and `stop_idle_max_wait`: a weakening value is ignored with a warning |
 | `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
 | `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `mode = "learn"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports` are **trusted-scope config only** — ignored from project config) |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
@@ -133,7 +133,8 @@ Any section from the full config is valid in a project config:
 | `[ssh]` | SSH agent forwarding (`forward_agent = true` is **trusted-scope config only** — ignored with a warning from a project config or a project profile; `forward_agent = false` is honored) |
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
 | `[security]` | Add-only protections (`additional_protected_paths`, `secret_paths`) — everything that removes or replaces protection (`protected_paths`, `writable_paths`, `disable_protection`, `host_immutable`) and `reduce_kernel_surface`/`reduce_kernel_surface_strict`/`passwordless_sudo` are **trusted-scope config only** (ignored from project config) |
-| `[monitoring]` | Security monitoring settings |
+| `[monitoring]` | Security monitoring settings — a project config may only tighten them: a weakening value is ignored with a warning (see `[monitoring]` in the full config reference below) |
+| `[detection]` | Detection rule databases for `coi update patterns` — `gtfobins_dir` and `sigma_dir` are **trusted-scope config only** (ignored from project config; see [Updating Coi](Updating-Coi#updating-the-detection-databases-coi-update-patterns)) |
 | `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
 
@@ -405,13 +406,13 @@ tmp_max_age = "7d"   # Remove /tmp files unused this long; "0" = off
 tmp_max_size = "4GiB" # Above this, remove the least recently used /tmp files; "0" = off
 
 [limits.runtime]
-max_duration = ""    # "2h", "30m" or "" for unlimited
+max_duration = ""    # "2h", "30m" or "" for unlimited. A project config can only shorten it
 max_processes = 10000 # processes and threads; 0 for unlimited
-auto_stop = true
+auto_stop = true     # a project config cannot switch this off
 stop_graceful = true
 restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop
-stop_idle_wait = "0"            # hold a coi shell's max_duration stop until no input for this long; "0" = stop at once
-stop_idle_max_wait = "15m"      # longest stop_idle_wait holds that stop after max_duration is reached
+stop_idle_wait = "0"            # hold a coi shell's max_duration stop until no input for this long; "0" = stop at once. A project config can only shorten it
+stop_idle_max_wait = "15m"      # longest stop_idle_wait holds that stop after max_duration is reached. A project config can only shorten it
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
@@ -470,6 +471,11 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #                             # Trusted scope only (see Clean Up in Container Operations)
 
 [monitoring]
+# A project .coi/config.toml may only tighten this section: coi ignores a value
+# that switches monitoring or one of the auto-responses off, raises a threshold,
+# picks a milder reverse_shell_one_liners mode, shrinks rejected_burst_window_sec
+# or [monitoring.nft] rate_limit_per_second, prunes the audit log sooner, or sets
+# [monitoring.nft] lima_host.
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
 # auto_kill_on_critical = true     # Kill container on critical threats; a persistent one is paused instead
@@ -493,7 +499,8 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # rate_limit_per_second = 100
 # dns_query_threshold = 100        # Alert if >N logged port-53 packets/min
 # log_dns_queries = true
-# lima_host = ""                   # Lima host for macOS (e.g., "lima-default")
+# lima_host = ""                   # Lima host for macOS (e.g., "lima-default").
+                                   # Trusted scope only: a project config's value is always ignored
 
 # === Profiles ===
 # Profiles are self-contained directories under profiles/.
