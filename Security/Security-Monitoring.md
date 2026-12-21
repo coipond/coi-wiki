@@ -464,7 +464,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 ## Best Practices
 
-1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in config when working with unfamiliar codebases
+1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at) when working with unfamiliar codebases. A project's own `.coi/config.toml` can turn monitoring on, but it cannot turn it off or weaken it: coi ignores such values from it (see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml))
 
 2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 
