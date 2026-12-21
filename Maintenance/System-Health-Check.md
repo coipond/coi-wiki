@@ -151,12 +151,12 @@ Coi checks critical dependencies against required minimum and recommended versio
 
 ### Container Connectivity Details
 
-The `Container connect` check (`container_connectivity`) opens its probe container's network path the way an open-mode session does. A problem with that setup is reported in the check's own line:
+The `Container connect` check (`container_connectivity`) opens its probe container's network path with open-mode forward rules. It adds no metadata-endpoint block, so `[network] block_metadata_endpoint` does not affect this check. A problem with that setup is reported in the check's own line:
 
-- **No forward rule could be added** — the check reports a warning, not a failure, and runs no DNS or HTTP tests: `Failed to apply firewall rules: <problem>`. This is the case when `nft` is usable but the container's IP address could not be read (no DHCP lease), the nft forward rules could not be added, or, on the iptables fallback (`nft` unavailable, `iptables` available, sudo allowed, FORWARD policy DROP), the bridge name could not be read or the iptables bridge rules could not be added.
-- **The path stayed open** — the check runs its DNS and HTTP tests and appends the problem to their result after `; `. The problem comes from the hairpin block (`<problem>; a route via the gateway can reach sibling containers`), the base rules (`failed to ensure base rules: <problem>`) or the cleanup of stale per-container state (`failed to purge stale input rules for <ip>: <problem>`, `failed to purge stale nft sets for <ip>: <problem>`). So an OK line can read `DNS and HTTP working (status 200); failed to ensure base rules: <problem>`.
+- **No forward rule could be added** — the check reports a warning, not a failure, and runs no DNS or HTTP tests: `Failed to apply firewall rules: <problem>`. This is the case when `nft` is usable but the container's IP address could not be read (for example no DHCP lease), the nft forward rules could not be added, or, on the iptables fallback (`nft` unavailable, `iptables` available, sudo allowed, FORWARD policy DROP), the bridge name could not be read or the iptables bridge rules could not be added.
+- **The path stayed open** — the check runs its DNS and HTTP tests and appends the problem to their result after `; `. The problem comes from the hairpin block (`<err>; a route via the gateway can reach sibling containers`), the base rules (`failed to ensure base rules: <err>`), or the cleanup of stale state for the container's IP (`failed to purge stale nft rules for <ip>: <err>`, `failed to purge stale input rules for <ip>: <err>`, `failed to purge stale nft sets for <ip>: <err>`). So an OK line can read `DNS and HTTP working (status 200); failed to ensure base rules: <err>`.
 
-`<problem>` is the warning coi logged for the rule that failed, without its leading `Warning: ` and with newlines replaced by spaces; several problems are joined with `; `.
+`<problem>` is one of these warnings with its leading `Warning: ` removed and newlines replaced by spaces; several are joined with `; `. `<err>` is the error the message names.
 
 The `Network restriction` check (`network_restriction`) is separate: there, `Failed to apply firewall rules: <err>` is a failure.
 
