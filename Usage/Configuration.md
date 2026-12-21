@@ -472,10 +472,10 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 [monitoring]
 # A project .coi/config.toml may only tighten this section: coi ignores a value
-# that switches monitoring or one of the auto-responses off, raises a threshold,
-# picks a milder reverse_shell_one_liners mode, shrinks rejected_burst_window_sec
-# or [monitoring.nft] rate_limit_per_second, prunes the audit log sooner, or sets
-# [monitoring.nft] lima_host.
+# that switches monitoring or one of the auto-responses off, raises a threshold
+# or sets one negative, picks a milder reverse_shell_one_liners mode, shrinks
+# rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second, prunes the
+# audit log sooner, or sets [monitoring.nft] lima_host.
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
 # auto_kill_on_critical = true     # Kill container on critical threats; a persistent one is paused instead
