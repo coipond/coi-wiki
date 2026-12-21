@@ -19,7 +19,7 @@ This page documents breaking changes between Coi versions and how to migrate. Ch
 
 ## Breaking: Security Monitor
 
-- **A forensic copy of a persistent container is not persistent** - a forensic copy (`[monitoring] forensics_on_kill`) of a container marked persistent used to inherit `user.coi.persistent=true`, so `coi clean` kept it unless `--include-persistent`; the copy is now created with `user.coi.persistent=false`, so `coi clean` deletes it like any other stopped container (`[clean] stopped_older_than` still applies). The original container stays persistent. A persistent container is paused instead of killed, so a copy of one is only made when coi cannot read whether the container is persistent. See [Security Monitoring - Preserving a Killed Container for Forensics](Security-Monitoring#preserving-a-killed-container-for-forensics-forensics_on_kill).
+- **A forensic copy of a persistent container is not persistent** - a forensic copy (`[monitoring] forensics_on_kill`) of a container marked persistent used to inherit `user.coi.persistent=true`, so `coi clean` kept it unless `--include-persistent`; the copy is now created with `user.coi.persistent=false`, so `coi clean` deletes it like any other stopped container (`[clean] stopped_older_than` still applies). The original container keeps its own persistence key. A persistent container is paused instead of killed, so a copy of one is only made when the check before the kill does not see the container as persistent - because coi cannot read the key, or the container was marked persistent after the check. See [Security Monitoring - Preserving a Killed Container for Forensics](Security-Monitoring#preserving-a-killed-container-for-forensics-forensics_on_kill).
 
 # Upgrading to 0.20
 
