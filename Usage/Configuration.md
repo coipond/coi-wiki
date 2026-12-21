@@ -500,7 +500,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # dns_query_threshold = 100        # Alert if >N logged port-53 packets/min
 # log_dns_queries = true
 # lima_host = ""                   # Lima host for macOS (e.g., "lima-default").
-                                   # Trusted scope only: a project config's value is always ignored
+#                                  # Trusted scope only: a project config's value is always ignored
 
 # === Profiles ===
 # Profiles are self-contained directories under profiles/.
