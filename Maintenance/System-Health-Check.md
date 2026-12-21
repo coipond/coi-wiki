@@ -124,7 +124,7 @@ These are `coi health`'s own codes. Other commands use the codes in [Exit Codes]
 | **Configuration** | Config files, network mode, tool, git protected-branch guard |
 | **Status** | Running containers, saved sessions, orphaned resources (veth interfaces that Coi recorded for its containers, nft rules/chains, iptables bridge rules; see [Running Coi Next to Other Incus Containers](Container-Operations#running-coi-next-to-other-incus-containers)) |
 | **Monitoring** | nftables availability, systemd journal access, libsystemd-dev (these three when NFT monitoring enabled), monitoring config, audit log directory, cgroup availability |
-| **Container Networking** | Container connectivity (DNS + HTTP to external host), network restriction verification (confirms restricted mode blocks private networks), secret masking proof, host-credential isolation proof |
+| **Container Networking** | Container connectivity (DNS + HTTP to external host; see [Container Connectivity Details](#container-connectivity-details)), network restriction verification (confirms restricted mode blocks private networks), secret masking proof, host-credential isolation proof |
 | **Optional** | DNS resolution, process monitoring capability (with `--verbose`) |
 
 ### Security Posture Details
@@ -148,6 +148,17 @@ Coi checks critical dependencies against required minimum and recommended versio
 - **Incus >= 7.6** - Recommended, because older Incus lacks security fixes. `coi health` adds a note to the Incus check, which stays OK; `coi shell`/`coi run`/`coi build` print a warning on stderr but do not block.
 - **nftables >= 0.9.0** - Required for network monitoring features. `coi health` warns if below minimum.
 - **Kernel >= 5.15** - Recommended for security features. `coi health` and CLI commands warn on stderr but do not block.
+
+### Container Connectivity Details
+
+The `Container connect` check (`container_connectivity`) opens its probe container's network path the way an open-mode session does. A problem with that setup is reported in the check's own line:
+
+- **No forward rule could be added** — the check reports a warning, not a failure, and runs no DNS or HTTP tests: `Failed to apply firewall rules: <problem>`. This is the case when `nft` is usable but the container's IP address could not be read (no DHCP lease), the nft forward rules could not be added, or, on the iptables fallback (`nft` unavailable, `iptables` available, sudo allowed, FORWARD policy DROP), the bridge name could not be read or the iptables bridge rules could not be added.
+- **The path stayed open** — the check runs its DNS and HTTP tests and appends the problem to their result after `; `. The problem comes from the hairpin block (`<problem>; a route via the gateway can reach sibling containers`), the base rules (`failed to ensure base rules: <problem>`) or the cleanup of stale per-container state (`failed to purge stale input rules for <ip>: <problem>`, `failed to purge stale nft sets for <ip>: <problem>`). So an OK line can read `DNS and HTTP working (status 200); failed to ensure base rules: <problem>`.
+
+`<problem>` is the warning coi logged for the rule that failed, without its leading `Warning: ` and with newlines replaced by spaces; several problems are joined with `; `.
+
+The `Network restriction` check (`network_restriction`) is separate: there, `Failed to apply firewall rules: <err>` is a failure.
 
 ## JSON Output
 
