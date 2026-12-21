@@ -17,6 +17,10 @@ This page documents breaking changes between Coi versions and how to migrate. Ch
 
 - **coi skips a `.coi` in the current directory owned by neither the current user nor root** - before, coi loaded `<cwd>/.coi/config.toml` and `<cwd>/.coi/profiles` whoever owned them (sanitized as untrusted), so running coi in a shared directory such as `/tmp` loaded another user's config. Now coi skips such a `.coi` (directory, file or symlink) - its `config.toml`, its `profiles/` and its `[container] alias` - and prints one warning naming its path and owner. When `$COI_CONFIG` names a file directly inside it, coi still loads that file and the profiles next to it, as trusted. See [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration).
 
+## Breaking: Security Monitor
+
+- **A forensic copy of a persistent container is not persistent** - a forensic copy (`[monitoring] forensics_on_kill`) of a container marked persistent used to inherit `user.coi.persistent=true`, so `coi clean` kept it unless `--include-persistent`; the copy is now created with `user.coi.persistent=false`, so `coi clean` deletes it like any other stopped container (`[clean] stopped_older_than` still applies). The original container stays persistent. A persistent container is paused instead of killed, so a copy of one is only made when coi cannot read whether the container is persistent. See [Security Monitoring - Preserving a Killed Container for Forensics](Security-Monitoring#preserving-a-killed-container-for-forensics-forensics_on_kill).
+
 # Upgrading to 0.20
 
 0.20.0 changes how `coi build` builds `coi-default`, moves the user config to a per-user directory when `$HOME` is unset, and changes output that scripts may read: `coi list --format json` keys, `coi run` warnings, `coi container exists` and `coi container running` exit codes, and the `coi shell` grants report. `[monitoring] audit_log_retention_days` now prunes the audit log. Check any script that reads these outputs.
