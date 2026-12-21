@@ -472,7 +472,7 @@ The summary is not complete. It leaves out, among others, `[env_commands]`, `[pr
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. An explicitly selected profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for, switch its monitoring off or lengthen its session limit). This also holds when you name the workspace with `-w` and start coi from another directory. Exception: the `default` profile is a copy of your own config, so with `--profile default` (or a profile that inherits from it) the workspace's `[network]`, `[monitoring]` and `[limits.runtime]` apply.
+Profile settings are merged into the running config. An explicitly selected profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for, switch its monitoring off or lengthen its session limit). This also holds when you name the workspace with `-w` and start coi from another directory. Exception: the `default` profile is a copy of your own config, so with `--profile default` the workspace's `[network]`, `[monitoring]` and `[limits.runtime]` apply (a profile that inherits from `default` keeps its own `[network]` values). `[container]` follows the profile in every case.
 
 ### Create a Profile
 

@@ -52,7 +52,7 @@ Each layer only overrides the fields it explicitly sets. Unset fields inherit fr
 Two exceptions:
 
 - **On-only flags.** `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection` can only be turned on. Once a layer sets one to `true`, a later layer's `false` does not turn it off. This applies to config files, profiles and profile inheritance alike. For example, with `preserve_workspace_path = true` in `~/.coi/config.toml`, a profile that sets `preserve_workspace_path = false` still mounts the workspace at its host path. To turn the flag off, remove the `true` from the earlier layer.
-- **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias launch. coi then applies the profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` sections again. So the profile still wins for those four (image, persistent, storage pool and build; network isolation; monitoring; the session limit), and that project config wins for the rest (for example `[limits.cpu]`, `[limits.memory]`, `[limits.disk]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. Exception: the `default` profile — and any profile that inherits from it — is a copy of your own config, made before that project config was read, so for those four sections the project config wins. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, monitoring, the session limit, security or git settings this way: coi strips the weakening keys from it first.
+- **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias launch. coi then applies the profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` sections again. So the profile still wins for those four (image, persistent, storage pool and build; network isolation; monitoring; the session limit), and that project config wins for the rest (for example `[limits.cpu]`, `[limits.memory]`, `[limits.disk]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. Exception: the `default` profile — and any profile that inherits from it — is a copy of your own config, made before that project config was read, so re-applying it would erase the project's stricter values: for those profiles the project config wins for `[monitoring]` and `[limits.runtime]`, and for `[network]` apart from the values the profile sets itself. `[container]` still follows the profile. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, monitoring, the session limit, security or git settings this way: coi strips the weakening keys from it first.
 
 A config file or profile with a key coi does not know (a typo, or a removed or renamed key) fails to load, and the error names each unknown key.
 
@@ -472,10 +472,12 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 [monitoring]
 # A project .coi/config.toml may only tighten this section: coi ignores a value
-# that switches monitoring or one of the auto-responses off, raises a threshold
-# or sets one negative, picks a milder reverse_shell_one_liners mode, shrinks
-# rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second, prunes the
-# audit log sooner, or sets [monitoring.nft] lima_host.
+# that switches monitoring, an auto-response, the forensic copy or DNS-query
+# logging off, raises poll_interval_sec or a threshold, shrinks
+# rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second, sets one
+# of those negative, disables process_spawn_rate_threshold, picks a milder
+# reverse_shell_one_liners mode, prunes the audit log sooner, or sets
+# [monitoring.nft] lima_host.
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
 # auto_kill_on_critical = true     # Kill container on critical threats; a persistent one is paused instead
