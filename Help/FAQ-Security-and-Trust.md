@@ -24,7 +24,7 @@ What Coi does not protect against:
 - Review AI-generated code before committing
 - Do not mount sensitive credentials into containers
 - Use network isolation (restricted/allowlist modes) to limit data exfiltration
-- Enable security monitoring (`[monitoring] enabled = true`) for untrusted projects
+- Enable security monitoring (`[monitoring] enabled = true`) for untrusted projects — set it in your own config: a project's `.coi/config.toml` cannot turn it off
 - Review audit logs after sessions: `cat ~/.coi/audit/<container-name>.jsonl`
 - Commit AI changes with git hooks disabled (see [Security Best Practices](Security-Best-Practices))
 

@@ -113,7 +113,7 @@ If you need the AI to manage git hooks or other protected paths:
 writable_hooks = true
 ```
 
-Protection-weakening settings are honored only from trusted-scope config. A project config (`.coi/config.toml` inside the workspace) cannot weaken protections: Coi's untrusted-config sanitizer strips keys like `writable_hooks = true` from it with a warning, since a cloned repo must not be able to disable its own read-only protection.
+Protection-weakening settings are honored only from trusted-scope config. A project config (`.coi/config.toml` inside the workspace) cannot weaken protections: Coi's untrusted-config sanitizer strips keys like `writable_hooks = true` from it with a warning, since a cloned repo must not be able to disable its own read-only protection. The same holds for security monitoring and the runtime limit: a `[monitoring]` value that would switch monitoring off or loosen a threshold, and a `[limits.runtime]` value that would lengthen `max_duration` or delay the runtime limit's stop, are ignored from a project config (see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml)).
 
 A `.coi` in the current directory that belongs to neither the current user nor root is not read, so nothing in it reaches the sanitizer: coi skips its `config.toml`, its `profiles/` and its `[container] alias`. `$COI_CONFIG` is the exception: a file it names inside that `.coi`, and the profiles next to that file, load as trusted. The check reads the `.coi` by path, so in a directory another user can write that has no sticky bit, they could replace the `.coi` after the check; a sticky shared directory such as `/tmp` cannot be rewritten by them, so the common case is closed. A `.coi` created after the check is not covered: a missing `.coi` passes it. See [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration).
 
@@ -312,12 +312,14 @@ In addition to passive protections, Coi includes active [Security Monitoring](Se
 - **Responds automatically**: Pause or kill containers based on threat severity
 - **Keeps an audit log**: Threat events and periodic snapshots in JSON Lines format for post-session review; the nftables monitor records only the connections it flags (see [Audit Log](Audit-Log))
 
-Enable monitoring in config:
+Enable monitoring in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at):
 
 ```toml
 [monitoring]
 enabled = true
 ```
+
+A project's own `.coi/config.toml` can turn monitoring on but cannot turn it off or loosen its thresholds: coi ignores such values from it.
 
 See the [Security Monitoring](Security-Monitoring) page for full details.
 

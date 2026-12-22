@@ -90,7 +90,7 @@ The monitoring system detects multiple threat categories:
 
 **Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices.
 
-**Note:** `file_read_rate_mb_per_sec = 0` does not turn the read and write rate check off: coi treats 0 as unset and keeps the value from a lower-priority config file, or the default of 10 MB/s if none sets one. A negative value in `~/.coi/config.toml` or the project's `.coi/config.toml` turns the rate check off; a profile's `config.toml` rejects a negative value (the schema accepts only 0 or more).
+**Note:** `file_read_rate_mb_per_sec = 0` does not turn the read and write rate check off: coi treats 0 as unset and keeps the value from a lower-priority config file, or the default of 10 MB/s if none sets one. A negative value in `~/.coi/config.toml` turns the rate check off; from a project's `.coi/config.toml` it is ignored with a warning, because it would switch the check off. A profile's `config.toml` rejects a negative value (the schema accepts only 0 or more).
 
 **Note:** The read and write thresholds are not checked while a session's monitor starts up. The first sample only stores the I/O counters — the baseline. From that sample until the first poll interval under every threshold, at most 30 seconds, the large read and write threats are not raised: a tool reading its own files at start-up is not exfiltration. I/O still over the thresholds when those 30 seconds are up is reported then; I/O that ends before that is not reported. A session opens the window when a tool starts right after the monitor: `coi shell`, `coi run --prompt`, and the supervisor that keeps monitoring after `coi shell` returns. A `coi run` command without `--prompt` is checked from its first poll interval. [`coi monitor`](Audit-Log) opens the window at its first sample whatever the container is running; a one-shot `coi monitor` takes only that first sample, so it measures no read or write. Detection after the window closes checks the read and write thresholds on every poll interval, as the table above describes. The other checks (network, processes, /tmp) run from the first poll interval. No setting changes the window.
 
@@ -467,7 +467,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 ## Best Practices
 
-1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in config when working with unfamiliar codebases
+1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at) when working with unfamiliar codebases. A project's own `.coi/config.toml` can turn monitoring on, but it cannot turn it off or weaken it: coi ignores such values from it (see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml))
 
 2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
 

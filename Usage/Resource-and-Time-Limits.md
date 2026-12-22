@@ -187,6 +187,10 @@ Limits are applied with this precedence (highest to lowest):
 4. User config (`~/.coi/config.toml`, `[limits]` section)
 5. Built-in defaults (embedded `profiles/default/config.toml`), for example `[limits.cpu] allowance = "50%"`, `[limits.memory] limit = "80%"` with `enforce = "soft"`, `[limits.runtime] max_processes = 10000`
 
+A project config may only tighten `[limits.runtime]`: a `max_duration` longer than the value coi has merged before it reads the project file, an `auto_stop = false` where that value is `true` or unset, and a longer `stop_idle_wait` or `stop_idle_max_wait` are ignored with a warning. Before that file coi has merged the built-in defaults and `~/.coi/config.toml`; for a `-w <dir>` or alias workspace config, also the config of the directory coi started in, `$COI_CONFIG`, and an explicit `--profile` — an alias's saved profile and a `[defaults] profile` apply after it (see [What You Can Set In `.coi/config.toml`](Configuration#what-you-can-set-in-coiconfigtoml)).
+
+With `-w <dir>` or an alias launch from another directory, an explicit `--profile` is re-applied after that workspace's project config, so item 1 still holds for `[limits.runtime]` — except for `--profile default` and a profile that inherits from it. For the other `[limits]` sections that project config wins (see [Configuration Hierarchy](Configuration#configuration-hierarchy)).
+
 ## When Limits Apply
 
 coi applies `[limits]` when it creates a container. A [persistent](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true) container also gets the current limits, built-in defaults included, each time `coi shell` or `coi run` starts it again after it was stopped:

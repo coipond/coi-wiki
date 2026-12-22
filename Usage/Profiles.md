@@ -374,10 +374,10 @@ coi profile info hardened           # summary of its settings (full list below)
 | `security.host_immutable` | `true` | lock host-side protection of protected paths |
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
 | `ssh.forward_agent` | `false` | never hand an untrusted repo your SSH agent |
-| `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells |
+| `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells; a repo's own `.coi/config.toml` cannot switch monitoring off (see [Use a Profile](#use-a-profile)) |
 | `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
 | `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
-| `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy |
+| `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy; a repo's own `.coi/config.toml` cannot lengthen it |
 
 `.npmrc` is also in the default `protected_paths`: under `--profile hardened` the `secret_paths` mask covers it, and it is not mounted as its own read-only device ([Security Best Practices - How It Works](Security-Best-Practices#how-it-works)).
 
@@ -472,7 +472,7 @@ The summary is not complete. It leaves out, among others, `[env_commands]`, `[pr
 coi shell --profile rust-dev
 ```
 
-Profile settings are merged into the running config. An explicitly selected profile's `[container]` and `[network]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for). This also holds when you name the workspace with `-w` and start coi from another directory. Exception: the `default` profile is a copy of your own config, so with `--profile default` the workspace's `[network]` applies.
+Profile settings are merged into the running config. An explicitly selected profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` settings win over the workspace's project config (so an untrusted repo's `.coi/config.toml` cannot silently override the profile you asked for, switch its monitoring off or lengthen its runtime limit). This also holds when you name the workspace with `-w` and start coi from another directory. Exception: the `default` profile is a copy of your own config, so with `--profile default` the workspace's `[network]`, `[monitoring]` and `[limits.runtime]` apply (a profile that inherits from `default` keeps its own `[network]` values). `[container]` follows the profile in every case.
 
 ### Create a Profile
 

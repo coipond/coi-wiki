@@ -53,6 +53,8 @@ sigma_source    = "https://github.com/SigmaHQ/sigma.git"
 sigma_dir       = "~/.coi/sigma"
 ```
 
+`gtfobins_dir` and `sigma_dir` are honored from trusted config only (`~/.coi/config.toml` or the file `$COI_CONFIG` points at): a project's `.coi/config.toml` cannot point the monitor's rule databases at a directory of its choice.
+
 > **With the security monitor enabled, containers started after the update use the updated databases.** Running containers, and new sessions that reuse them, keep the previous ones until they stop: to apply the update to a running container, [stop it](Container-Lifecycle-and-Sessions#stopping-containers) and relaunch it. Use `coi update patterns --dry-run` to preview the exact `git` commands without running them.
 
 ## After Updating
