@@ -100,7 +100,7 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 **Symptom:** Your session suddenly freezes and `coi list` shows the container in "Frozen" state.
 
-**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity. A CRITICAL threat also pauses a container the check sees as persistent (see [Security Monitoring → Automated Response](Security-Monitoring#automated-response) and [Container Killed by Security Monitoring](#container-killed-by-security-monitoring)).
+**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity. With `auto_kill_on_critical` enabled, a CRITICAL threat also pauses a container the check sees as persistent (see [Security Monitoring → Automated Response](Security-Monitoring#automated-response) and [Container Killed by Security Monitoring](#container-killed-by-security-monitoring)).
 
 **Common triggers:**
 
