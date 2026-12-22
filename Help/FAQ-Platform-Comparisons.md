@@ -28,13 +28,12 @@ Additionally, Docker application containers run a single process without an init
 
 ## How Is Coi Different From Docker Sandboxes?
 
-Docker Sandboxes is a Docker Desktop feature that uses microVMs for isolation on macOS/Windows. On Linux, it falls back to traditional containers. Coi is built specifically for Linux using Incus system containers:
+Docker Sandboxes runs each agent in a microVM. The `sbx` CLI runs on macOS, Windows and Linux, and it needs neither Docker Desktop nor Docker Engine. On Linux it supports Ubuntu 24.04 or later on 64-bit x86 or Arm, and local sandboxes need KVM with your user in the `kvm` group; Docker does not support Ubuntu derivatives such as Linux Mint or Pop!_OS ([install guide](https://docs.docker.com/sandboxes-cli/install/)). Coi is built specifically for Linux using Incus system containers:
 
-- **No Docker Desktop needed** - Coi uses Incus (fully open source), while Docker Sandboxes requires Docker Desktop (not open source, commercial licensing for organizations)
-- **System containers, not microVMs** - One clean isolation layer vs. containers-in-VMs complexity
-- **Linux-first design** - Built for Linux from day one, not as an afterthought
+- **System containers, not microVMs** - Coi's containers share the host kernel; a local Docker Sandbox is a microVM with its own Linux kernel and its own Docker Engine
+- **Linux-first design** - Built for Linux from day one
 
-Beyond architectural differences, Coi includes a [security monitoring](Security-Monitoring) layer that Docker Sandboxes lack entirely. It is off by default (`[monitoring] enabled`). When on, Coi monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and, with `[monitoring.nft] enabled`, uses kernel-level nftables rules to detect and log suspicious network connections (C2 ports, cloud metadata endpoints, private network access outside `open` mode; see [Network-Level Threats](Security-Monitoring#network-level-threats-nftables)). Threats trigger automated responses - HIGH severity events pause the container, CRITICAL events kill it (pause a persistent one) - with every detected threat logged to JSONL audit files for forensic review.
+Beyond architectural differences, Coi includes a [security monitoring](Security-Monitoring) layer: threat detection and automated response. Docker Sandboxes covers the network side: a default-deny policy and a log of allowed and blocked hosts (`sbx policy log`). Coi's monitoring is off by default (`[monitoring] enabled`). When on, Coi monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and, with `[monitoring.nft] enabled`, uses kernel-level nftables rules to detect and log suspicious network connections (C2 ports, cloud metadata endpoints, private network access outside `open` mode; see [Network-Level Threats](Security-Monitoring#network-level-threats-nftables)). Threats trigger automated responses - HIGH severity events pause the container, CRITICAL events kill it (pause a persistent one) - with every detected threat logged to JSONL audit files for forensic review.
 
 ## How Is Coi Different From DevContainers?
 
@@ -92,7 +91,7 @@ Coi's value is not just isolation - it is the [security monitoring](Security-Mon
 |------|---------|---------------------|---------------------|-----------------|-------------------|----------|
 | **Coi** | AI coding isolation | ⚠️ Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host; the AI tool and every process it starts can read them) | ✅ Optional (process, filesystem, network with `[monitoring.nft] enabled`; off by default, needs `[monitoring] enabled`) | Built-in | Auto save/resume | Running AI coding tools securely |
 | **Docker + Volume** | Basic isolation | ⚠️ Manual | ❌ No | Manual | Manual | Simple filesystem isolation |
-| **Docker Sandboxes** | AI tool isolation | ✅ Yes | ❌ No | Limited | Manual | macOS/Windows users (requires Docker Desktop) |
+| **Docker Sandboxes** | AI tool isolation | ⚠️ Partly (proxy-managed credentials stay outside the sandbox; a credential put in a sandbox environment variable is readable inside, and SSH agent forwarding is on by default) | ❌ No threat detection or automated response (network policy enforcement and a policy log) | Claude Code, Codex, Copilot, Cursor, Devin, Docker Agent, Droid, Kiro, OpenCode (Shell is agent-less) | Manual | Users who want each agent in its own microVM |
 | **DevContainers** | Dev environment | ❌ No (typically mounted) | ❌ No | Manual | Manual | Reproducible development environments |
 | **Distrobox** | Desktop apps/dev | ❌ No (shares home) | ❌ No | Manual | Manual | Running apps from different distros |
 | **Plain VM** | General isolation | ⚠️ Manual | ❌ No | Manual | Manual | Full OS isolation without monitoring |
