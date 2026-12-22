@@ -77,7 +77,7 @@ Rules:
 - Each argument may contain only letters, digits and `._:/@+=,{}-`: no whitespace, quotes or `$`.
 - `config_dir`, `config_files`, `sandbox_settings_file`, `auto_context_file`, `skills_dir`, `memory_paths`, `session_excluded_files`, `sqlite_wal_files`, each `[[data_dirs]] path` and `[session] files` must be relative paths inside their directory, and not the directory itself (`.`).
 - `config_files`, `sandbox_settings_file`, `auto_context_file`, `memory_paths`, `session_excluded_files`, `sqlite_wal_files` and `[session] files` need `config_dir`.
-- Each `config_files` or `memory_paths` entry may contain only letters, digits and `._/@+,=:-`: no whitespace, quotes, globs or `$`.
+- `config_dir` and each `config_files` or `memory_paths` entry may contain only letters, digits and `._/@+,=:-`: no whitespace, quotes, globs or `$`.
 - Each `[[data_dirs]]` needs a `name` matching `^[a-z0-9][a-z0-9_-]*$` and a `path`; no two entries may share a `name` or a `path`. `from_workspace` and `from_container` are for built-in tools only: using one in a declared tool is an error.
 - Each `sqlite_wal_files` DB and its `<db>-wal` must be in `config_files`.
 - Each `[env]` name must be a valid variable name, `^[A-Za-z_][A-Za-z0-9_]*$`.
