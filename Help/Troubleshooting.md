@@ -100,7 +100,7 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 **Symptom:** Your session suddenly freezes and `coi list` shows the container in "Frozen" state.
 
-**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity. A CRITICAL threat also pauses a persistent container (see [Container Killed by Security Monitoring](#container-killed-by-security-monitoring)).
+**Cause:** The security monitoring daemon detected a HIGH-severity threat and automatically paused the container to prevent potential data exfiltration or malicious activity. A CRITICAL threat also pauses a container the check sees as persistent (see [Security Monitoring → Automated Response](Security-Monitoring#automated-response) and [Container Killed by Security Monitoring](#container-killed-by-security-monitoring)).
 
 **Common triggers:**
 
@@ -156,7 +156,7 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 
 **Symptom:** Your session terminates unexpectedly and `coi list` shows no container for your workspace.
 
-**Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity. A persistent container is not killed: it is paused (see [Container Paused by Security Monitoring](#container-paused-by-security-monitoring)).
+**Cause:** The security monitoring daemon detected a CRITICAL-severity threat and automatically killed the container to prevent malicious activity. A container the check sees as persistent is not killed: it is paused (see [Security Monitoring → Automated Response](Security-Monitoring#automated-response) and [Container Paused by Security Monitoring](#container-paused-by-security-monitoring)).
 
 **Common triggers:**
 
