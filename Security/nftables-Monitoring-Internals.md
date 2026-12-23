@@ -48,7 +48,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 
 ### Forwarded Traffic Visibility
 
-- **Short-lived connections** - HTTP requests shorter than the poll interval, which polling would miss
+- **Short-lived connections** - HTTP requests that open and close between two polls, which polling can miss
 - **Blocked attempts** - Connection attempts rejected by firewall (still logged; ordinary destinations up to `rate_limit_per_second`)
 - **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen; UDP port 53 is unlimited with `log_dns_queries = true` (the default), other port-53 traffic to ordinary destinations up to `rate_limit_per_second`
 - **Other forwarded connection attempts** - Even those that fail immediately, up to `rate_limit_per_second`
@@ -272,9 +272,9 @@ jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
 
 | Feature | Polling (TCP and UDP connection tables) | nftables + journald |
 |---------|-------------------------|---------------------|
-| **Short-lived connections** | ❌ Misses connections shorter than the poll interval | ✅ Catches them* |
+| **Short-lived connections** | ❌ Can miss connections that close between polls | ✅ Catches them* |
 | **Blocked attempts** | ❌ Open sockets only | ✅ Logged before drop* |
-| **DNS queries** | ❌ Open sockets only, not queries | ✅ Port 53 traffic* |
+| **DNS queries** | ❌ Sockets in the tables at a poll, not queries | ✅ Port 53 traffic* |
 | **Real-time** | ❌ Poll-interval delay | ✅ Immediate (ms) |
 | **Performance** | ❌ CPU overhead (polling) | ✅ Event-driven |
 | **Security** | ⚠️ /proc can be tampered | ✅ Kernel-level |
