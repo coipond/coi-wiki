@@ -7,7 +7,7 @@
 
 ## Overview
 
-Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
+Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the IPv4 container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Forwarded IPv6 traffic is not seen either: every LOG rule matches IPv4 only. Unlike polling-based monitoring that samples the TCP and UDP connection tables (IPv4 and IPv6) every `poll_interval_sec` seconds (default: 2), nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries. Ordinary traffic is logged up to `rate_limit_per_second` packets/second (default: 100); see [Rate Limiting Strategy](#rate-limiting-strategy).
 
 ## Architecture
 
@@ -48,9 +48,9 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 
 ### Forwarded Traffic Visibility
 
-- **Short-lived connections** - HTTP requests <2 seconds that polling would miss
+- **Short-lived connections** - HTTP requests that open and close between two polls, which polling can miss
 - **Blocked attempts** - Connection attempts rejected by firewall (still logged; ordinary destinations up to `rate_limit_per_second`)
-- **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen
+- **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen; UDP port 53 is unlimited with `log_dns_queries = true` (the default), other port-53 traffic to ordinary destinations up to `rate_limit_per_second`
 - **Other forwarded connection attempts** - Even those that fail immediately, up to `rate_limit_per_second`
 
 ## Installation & Setup
@@ -270,12 +270,12 @@ jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
 
 ## Comparison: Polling vs nftables
 
-| Feature | Polling (/proc/net/tcp) | nftables + journald |
+| Feature | Polling (TCP and UDP connection tables) | nftables + journald |
 |---------|-------------------------|---------------------|
-| **Short-lived connections** | ❌ Misses <2s connections | ✅ Catches them* |
-| **Blocked attempts** | ❌ Not visible | ✅ Logged before drop* |
-| **DNS queries** | ❌ Not visible | ✅ Port 53 traffic |
-| **Real-time** | ❌ 2-second delay | ✅ Immediate (ms) |
+| **Short-lived connections** | ❌ Can miss connections that close between polls | ✅ Catches them* |
+| **Blocked attempts** | ❌ Open sockets only | ✅ Logged before drop* |
+| **DNS queries** | ❌ Sockets in the tables at a poll, not queries | ✅ Port 53 traffic* |
+| **Real-time** | ❌ Poll-interval delay | ✅ Immediate (ms) |
 | **Performance** | ❌ CPU overhead (polling) | ✅ Event-driven |
 | **Security** | ⚠️ /proc can be tampered | ✅ Kernel-level |
 | **Completeness** | ⚠️ Active connections only | ✅ Forwarded attempts, not just active ones* |
