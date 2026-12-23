@@ -7,7 +7,7 @@
 
 ## Overview
 
-Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries. Ordinary traffic is logged up to `rate_limit_per_second` packets/second (default: 100); see [Rate Limiting Strategy](#rate-limiting-strategy).
+Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the IPv4 container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Forwarded IPv6 traffic is not seen either: every LOG rule matches IPv4 only. Unlike polling-based monitoring that samples the TCP and UDP connection tables (IPv4 and IPv6) every `poll_interval_sec` seconds (default: 2), nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries. Ordinary traffic is logged up to `rate_limit_per_second` packets/second (default: 100); see [Rate Limiting Strategy](#rate-limiting-strategy).
 
 ## Architecture
 
@@ -274,7 +274,7 @@ jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
 |---------|-------------------------|---------------------|
 | **Short-lived connections** | ❌ Misses <2s connections | ✅ Catches them* |
 | **Blocked attempts** | ❌ Not visible | ✅ Logged before drop* |
-| **DNS queries** | ❌ Not visible | ✅ Port 53 traffic* |
+| **DNS queries** | ❌ Open sockets only, not queries | ✅ Port 53 traffic* |
 | **Real-time** | ❌ 2-second delay | ✅ Immediate (ms) |
 | **Performance** | ❌ CPU overhead (polling) | ✅ Event-driven |
 | **Security** | ⚠️ /proc can be tampered | ✅ Kernel-level |
