@@ -7,7 +7,7 @@
 
 ## Overview
 
-Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries.
+Coi's nftables-based network monitoring provides event-driven, kernel-level visibility into the container traffic that the host forwards. Traffic from the container to the host itself, such as the Incus bridge gateway, is not seen. Unlike polling-based monitoring that samples `/proc/net/tcp` every 2 seconds, nftables monitoring captures forwarded network events at the kernel level, including short-lived connections, blocked attempts, and DNS queries. Ordinary traffic is logged up to `rate_limit_per_second` packets/second (default: 100); see [Rate Limiting Strategy](#rate-limiting-strategy).
 
 ## Architecture
 
@@ -50,7 +50,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 
 - **Short-lived connections** - HTTP requests <2 seconds that polling would miss
 - **Blocked attempts** - Connection attempts rejected by firewall (still logged; ordinary destinations up to `rate_limit_per_second`)
-- **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen
+- **DNS queries** - Port 53 traffic that the host forwards (volume and destination servers); queries to the gateway are not seen; UDP port 53 is unlimited with `log_dns_queries = true` (the default), other port-53 traffic to ordinary destinations up to `rate_limit_per_second`
 - **Other forwarded connection attempts** - Even those that fail immediately, up to `rate_limit_per_second`
 
 ## Installation & Setup
@@ -274,7 +274,7 @@ jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
 |---------|-------------------------|---------------------|
 | **Short-lived connections** | ❌ Misses <2s connections | ✅ Catches them* |
 | **Blocked attempts** | ❌ Not visible | ✅ Logged before drop* |
-| **DNS queries** | ❌ Not visible | ✅ Port 53 traffic |
+| **DNS queries** | ❌ Not visible | ✅ Port 53 traffic* |
 | **Real-time** | ❌ 2-second delay | ✅ Immediate (ms) |
 | **Performance** | ❌ CPU overhead (polling) | ✅ Event-driven |
 | **Security** | ⚠️ /proc can be tampered | ✅ Kernel-level |
