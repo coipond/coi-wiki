@@ -272,7 +272,7 @@ Coi rejects symlinked protected paths to prevent attacks where a symlink could t
 
 ## Permission Mode
 
-By default, Coi bypasses all tool permission prompts so sessions run autonomously. For higher-security workflows, you can enable interactive mode so the tool asks before running each command:
+By default, Coi bypasses the permission prompts of Claude Code, opencode, opencode2, codex and [goose](Supported-Tools#goose) so sessions run autonomously. For higher-security workflows, you can enable interactive mode so the tool asks before running each command:
 
 ```toml
 # .coi/config.toml or ~/.coi/config.toml
@@ -280,7 +280,7 @@ By default, Coi bypasses all tool permission prompts so sessions run autonomousl
 permission_mode = "interactive"
 ```
 
-This affects Claude Code, opencode, opencode2, codex and [goose](Supported-Tools#goose) - see the [Supported Tools](Supported-Tools#permission-mode) page for details on how each tool behaves in interactive mode.
+See the [Supported Tools](Supported-Tools#permission-mode) page for details on how each tool behaves in interactive mode.
 
 ## SSH Agent and Environment Variable Forwarding
 
