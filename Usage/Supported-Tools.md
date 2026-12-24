@@ -311,7 +311,7 @@ See [Configuration](Configuration) for the ad-hoc form and the trust model (ad-h
 
 ## Permission Mode
 
-By default, Coi bypasses the permission prompts of Claude Code, opencode, opencode2, Codex CLI and goose, so they run autonomously. pi, omp and [declared tools](Adding-New-Tools#declaring-a-tool) ignore the setting: each keeps its own behaviour. If you prefer a human-in-the-loop workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
+By default, Coi bypasses the permission prompts of Claude Code, opencode, opencode2, Codex CLI and goose, so they run autonomously. pi and omp ignore the setting: each keeps its own behaviour. If you prefer a human-in-the-loop workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
 
 ```toml
 # .coi/config.toml or ~/.coi/config.toml
@@ -321,8 +321,8 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 
 | Tool | `bypass` (default) | `interactive` |
 |------|--------------------|---------------|
-| `claude` | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | No bypass flag or settings - Claude asks before running commands unless your own `settings.json` allows them, and **auto mode stays selectable in-session** (Shift+Tab) |
-| `opencode` | `--auto` flag + `"permission": {"*": "allow"}` injected into `opencode.json` | No `--auto`; `"permission": {"*": "ask"}` injected - opencode asks before running commands unless your own rules allow the action (the last matching rule wins) |
+| `claude` | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | No bypass flag or settings - Claude asks before running commands unless your host or workspace Claude settings allow them (read-only commands like `ls` run without asking), and **auto mode stays selectable in-session** (Shift+Tab) |
+| `opencode` | `--auto` flag + `"permission": {"*": "allow"}` injected into `opencode.json` | No `--auto`; `"permission": {"*": "ask"}` injected - opencode asks before running commands unless a host or workspace `opencode.json` rule allows the action (the last matching rule wins) |
 | `opencode2` | Same as `opencode`, plus the `--standalone` flag | Same as `opencode`, plus the `--standalone` flag |
 | `codex` | `--dangerously-bypass-approvals-and-sandbox` | `-s workspace-write -a on-request` - codex's own approval prompts stay on |
 | `goose` | Container env var `GOOSE_MODE=auto` | Container env var `GOOSE_MODE=approve` - goose asks before every tool call |
@@ -334,7 +334,7 @@ permission_mode = "interactive"  # "bypass" (default) or "interactive"
 - This is a cross-cutting setting: one value for whichever tool is active; how it maps depends on the tool (table above)
 - A [declared tool](Adding-New-Tools#declaring-a-tool) ignores the setting in `coi shell`: coi passes it only to the built-in tools above
 - `coi run --prompt` needs `bypass`: a headless run has no terminal to approve tool use, so under `interactive` it exits with code 2 before any container work ([Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt))
-- In a persistent container, a changed `permission_mode` takes effect when the container is recreated, or on `coi shell --resume` (for Claude, only when the host has a `settings.json`). A plain `coi shell` on a reused container keeps the injected settings already in it and changes only the launch flags and env vars
+- For Claude, opencode and opencode2 the mode is also in an injected settings file, which a reused persistent container keeps: a changed `permission_mode` takes effect when the container is recreated, or on `coi shell --resume` that restarts the tool (for Claude, only when the host has a `settings.json`); a launch that only reattaches to a still-running session keeps that session's mode. codex and goose take the mode from launch flags and env vars, so every launch uses the current mode. Claude's `disableAutoMode` policy (last note) is cleared only when the managed-settings file is rewritten: with `interactive` and `[git] strip_attribution = false` there is nothing to write, so a policy from an earlier `bypass` session stays in a reused container and auto mode remains blocked until the container is recreated
 - Effort level settings (for Claude) are always injected regardless of permission mode
 - Empty or omitted value defaults to `"bypass"` for backward compatibility
 - A config file (`~/.coi/config.toml`, `.coi/config.toml` or the file `$COI_CONFIG` points at, see [Configuration Hierarchy](Configuration#configuration-hierarchy)) does not reject any other value, for example `"Interactive"` (wrong case). Coi prints this warning on stderr and runs the tool as `bypass`:
