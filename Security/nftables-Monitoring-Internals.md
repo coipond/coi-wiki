@@ -38,7 +38,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 
 **HIGH Level:**
 
-- **Private networks** - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 (should be blocked by firewall), except a destination and port the container's firewall rules deliberately accept, such as a `[[network.hosts]]` LAN service, and except in `open` mode, which allows LAN traffic
+- **Private networks** - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 (should be blocked by firewall), except a destination and port the container's firewall rules deliberately accept, such as a `[[network.hosts]]` LAN service, and except in `open` and `learn` mode, which allow LAN traffic; WARNING when the firewall rejects the attempt, HIGH for a burst or a TCP connection past its handshake
 - **Allowlist violations** - Connections outside configured allowlist (in allowlist mode)
 
 **WARNING Level:**
@@ -206,8 +206,8 @@ NetworkEvent{
      checked twice and a flagged one writes two audit records (the second as
      deduplicated), unless the first event kills the container
 5. NetworkDetector analyzes event (the first check that matches decides):
-   - IsPrivateNetworkIP(dst) → HIGH (not in open mode; WARNING when the
-     firewall rejects the attempt, HIGH again for a burst of them)
+   - IsPrivateNetworkIP(dst) → HIGH (not in open or learn mode; WARNING
+     when the firewall rejects the attempt, HIGH again for a burst of them)
    - dst == 169.254.169.254 → CRITICAL
    - isSuspiciousPort(dpt) → CRITICAL
    - inAllowlist(dst) → HIGH (if violated; WARNING when the firewall
@@ -440,7 +440,7 @@ pytest tests/integration/test_nft_monitoring.py -vvs
 - ✅ DNS tunneling (query volume detection)
 - ✅ C2 connections on non-standard ports
 - ✅ Metadata endpoint access (cloud credentials)
-- ✅ Lateral movement to private networks (not in `open` mode)
+- ✅ Lateral movement to private networks (not in `open` or `learn` mode)
 
 **Does Not Protect Against:**
 
