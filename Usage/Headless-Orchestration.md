@@ -77,7 +77,7 @@ of a profile's config.
 
 ## Cron Example
 
-Because the run exits with the agent's status code, it drops straight into cron. A run that `[limits.runtime] max_duration` stopped exits with code `124` (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)). Coi's own failures use the codes in [Exit Codes](Container-Operations#exit-codes).
+Because the run exits with the agent's status code, it drops straight into cron. A run that `[limits.runtime] max_duration` stopped exits with code `124` (see [Resource and Time Limits - Time Limits and Auto-Stop](Resource-and-Time-Limits#time-limits-and-auto-stop)). Coi's own failures use the codes in [Container Operations - Exit Codes](Container-Operations#exit-codes).
 
 ```cron
 # Nightly maintenance at 03:00, logged for review
