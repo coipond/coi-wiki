@@ -98,7 +98,7 @@ When enabled (`[monitoring] enabled = true`; off by default), Coi runs an active
 
 **Filesystem monitoring** - Tracks I/O patterns associated with bulk data exfiltration - unusually high read rates across large numbers of files, access to paths outside the workspace, etc. Opening `/etc/shadow`, `/etc/gshadow` or root's SSH private keys is flagged; opening the agent's own credential files, such as `~/.claude/.credentials.json`, is not, but writing to them is (see [Security Monitoring → Sensitive File Access](Security-Monitoring#sensitive-file-access)).
 
-**Network monitoring** (requires `[monitoring.nft] enabled = true`) - Uses kernel-level nftables rules to detect and log connections to blocked destinations. Connections to known C2 infrastructure and cloud metadata services are detected and logged even when the container is in `open` or `learn` mode; connections to private network ranges are detected in the other modes.
+**Network monitoring** (requires `[monitoring.nft] enabled = true`; skipped with `[network] use_sudo = false`) - Uses kernel-level nftables rules to detect and log connections to blocked destinations. Connections to common C2/backdoor ports and cloud metadata services are detected and logged even when the container is in `open` or `learn` mode; connections to private network ranges are detected in the other modes, except a destination and port the firewall deliberately accepts (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables)).
 
 Detected threats are classified by severity and trigger automatic responses:
 
