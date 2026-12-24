@@ -319,14 +319,20 @@ By default, Coi bypasses all permission prompts inside containers so tools run a
 permission_mode = "interactive"  # "bypass" (default) or "interactive"
 ```
 
-| Mode | Claude Code | opencode |
-|------|-------------|----------|
-| `bypass` (default) | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | `--auto` flag + `"permission": {"*": "allow"}` injected into `opencode.json` |
-| `interactive` | No bypass flag or settings - Claude asks before running commands, and **auto mode stays selectable in-session** (Shift+Tab) | `"permission": {"*": "ask"}` injected - opencode asks before running commands |
+| Tool | `bypass` (default) | `interactive` |
+|------|--------------------|---------------|
+| `claude` | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | No bypass flag or settings - Claude asks before running commands, and **auto mode stays selectable in-session** (Shift+Tab) |
+| `opencode` | `--auto` flag + `"permission": {"*": "allow"}` injected into `opencode.json` | No `--auto`; `"permission": {"*": "ask"}` injected - opencode asks before running commands |
+| `opencode2` | Same as `opencode`, plus the `--standalone` flag | Same as `opencode`, plus the `--standalone` flag |
+| `codex` | `--dangerously-bypass-approvals-and-sandbox` | `-s workspace-write -a on-request` - codex's own approval prompts stay on |
+| `goose` | Container env var `GOOSE_MODE=auto` | Container env var `GOOSE_MODE=approve` - goose asks before every tool call |
+| `pi` | No effect: pi has no permission gate and runs autonomously either way | No effect |
+| `omp` | No effect: coi changes no flag or setting for omp | No effect |
 
 **Notes:**
 
-- This is a cross-cutting setting that applies to whichever tool is active
+- This is a cross-cutting setting: one value for whichever tool is active; how it maps depends on the tool (table above)
+- A [declared tool](Adding-New-Tools#declaring-a-tool) ignores the setting: coi passes it only to the built-in tools above
 - Effort level settings (for Claude) are always injected regardless of permission mode
 - Empty or omitted value defaults to `"bypass"` for backward compatibility
 - A config file (`~/.coi/config.toml`, `.coi/config.toml` or the file `$COI_CONFIG` points at, see [Configuration Hierarchy](Configuration#configuration-hierarchy)) does not reject any other value, for example `"Interactive"` (wrong case). Coi prints this warning on stderr and runs the tool as `bypass`:
@@ -388,13 +394,15 @@ See [Configuration → Installing skills](Configuration#installing-skills-skills
 
 ## Tool Not Installed
 
-If the configured tool is not in the container, `coi shell` and `coi run --prompt` print this instead of bash's `command not found`:
+If the configured tool is not in the container, `coi shell` prints this instead of bash's `command not found`:
 
 ```text
 coi: <binary> not found in this container. If <tool> is missing from the image, add it to [container.build] agents, run coi build --force, then recreate a persistent container.
 ```
 
-`coi run --prompt` then exits with code 127. `coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
+`coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
+
+`coi run --prompt` prints the same message and exits with code 127, but only for the tools it supports ([Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt)). With `codex`, `pi` or `omp` it exits with code 2 before any container work, whether the tool is installed or not.
 
 For a [declared tool](Adding-New-Tools#declaring-a-tool), `coi shell` prints another remedy, because `coi build` does not install a declared tool. `coi run --prompt` prints it too, when it can run the tool (its `[prompt]` declares the prompt and sets `headless_args`):
 
