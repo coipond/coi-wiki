@@ -155,11 +155,11 @@ image = "coi-default"
 #                              # unprotect <name>'
 storage_pool = ""              # empty = Incus default pool
 # session_name = ""           # Key the session identity on this name instead of the
-                              # workspace path: the same persistent session (container,
-                              # slots, ports, saved sessions for --resume) continues
-                              # from ANY workspace location. Typically set in a profile
-                              # with persistent = true. Trusted scope only;
-                              # letters/digits/._-, starting alphanumeric.
+#                             # workspace path: the same persistent session (container,
+#                             # slots, ports, saved sessions for --resume) continues
+#                             # from ANY workspace location. Typically set in a profile
+#                             # with persistent = true. Trusted scope only;
+#                             # letters/digits/._-, starting alphanumeric.
 # alias = "myproject"          # Human-friendly name for this workspace's containers
 # shutdown_timeout = 60        # Seconds to wait for graceful shutdown before force-killing (default: 60)
 # ready_timeout = 30           # Seconds to wait for a launched container to become ready (default: 30)
@@ -466,9 +466,9 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 [clean]
 # stopped_older_than = "7d"  # coi clean deletes only stopped containers whose last start
-#                             # (Incus last_used_at) is older; unset (default) = all stopped,
-#                             # except persistent ones.
-#                             # Trusted scope only (see Clean Up in Container Operations)
+#                            # (Incus last_used_at) is older; unset (default) = all stopped,
+#                            # except persistent ones.
+#                            # Trusted scope only (see Clean Up in Container Operations)
 
 [monitoring]
 # A project .coi/config.toml may only tighten this section: coi ignores a value
