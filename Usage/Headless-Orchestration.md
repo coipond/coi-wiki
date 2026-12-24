@@ -40,11 +40,17 @@ prompt run is the command.
   approve tool use, so bypass mode is required (it is the default; see
   [Configuration](Configuration)).
 - **Tool support** — supported for the `claude`, `goose`, `opencode` and
-  `opencode2` tools; any other tool exits 2 before any container work. coi runs
+  `opencode2` tools, and for a [declared tool](Adding-New-Tools#declaring-a-tool)
+  whose `tool.toml` `[prompt]` declares the prompt (`stdin = true` or
+  `{prompt_file}` in `args`) and sets `headless_args`; any other tool exits 2
+  before any container work. coi runs
   the prompt with `goose run --quiet --instructions -` (`goose`, prompt on
   stdin), `opencode run --auto` (`opencode`) or `opencode2 run --standalone
   --auto` (`opencode2`). With these three tools, stdin piped into `coi run
-  --prompt` does not reach the agent (`claude` still reads it).
+  --prompt` does not reach the agent (`claude` still reads it). A declared
+  tool with `stdin = true` gets the prompt file on stdin, so piped input does
+  not reach it; with only `{prompt_file}` in `args` there is no redirect, so
+  piped input reaches it.
 
 ## Named Prompts — the `[prompts]` Table
 
@@ -112,8 +118,9 @@ and `>` as `\u003c` and `\u003e`:
   claude reads the file on stdin through a `<` redirect (as in the example above),
   codex gets `-- "$(cat …/<id>.prompt)"`. Run the command through a shell (e.g.
   `bash -c "<command>"`) so the redirect and substitution apply. The opencode,
-  opencode2, pi, omp, goose and declared-tool commands carry no prompt, and neither does codex
-  with a prompt of 128 KiB or more: see
+  opencode2, pi, omp and goose commands carry no prompt, and neither does codex
+  with a prompt of 128 KiB or more, nor a declared tool whose `tool.toml`
+  `[prompt]` declares no prompt: see
   [Prompt Delivery for Tools That Cannot Embed It](#prompt-delivery-for-tools-that-cannot-embed-it).
 - **`env`** — tool-derived environment only. Per tool:
   claude: `ANTHROPIC_MODEL` and `CLAUDE_CODE_EFFORT_LEVEL`, when the profile sets
@@ -129,8 +136,9 @@ and `>` as `\u003c` and `\u003e`:
 
 ### Prompt Delivery for Tools That Cannot Embed It
 
-Tools that cannot carry the initial prompt in their `command` (e.g. opencode, or
-codex with a prompt of 128 KiB or more) get a `prompt` field instead — the
+Tools that cannot carry the initial prompt in their `command` (e.g. opencode,
+codex with a prompt of 128 KiB or more, or a declared tool whose `tool.toml`
+`[prompt]` declares no prompt) get a `prompt` field instead — the
 in-container path to the staged prompt file — so the orchestrator delivers it
 out-of-band after launch (e.g. `tmux load-buffer <path>` + `paste-buffer`, or
 [`coi tmux send`](Tmux-Automation)).
