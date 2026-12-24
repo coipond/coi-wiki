@@ -21,7 +21,7 @@ With monitoring off and the network mode `restricted` or `allowlist`, `coi shell
 Note: security monitoring is off; set [monitoring] enabled = true in your config to detect reverse shells, exfiltration and C2 traffic
 ```
 
-In `open` mode there is no note.
+In `open` and `learn` mode there is no note.
 
 ### Background and Detached Sessions
 
@@ -113,15 +113,15 @@ The monitoring system detects multiple threat categories:
 
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
-| Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` mode | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
+| Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` and `learn` mode | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
 | Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL, except, in restricted and allowlist mode, a private address that the firewall does not allow on that port (see the note on check order below) | Kill |
-| DNS anomalies | More than `dns_query_threshold` logged packets for port 53 per minute, or, in restricted mode, a query to a resolver that the firewall does not permit on port 53 (in `open` mode, any resolver). See the note on DNS checks below | WARNING | Alert |
+| DNS anomalies | More than `dns_query_threshold` logged packets for port 53 per minute, or, in restricted mode, a query to a resolver that the firewall does not permit on port 53 (in `open` and `learn` mode, any resolver). See the note on DNS checks below | WARNING | Alert |
 
 **Note:** The process-level monitor checks the same ports with a different severity (see [Process-Level Threats](#process-level-threats)).
 
-**Note:** In `open` mode, which allows LAN traffic, a connection to a private address raises no private network access threat, so it does not pause the container even with `auto_pause_on_high` on. The suspicious-port check still applies: a connection to one of the C2/backdoor ports above on a LAN host is flagged. To keep LAN connections detected, use `restricted` or `allowlist` mode.
+**Note:** In `open` and `learn` mode, which allow LAN traffic, a connection to a private address raises no private network access threat, so it does not pause the container even with `auto_pause_on_high` on. The suspicious-port check still applies: a connection to one of the C2/backdoor ports above on a LAN host is flagged. To keep LAN connections detected, use `restricted` or `allowlist` mode.
 
 **Note:** In restricted and allowlist mode, the private network check runs before the suspicious-port check. A connection to a private address on one of the C2/backdoor ports above is rated as private network access (WARNING when the firewall rejects it, HIGH for a burst or a TCP connection past its handshake), not CRITICAL. A private address the firewall allows on that port skips the private network check, so the suspicious-port check applies to it (see the next note).
 
