@@ -174,6 +174,10 @@ coi build --force
 - Session storage: redirected to `.omp-sessions/` in the workspace (via `PI_CODING_AGENT_SESSION_DIR`; `OMP_SESSION_DIR` is set to the same path) so sessions survive ephemeral container recreation and `coi shell --resume` continues them — the same mechanism `pi` uses
 - Context injection: the sandbox context is linked to `~/.omp/agent/APPEND_SYSTEM.md` (appended to omp's system prompt, like pi's `APPEND_SYSTEM.md`)
 
+**Authentication:** log in on the host first, and coi copies `agent.db` (omp's credential store) into the container. omp can encrypt the credentials in it with a master key kept in the host's OS credential vault (macOS Keychain, Windows Credential Manager, or a Secret Service keyring on Linux). The key stays on the host, so an encrypted store is unusable in the container. By default an existing unencrypted store stays unencrypted, and a fresh store is encrypted only when the vault answers without prompting; headless hosts (SSH sessions, CI, Linux without a display) never use the vault on their own.
+
+**Encrypted credentials:** when the `agent.db` coi copies holds encrypted credentials, coi prints a warning at session start; the session still starts. The check needs `sqlite3` in the container; without it coi prints no warning. To fix it, on the host set `auth.encrypt: false` in `~/.omp/agent/config.yml` and run omp once, or run omp once with `OMP_AUTH_ENCRYPT=0`; that start reads the vault one last time and leaves the credentials unencrypted in the host's `agent.db`. Then start coi again. A reused persistent container keeps the copy already in it until `coi shell --resume` copies the host files again.
+
 ### Codex CLI
 
 OpenAI's coding agent, [Codex CLI](https://learn.chatgpt.com/docs/codex/cli).
