@@ -392,7 +392,7 @@ coi: <binary> not found in this container. If <tool> is missing from the image, 
 
 `coi run --prompt` then exits with code 127. `coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
 
-For a [declared tool](Adding-New-Tools#declaring-a-tool), `coi shell` and `coi run --prompt` print another remedy, because `coi build` does not install a declared tool:
+For a [declared tool](Adding-New-Tools#declaring-a-tool), `coi shell` prints another remedy, because `coi build` does not install a declared tool. `coi run --prompt` prints it too, when it can run the tool (its `[prompt]` declares the prompt and sets `headless_args`):
 
 ```text
 coi: <binary> not found in this container. <tool> is a declared tool, and coi build does not install it: install its binary with [container.build] script or commands or [tool] pre_launch.
