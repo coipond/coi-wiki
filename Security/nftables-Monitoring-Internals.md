@@ -39,7 +39,7 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **HIGH Level:**
 
 - **Private networks** - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 (should be blocked by firewall), except a destination and port the container's firewall rules deliberately accept, such as a `[[network.hosts]]` LAN service, and except in `open` and `learn` mode, which allow LAN traffic; WARNING when the firewall rejects the attempt, HIGH for a burst or a TCP connection past its handshake
-- **Allowlist violations** - Connections outside configured allowlist (in allowlist mode)
+- **Allowlist violations** - In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port; WARNING when the firewall rejects the attempt, HIGH for a burst or a TCP connection past its handshake
 
 **WARNING Level:**
 
