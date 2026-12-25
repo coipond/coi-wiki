@@ -227,8 +227,10 @@ hooks after the start. On `coi shell --resume`, coi again copies the host
 `~/.claude/settings.json`, when there is one, over the container's file, so
 write the hooks again after each resume. On a reused container that already has
 the tool's config, a plain `coi shell` without `--resume` leaves that config as
-it is; a prompt run (`coi run --prompt`) rewrites it from the host file and the
-sandbox settings, so write the hooks again after each prompt run.
+it is; when the host has a `~/.claude` directory, a prompt run
+(`coi run --prompt`) rewrites it from the host file and the sandbox settings
+(from the sandbox settings alone when the host has no `settings.json`), so write
+the hooks again after each prompt run.
 
 Do not put the hooks in the workspace `.claude/settings.json` or
 `.claude/settings.local.json`. By default these are
