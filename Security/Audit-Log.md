@@ -28,7 +28,7 @@ coi audit <container-name> | jq -c 'select(.id != null and .category != "policy"
 
 `[monitoring] audit_log_retention_days` sets how long entries stay in the logs: a day file is deleted once its whole day is older than N days, so an entry can live up to one day past the retention. `0` keeps everything (pruning off). Unset inherits the default; the shipped default profile sets `30`.
 
-Each monitor daemon (security and nftables) prunes its own log (`<container-name>` and `<container-name>-nft`) when it starts, then every 24 hours while it runs. Pruning runs in the background and does not delay monitoring. A prune deletes the aged day files and never the day file the daemon is writing to. The aged-head rewrite applies only to a legacy single-file log: entries are appended in time order, so the scan stops at the first entry inside the retention. An entry whose `timestamp` is missing or does not parse also stops the scan — pruning never deletes what it cannot date, and an entry after the stop is kept even if aged.
+Each monitor daemon (security and nftables) prunes its own log (`<container-name>` and `<container-name>-nft`) when it starts, then every 24 hours while it runs. Pruning runs in the background and does not delay monitoring. A prune deletes the aged day files and never the day file the daemon is writing to. A prune of a legacy single-file log rewrites the file without its aged head: entries are appended in time order, so the scan stops at the first entry inside the retention. An entry whose `timestamp` is missing or does not parse also stops the scan — pruning never deletes what it cannot date, and an entry after the stop is kept even if aged.
 
 While it runs, a daemon holds an advisory `flock` on a sidecar file `~/.coi/audit/.<log>.lock` (e.g. `.<container-name>.jsonl.lock`) for its whole life. The lock lives on a sidecar because a legacy-log prune replaces that file by rename. A monitor start that finds the lock held waits: after 2 seconds it prints `[security] Waiting for audit log <path>: another coi process holds it (coi clean pruning it, or another monitor)...` to stderr; after 5 minutes it gives up with an error.
 
@@ -46,14 +46,14 @@ A policy record has the threat-event fields (see [Audit Log Field Reference](#au
 
 | `evidence.policy.point` | Recorded for | `action` | `resource` |
 |-------|-------------|-------------|-------------|
-| `trust_gate` | Each mount, socket, credential or port from an untrusted project config that coi drops because it is not approved with `coi trust` (see [Port Publishing](Port-Publishing#security-model)); each such mount that a reused persistent container still has from when it was created, until the container is recreated; each `allowed_domains` list from an untrusted project config that is not approved (see [Project Network Settings](Network-Isolation#project-network-settings)); none is recorded in `none` mode, where coi drops the lists before the gate, or for a list a later trusted `allowed_domains` replaces | `refused` (dropped), `applied` (kept) | `<host path> -> <container path>`, the port, or the quoted `allowed_domains` entries |
+| `trust_gate` | Each mount, socket, credential or port from an untrusted project config that coi drops because it is not approved with `coi trust` (see [Port Publishing](Port-Publishing#security-model)); each such mount that a reused persistent container still has from when it was created, until the container is recreated; each `allowed_domains` list from an untrusted project config that is not approved (see [Project Network Settings](Network-Isolation#project-network-settings)); no `allowed_domains` record is written in `none` mode, where coi drops the lists before the gate, or for a list a later trusted `allowed_domains` replaces | `refused` (dropped), `applied` (kept) | `<host path> -> <container path>`, the port, or the quoted `allowed_domains` entries |
 | `untrusted_config` | Each setting refused from an untrusted project config or profile | `refused` | The setting, e.g. `network.mode=open` |
 | `protected_path` | Each protected path coi mounts read-only or refuses to mount, also in a worktree's git common dir. A protected path a `secret_paths` mask covers has no device of its own; coi records it as `applied` unless it is a symlink or is absent (except an absent `.git/hooks` when `.git` is a dir). Outside a mask, coi records an absent path as `applied` only when it creates it. Which paths coi creates, skips or masks: see [Security Best Practices](Security-Best-Practices#how-it-works) | `applied` or `refused` | The path, relative to the workspace; a git common-dir path is absolute |
 | `network_policy` | The network policy applied | `applied` | The network mode |
 
 `evidence.policy.source` is the untrusted config file that set the resource (`trust_gate` and `untrusted_config`). `evidence.policy.network` (`network_policy` only) holds the policy the firewall rules enforce, not the raw config values: `mode`, `allowed_domains`, `allowed_ports`, `allow_local_network_access`, `allow_host_access`, `block_private_networks` and `block_metadata_endpoint`.
 
-Monitor pause and kill records are threat events, not policy records. No policy record is written for a firewall verdict on a connection or for a write denied inside the container. A connection appears in `<container-name>-nft.jsonl` only when the nftables monitor flags it.
+Monitor pause and kill records are threat events, not policy records. No policy record is written for a firewall verdict on a connection or for a write denied inside the container. A connection appears in `<container-name>-nft.<YYYY-MM-DD>.jsonl` only when the nftables monitor flags it.
 
 ### Audit Log Field Reference
 
@@ -85,7 +85,7 @@ Evidence sub-objects (typed per threat kind or policy record, serialized with `o
 | `evidence.disk_space` | `/tmp` over 80% full (WARNING) | `tmp_used_mb`, `tmp_total_mb`, `tmp_used_percent` |
 | `evidence.policy` | Policy decision records | `point`, `resource`, `source`, `network` (see [Policy Decision Records](#policy-decision-records)) |
 
-NFT network events (written to `<container-name>-nft.jsonl`) use the same threat-event schema as above, with `evidence.network` populated: `connection.protocol`, `connection.local_addr` (container source IP:port), `connection.remote_addr` (destination IP:port), `reason` (e.g. `TCP connection to 1.2.3.4:4444`), and `remote_host`.
+NFT network events (written to `<container-name>-nft.<YYYY-MM-DD>.jsonl`) use the same threat-event schema as above, with `evidence.network` populated: `connection.protocol`, `connection.local_addr` (container source IP:port), `connection.remote_addr` (destination IP:port), `reason` (e.g. `TCP connection to 1.2.3.4:4444`), and `remote_host`.
 
 View audit logs:
 
