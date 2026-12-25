@@ -125,6 +125,8 @@ coi audit <container-name> | grep '"level":"high"'
 coi audit <container-name> | grep '"level":"critical"'
 ```
 
+A threat flagged by the nftables monitor is not in `coi audit`: also check `~/.coi/audit/<container-name>-nft.<YYYY-MM-DD>.jsonl`.
+
 **Resolution:**
 
 If the activity was legitimate (e.g., you asked the AI to analyze a large codebase):
@@ -169,11 +171,12 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Diagnosis:**
 
 ```bash
-# Check the audit log (the day files persist after the container is gone; aged day files are deleted by default)
-cat ~/.coi/audit/<container-name>.*.jsonl
+# Check the audit log (the day files and the -nft day files persist after the
+# container is gone; aged day files are deleted by default)
+cat ~/.coi/audit/<container-name>*.jsonl
 
 # Look for CRITICAL-level threats
-cat ~/.coi/audit/<container-name>.*.jsonl | grep '"level":"critical"'
+cat ~/.coi/audit/<container-name>*.jsonl | grep '"level":"critical"'
 ```
 
 A day file is deleted once its whole day is older than `[monitoring] audit_log_retention_days`; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).

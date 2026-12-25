@@ -110,7 +110,7 @@ coi audit coi-abc123-1 | grep '"level":"high"'
 coi audit coi-abc123-1 | grep '"level":"critical"'
 ```
 
-`coi monitor` and `coi audit` need the container to exist. Once it is deleted, read the files directly: `cat ~/.coi/audit/<container-name>.*.jsonl` (the day files, oldest first), or one file with `coi audit --file <path>`.
+`coi monitor` and `coi audit` need the container to exist. Once it is deleted, read the files directly: `cat ~/.coi/audit/<container-name>*.jsonl` (the day files and the `-nft` day files, oldest first), or one file with `coi audit --file <path>`.
 
 `--watch` works only with text output: `--watch` with `--format json` (or `--json`) exits with code 2 and `--format json is not supported with --watch`.
 
