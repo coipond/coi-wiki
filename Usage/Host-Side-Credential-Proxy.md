@@ -54,7 +54,7 @@ env       = "LLM_PROXY_SOCK"            # optional: env var set to the container
 
 ## Keep the Key Out of the Container
 
-The proxy keeps the key out only if nothing else puts it in. For the key the proxy holds, remove every other way it enters the container: `forward_env`, `[[credentials]]`, `[defaults.env_commands]` and `[defaults.environment]`. Coi also copies the tool's own credential files in. For Claude Code that is `~/.claude/.credentials.json`, your claude.ai login: a credential separate from the key the proxy holds. With `ANTHROPIC_AUTH_TOKEN` set, Claude Code sends the token, not the login, but the login file is still readable in the container. The proxy does not protect it (see [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes)).
+The proxy keeps the key out only if nothing else puts it in. For the key the proxy holds, remove every other way it enters the container: `forward_env`, `[[credentials]]`, `[defaults.env_commands]` and `[defaults.environment]`. Coi also copies the tool's own credential files in (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet). For Claude Code that is `~/.claude/.credentials.json`, your claude.ai login: a credential separate from the key the proxy holds. With `ANTHROPIC_AUTH_TOKEN` set, Claude Code sends the token, not the login, but the login file is still readable in the container. The proxy does not protect it (see [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes)).
 
 ## Limits
 

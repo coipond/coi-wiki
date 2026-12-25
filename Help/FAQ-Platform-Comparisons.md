@@ -9,7 +9,7 @@ A Docker container with a volume mount gives you filesystem isolation - but that
 | Capability | Docker + Volume | Coi |
 |------------|----------------|-----|
 | **Filesystem isolation** | Yes | Yes |
-| **Credential isolation** | Manual (you decide what to mount) | Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host; the AI tool and every process it starts can read them) |
+| **Credential isolation** | Manual (you decide what to mount) | Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet); the AI tool and every process it starts can read them) |
 | **Reverse shell detection** | No | Optional (real-time process monitoring; off by default, needs `[monitoring] enabled`) |
 | **Data exfiltration detection** | No | Optional (filesystem I/O monitoring, plus nftables network logging with `[monitoring.nft] enabled`; off by default, needs `[monitoring] enabled`) |
 | **Network filtering** | Basic (`--network none` or full access) | Granular (restricted/allowlist/none/open/learn modes) |
@@ -33,7 +33,7 @@ Docker Sandboxes runs each agent in a microVM. The `sbx` CLI runs on macOS, Wind
 - **System containers, not microVMs** - Coi's containers share the host kernel; a local Docker Sandbox is a microVM with its own Linux kernel and its own Docker Engine
 - **Linux-first design** - Built for Linux from day one
 
-Beyond architectural differences, Coi includes a [security monitoring](Security-Monitoring) layer: threat detection and automated response. Docker Sandboxes covers the network side: a default-deny policy and a log of allowed and blocked hosts (`sbx policy log`). Coi's monitoring is off by default (`[monitoring] enabled`). When on, Coi monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and, with `[monitoring.nft] enabled`, uses kernel-level nftables rules to detect and log suspicious network connections (C2 ports, cloud metadata endpoints, private network access outside `open` mode; see [Network-Level Threats](Security-Monitoring#network-level-threats-nftables)). Threats trigger automated responses - HIGH severity events pause the container if `auto_pause_on_high`, CRITICAL events kill it if `auto_kill_on_critical` (pause a container the check sees as persistent; see [Automated Response](Security-Monitoring#automated-response)); both settings default to on - with every detected threat logged to JSONL audit files for forensic review.
+Beyond architectural differences, Coi includes a [security monitoring](Security-Monitoring) layer: threat detection and automated response. Docker Sandboxes covers the network side: a default-deny policy and a log of allowed and blocked hosts (`sbx policy log`). Coi's monitoring is off by default (`[monitoring] enabled`). When on, Coi monitors processes for reverse shells and credential scanning, tracks filesystem I/O for data exfiltration, and, with `[monitoring.nft] enabled`, uses kernel-level nftables rules to detect and log suspicious network connections (C2 ports, cloud metadata endpoints, private network access outside `open` and `learn` mode; see [Network-Level Threats](Security-Monitoring#network-level-threats-nftables)). Threats trigger automated responses - HIGH severity events pause the container if `auto_pause_on_high`, CRITICAL events kill it if `auto_kill_on_critical` (pause a container the check sees as persistent; see [Automated Response](Security-Monitoring#automated-response)); both settings default to on - with every detected threat logged to JSONL audit files for forensic review.
 
 ## How Is Coi Different From DevContainers?
 
@@ -42,7 +42,7 @@ Beyond architectural differences, Coi includes a [security monitoring](Security-
 **Security model:**
 
 - **DevContainers** - Your code runs in the container, but typically with your host credentials mounted
-- **Coi** - AI tools run in isolated containers with only their own credentials copied in (if they exist on the host), which the AI tool and every process it starts can read. Only your workspace is mounted, nothing else unless explicitly configured
+- **Coi** - AI tools run in isolated containers with only their own credentials copied in (if they exist on the host; a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet), which the AI tool and every process it starts can read. Only your workspace is mounted, nothing else unless explicitly configured
 
 **Architecture:**
 
@@ -60,7 +60,7 @@ Coi also includes [security monitoring](Security-Monitoring) that does not exist
 | **Home directory** | Shared with host | Isolated per slot |
 | **Network** | Shared with host | Isolated (restricted/allowlist/none/open/learn) |
 | **Host filesystem** | Broadly accessible | Only workspace mounted |
-| **Credentials** | Fully exposed | By default, only the AI tool's own credentials, copied in if they exist on the host |
+| **Credentials** | Fully exposed | By default, only the AI tool's own credentials, copied in if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet) |
 | **Security monitoring** | None | Optional (real-time threat detection; off by default, needs `[monitoring] enabled`) |
 | **Purpose** | Run apps from other distros | Secure AI agent isolation |
 
@@ -76,7 +76,7 @@ You can run AI tools inside any Linux VM, but a plain VM provides only isolation
 | **Reverse shell detection** | No | Optional (off by default, needs `[monitoring] enabled`) |
 | **Data exfiltration monitoring** | No | Optional (off by default, needs `[monitoring] enabled`) |
 | **Network threat detection** | Manual firewall setup | Optional (nftables logging, off by default) |
-| **Credential isolation** | Manual | Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host; the AI tool and every process it starts can read them) |
+| **Credential isolation** | Manual | Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet); the AI tool and every process it starts can read them) |
 | **Supply-chain protection** | No | Yes (read-only `.git/hooks`, `.vscode`) |
 | **Session resume** | No | Yes |
 | **Audit logging** | No | Optional (off by default, needs `[monitoring] enabled`) |
@@ -89,7 +89,7 @@ Coi's value is not just isolation - it is the [security monitoring](Security-Mon
 
 | Tool | Purpose | Credentials Isolated | Security Monitoring | AI Tool Support | Session Management | Best For |
 |------|---------|---------------------|---------------------|-----------------|-------------------|----------|
-| **Coi** | AI coding isolation | ⚠️ Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host; the AI tool and every process it starts can read them) | ✅ Optional (process, filesystem, network with `[monitoring.nft] enabled`; off by default, needs `[monitoring] enabled`) | Built-in | Auto save/resume | Running AI coding tools securely |
+| **Coi** | AI coding isolation | ⚠️ Partly (by default, only the AI tool's own credentials are copied in, if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet); the AI tool and every process it starts can read them) | ✅ Optional (process, filesystem, network with `[monitoring.nft] enabled`; off by default, needs `[monitoring] enabled`) | Built-in | Auto save/resume | Running AI coding tools securely |
 | **Docker + Volume** | Basic isolation | ⚠️ Manual | ❌ No | Manual | Manual | Simple filesystem isolation |
 | **Docker Sandboxes** | AI tool isolation | ⚠️ Partly (proxy-managed credentials stay outside the sandbox; a credential put in a sandbox environment variable is readable inside, and SSH agent forwarding is on by default) | ❌ No threat detection or automated response (network policy enforcement and a policy log) | Claude Code, Codex, Copilot, Cursor, Devin, Docker Agent, Droid, Kiro, OpenCode (Shell is agent-less) | Manual | Users who want each agent in its own microVM |
 | **DevContainers** | Dev environment | ❌ No (typically mounted) | ❌ No | Manual | Manual | Reproducible development environments |

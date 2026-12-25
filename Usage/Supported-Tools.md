@@ -176,7 +176,7 @@ coi build --force
 
 **Authentication:** log in on the host first, and coi copies `agent.db` (omp's credential store) into the container. omp can encrypt the credentials in it with a master key kept in the host's OS credential vault (macOS Keychain, Windows Credential Manager, or a Secret Service keyring on Linux). The key stays on the host, so omp in the container cannot use the encrypted credentials. By default an existing unencrypted store stays unencrypted, and a fresh store is encrypted only when the vault answers without prompting; on a headless host (SSH session, CI, Linux without a display) it is encrypted only when encryption is forced (`auth.encrypt: true` or `OMP_AUTH_ENCRYPT=1`).
 
-**Encrypted credentials:** when the `agent.db` coi copies holds encrypted credentials, coi prints a warning at session start; the session still starts. The check needs `sqlite3` in the container; without it coi prints no warning. To fix it, on the host set `auth.encrypt: false` in `~/.omp/agent/config.yml` and run omp once, or run omp once with `OMP_AUTH_ENCRYPT=0` when the config does not set `auth.encrypt: true` (the variable wins only while it is set). That start reads the vault one last time and leaves the credentials unencrypted in the host's `agent.db`. It must be able to read the vault: with a locked or unreachable keyring (for example over SSH) the credentials stay encrypted. Then start coi again. A reused persistent container keeps the copy already in it until `coi shell --resume` copies the host files again.
+**Encrypted credentials:** when the `agent.db` coi copies holds encrypted credentials, coi prints a warning at session start; the session still starts. The check needs `sqlite3` in the container; without it coi prints no warning. To fix it, on the host set `auth.encrypt: false` in `~/.omp/agent/config.yml` and run omp once, or run omp once with `OMP_AUTH_ENCRYPT=0` when the config does not set `auth.encrypt: true` (the variable wins only while it is set). That start reads the vault one last time and leaves the credentials unencrypted in the host's `agent.db`. It must be able to read the vault: with a locked or unreachable keyring (for example over SSH) the credentials stay encrypted. Then start coi again. A plain `coi shell` that reuses a container copies the host files only while the container has none of omp's config files yet; `coi shell --resume`, which needs a saved omp session, copies them again.
 
 ### Codex CLI
 
@@ -216,7 +216,7 @@ If the image would be built without your configured tool (see `agents` above), c
 - Resume: `coi shell --resume` discovers the newest `sessions/**/rollout-*.jsonl` UUID and runs `codex resume <uuid>`, falling back to `codex resume --last`.
 - The workspace `.codex/config.toml` is a protected path (read-only + placeholder), like `.claude/settings.json`, so a contained agent cannot plant a host-auto-executed command (notify hooks, MCP launchers).
 
-**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. If the host stores credentials in the OS keyring (no `auth.json`) or you have never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow cannot work in a container because its OAuth localhost callback is unreachable from the host browser.
+**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. A plain `coi shell` that reuses a container copies the host files only while the container has none of codex's config files yet; `coi shell --resume`, which needs a saved codex session, copies them again. If the host stores credentials in the OS keyring (no `auth.json`) or you have never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow cannot work in a container because its OAuth localhost callback is unreachable from the host browser.
 
 ### goose
 
@@ -254,7 +254,7 @@ The build installs a pinned goose release with mise (see [Keeping Tools Up to Da
 - Resume: `coi shell --resume` needs a saved goose session for the workspace (see [`--resume` Flag](Container-Lifecycle-and-Sessions#--resume-flag)). coi then looks up the workspace's latest goose session and runs `goose session --resume --session-id <id>`; when it finds none, it starts a new goose session.
 - Headless runs: `coi run --prompt` runs `goose run --quiet --instructions -` with the prompt on stdin (see [Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt)).
 
-**Authentication:** with the image default `GOOSE_DISABLE_KEYRING: true`, goose in the container reads provider API keys from env vars and from `~/.config/goose/secrets.yaml`. Keys that goose on the host keeps in the OS keyring do not reach the container. Put them in the host `secrets.yaml`, which coi copies (goose on the host writes that file when its keyring is disabled or unavailable), or pass them as env vars with `forward_env` (see [Passing API Keys](#passing-api-keys)).
+**Authentication:** with the image default `GOOSE_DISABLE_KEYRING: true`, goose in the container reads provider API keys from env vars and from `~/.config/goose/secrets.yaml`. Keys that goose on the host keeps in the OS keyring do not reach the container. Put them in the host `secrets.yaml`, which coi copies (goose on the host writes that file when its keyring is disabled or unavailable), or pass them as env vars with `forward_env` (see [Passing API Keys](#passing-api-keys)). Once the container has any of goose's config files, a plain `coi shell` copies none of its host config or credential files; a host key added later reaches the container through `coi shell --resume`, which needs a saved goose session.
 
 **Note:** on every start, goose fetches its model catalog from `https://models.dev/api.json` in the background, and goose has no setting to turn this off. A failed fetch only logs a warning, so in [allowlist mode](Network-Isolation#allowlist-mode) you do not have to add `models.dev` to `allowed_domains`.
 
@@ -269,7 +269,8 @@ forward_env = ["ANTHROPIC_API_KEY"]
 ```
 
 ```bash
-# Via host config file (copied into container automatically)
+# Via host config file (copied into container automatically; a plain coi shell
+# that reuses a container copies them only while it has none of the tool's config files yet)
 # ~/.config/opencode/opencode.json (and tui.json; opencode2 gets cli.json instead of tui.json) on host is copied and merged with the permission setting
 # ~/.config/goose/secrets.yaml on host is copied for goose
 ```
@@ -311,7 +312,7 @@ See [Configuration](Configuration) for the ad-hoc form and the trust model (ad-h
 
 ## Permission Mode
 
-By default, Coi bypasses all permission prompts inside containers so tools run autonomously. If you prefer a human-in-the-loop workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
+By default, Coi bypasses the permission prompts of Claude Code, opencode, opencode2, Codex CLI and goose, so they run autonomously. pi and omp ignore the setting: each keeps its own behaviour. If you prefer a human-in-the-loop workflow where the tool asks before running commands, set `permission_mode` under `[tool]`:
 
 ```toml
 # .coi/config.toml or ~/.coi/config.toml
@@ -319,14 +320,22 @@ By default, Coi bypasses all permission prompts inside containers so tools run a
 permission_mode = "interactive"  # "bypass" (default) or "interactive"
 ```
 
-| Mode | Claude Code | opencode |
-|------|-------------|----------|
-| `bypass` (default) | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | `--auto` flag + `"permission": {"*": "allow"}` injected into `opencode.json` |
-| `interactive` | No bypass flag or settings - Claude asks before running commands, and **auto mode stays selectable in-session** (Shift+Tab) | `"permission": {"*": "ask"}` injected - opencode asks before running commands |
+| Tool | `bypass` (default) | `interactive` |
+|------|--------------------|---------------|
+| `claude` | `--permission-mode bypassPermissions` flag + bypass settings injected into `settings.json` | No bypass flag or settings - Claude asks before running commands unless your host or workspace Claude settings allow them (read-only commands like `ls` run without asking), and **auto mode stays selectable in-session** (Shift+Tab) |
+| `opencode` | `--auto` flag + `"permission": {"*": "allow"}` injected into `opencode.json` | No `--auto`; `"permission": {"*": "ask"}` injected - opencode asks before running commands unless a host or workspace `opencode.json` rule, an agent's permission or `OPENCODE_PERMISSION` allows the action (the last matching rule wins) |
+| `opencode2` | Same as `opencode`, plus the `--standalone` flag | Same as `opencode`, plus the `--standalone` flag; a v2 `permissions` rule also wins |
+| `codex` | `--dangerously-bypass-approvals-and-sandbox` | `-s workspace-write -a on-request` - codex's own approval prompts stay on |
+| `goose` | Container env var `GOOSE_MODE=auto` | Container env var `GOOSE_MODE=approve` - goose asks before every tool call |
+| `pi` | No effect: pi has no permission gate and runs autonomously either way | No effect |
+| `omp` | No effect: coi changes no flag or setting for omp | No effect |
 
 **Notes:**
 
-- This is a cross-cutting setting that applies to whichever tool is active
+- This is a cross-cutting setting: one value for whichever tool is active; how it maps depends on the tool (table above)
+- A [declared tool](Adding-New-Tools#declaring-a-tool) ignores the setting in `coi shell`: coi passes it only to the built-in tools above
+- `coi run --prompt` needs `bypass`: a headless run has no terminal to approve tool use, so under `interactive` it exits with code 2 before any container work ([Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt))
+- For Claude, opencode and opencode2 the mode is also in an injected settings file, which a reused persistent container keeps: a change from `bypass` to `interactive` takes effect when the container is recreated, or on `coi shell --resume` that restarts the tool (for Claude, only when the host has a `settings.json`); a change to `bypass` takes effect on any launch that restarts the tool, because the bypass flag skips the prompts regardless of the old file. codex and goose take the mode from launch flags and env vars. For every tool, a launch that only reattaches to a still-running session keeps that session's mode. Claude's `disableAutoMode` policy (last note) is cleared only when the managed-settings file is rewritten: with `interactive` and `[git] strip_attribution = false` there is nothing to write, so a policy from an earlier `bypass` session stays in a reused container and auto mode remains blocked until the container is recreated
 - Effort level settings (for Claude) are always injected regardless of permission mode
 - Empty or omitted value defaults to `"bypass"` for backward compatibility
 - A config file (`~/.coi/config.toml`, `.coi/config.toml` or the file `$COI_CONFIG` points at, see [Configuration Hierarchy](Configuration#configuration-hierarchy)) does not reject any other value, for example `"Interactive"` (wrong case). Coi prints this warning on stderr and runs the tool as `bypass`:
@@ -388,13 +397,15 @@ See [Configuration → Installing skills](Configuration#installing-skills-skills
 
 ## Tool Not Installed
 
-If the configured tool is not in the container, `coi shell` and `coi run --prompt` print this instead of bash's `command not found`:
+If the configured tool is not in the container, `coi shell` prints this instead of bash's `command not found`:
 
 ```text
 coi: <binary> not found in this container. If <tool> is missing from the image, add it to [container.build] agents, run coi build --force, then recreate a persistent container.
 ```
 
-`coi run --prompt` then exits with code 127. `coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
+`coi shell` in a tmux session (the default) shows the message in the session, then a bash prompt. `coi shell` with `[shell.tmux] enabled = false` prints `Error: exit status 127` and exits with code 1.
+
+`coi run --prompt` prints the same message and exits with code 127, but only in bypass mode (the default) and only for the tools it supports ([Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt)). With `codex`, `pi` or `omp`, and with any tool under `permission_mode = "interactive"`, it exits with code 2 before any container work, whether the tool is installed or not.
 
 For a [declared tool](Adding-New-Tools#declaring-a-tool), `coi shell` prints another remedy, because `coi build` does not install a declared tool. `coi run --prompt` prints it too, when it can run the tool (its `[prompt]` declares the prompt and sets `headless_args`):
 

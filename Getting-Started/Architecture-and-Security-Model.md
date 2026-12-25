@@ -42,7 +42,7 @@ Each session runs inside an Incus system container - a full Linux OS instance wi
 What is mounted into the container:
 
 - Your workspace directory (read-write)
-- Essential config files (credentials, settings) of the AI tool the session runs - copied in at session start if they exist on the host, not bind-mounted from your live home directory
+- Essential config files (credentials, settings) of the AI tool the session runs - copied in at session start if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet), not bind-mounted from your live home directory
 
 What is not accessible inside the container by default:
 
@@ -55,7 +55,7 @@ File ownership is handled automatically: Coi selects per container between Incus
 
 ### Credential Handling
 
-Coi copies the credentials of the AI tool the session runs (e.g., `~/.claude/.credentials.json`) into the container at session start, if they exist on the host. The AI tool and every process it starts can read them. The same holds for what you pass in with `forward_env`, `[[credentials]]`, `[defaults.environment]` or a profile's `[environment]`, and for the env vars that `[defaults.env_commands]` or a profile's `[env_commands]` set from host command output (see [Configuration](Configuration#full-config-reference) and [Profiles → Available Fields](Profiles#available-fields)). The built-in [`hardened` profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos) does not change this. Use short-lived or scoped tokens where the provider supports them. See [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes).
+Coi copies the credentials of the AI tool the session runs (e.g., `~/.claude/.credentials.json`) into the container at session start, if they exist on the host. The exception is a plain `coi shell` that reuses a container: once the container has any of the tool's config files, it copies none of its host config or credential files; a host login added later reaches the container through `coi shell --resume`, which needs a saved session of that tool. The AI tool and every process it starts can read the copied files. The same holds for what you pass in with `forward_env`, `[[credentials]]`, `[defaults.environment]` or a profile's `[environment]`, and for the env vars that `[defaults.env_commands]` or a profile's `[env_commands]` set from host command output (see [Configuration](Configuration#full-config-reference) and [Profiles → Available Fields](Profiles#available-fields)). The built-in [`hardened` profile](Profiles#built-in-hardened-profile-safe-open-for-untrusted-repos) does not change this. Use short-lived or scoped tokens where the provider supports them. See [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes).
 
 Coi copies these files rather than bind-mounting live config directories. This means:
 

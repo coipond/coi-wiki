@@ -66,7 +66,7 @@ mode = "open"
 ```
 
 - Blocks 169.254.0.0/16 (cloud metadata) by default; set `[network] block_metadata_endpoint = false` to reach it
-- With `[network] block_metadata_endpoint = true` (the default), open mode needs nftables plus passwordless sudo for `nft` to block it. When `nft` is not usable (not installed, no passwordless sudo for it, or `[network] use_sudo = false`), or when coi cannot add the nft rules, `coi shell`, `coi run`, `coi container start` and `coi container launch` fail with the reason and the fix, and stop the container (`coi run` deletes it)
+- With `[network] block_metadata_endpoint = true` (the default), open mode needs nftables plus passwordless sudo for `nft` to block it. When `nft` is not usable (not installed, no passwordless sudo for it, or `[network] use_sudo = false`), or when coi cannot add the nft rules, `coi shell` and `coi run` fail with the reason and the fix; `coi container start` and `coi container launch` do the same only for a coi container (a container outside coi's naming scheme gets no rules and is left alone). What happens to the container depends on the command: `coi shell` deletes a container this launch created (a delete-protected one is stopped and kept) and stops and keeps one it restarted or attached to unless it is ephemeral (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)); `coi run` deletes a non-persistent container and stops a persistent one; `coi container start` and `coi container launch` stop the container. Incus deletes an ephemeral container when it stops
 - To fix it, set up nftables as in [nftables Setup](nftables-Setup#option-2-install-and-configure-nftables-recommended) and do not set `[network] use_sudo = false`, or set `block_metadata_endpoint = false` in `~/.coi/config.toml` or a profile under `~/.coi/profiles` (a project `.coi/config.toml` cannot turn the block off)
 - With `[network] block_metadata_endpoint = false`, the [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (no egress filtering)` (JSON: `"metadata_endpoint": "not_blocked"`)
 
@@ -269,7 +269,7 @@ In `restricted`, `allowlist` and `none` mode, Coi also filters traffic from the 
 - DNS (UDP/TCP 53) to the gateway, in `restricted` mode only (allowlist and none modes block all DNS)
 - The ports of `[[network.hosts]]` and `[network] allowed_domains` entries that name a host address (none mode drops these entries, so it opens nothing here)
 
-A database or dev server that listens on the host is therefore not reachable from the container. `open` mode does not filter this traffic. If Coi cannot detect the gateway (restricted mode then starts with a warning), DHCP and DNS are accepted to any host address.
+A database or dev server that listens on the host is therefore not reachable from the container. `open` mode does not filter this traffic. If Coi cannot detect the gateway, restricted and allowlist modes stop with a detection error and build none of the mode's rules.
 
 To reach one host service, list the host address with its ports. In allowlist mode it can be a `[network] allowed_domains` entry:
 

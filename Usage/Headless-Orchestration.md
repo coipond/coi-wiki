@@ -158,7 +158,7 @@ out-of-band after launch (e.g. `tmux load-buffer <path>` + `paste-buffer`, or
 | Flag | Meaning |
 |------|---------|
 | `--continue[=<id>]` | **Discover-or-fresh.** Looks up coi's **host-side** session store (`~/.coi/…`) via `DiscoverSessionID`; resumes if found, else starts fresh. Only claude and codex sessions, and those of a declared tool with `[session] files`, are discoverable: for opencode, opencode2, pi, omp and goose it always starts fresh (use `--resume-latest`, or `--resume-id` for opencode and opencode2; for goose only `--resume-id`). Bare `--continue` targets `--session-id`. Correct when *coi* owns session persistence. |
-| `--resume-id <id>` | **Assert, don't discover.** Builds a resume command for that exact id **verbatim** — no host-side lookup. For an orchestrator that owns session state itself (it restored the tool's state dir into the container and assigned the id). |
+| `--resume-id <id>` | **Assert, don't discover.** Builds a resume command for that exact id **verbatim** — no host-side lookup. For an orchestrator that owns session state itself (it restored the tool's state dir into the container and assigned the id). A `coi shell` session in a reused persistent container with `[tool] memory = "fresh"` can remove claude's and codex's conversations (and a declared tool's, when its `memory_paths` hold them): a new session removes all of them, a resume all but the resumed session's (and even that only if its saved session holds it), so the conversation this id names can be gone. coi builds the resume command without checking the container for it. `coi shell --container` uses the container as it is. `--continue` looks only in the host-side session store, so it too can name a conversation the container no longer has (see [Container Lifecycle and Sessions - Persistent Mode](Container-Lifecycle-and-Sessions#persistent-mode-container-persistent--true)). |
 | `--resume-latest` | **Resume-latest**, no id. Resumes the most recent conversation the tool can find. |
 
 `--continue` / `--resume-id` / `--resume-latest` are mutually exclusive (a
@@ -226,8 +226,11 @@ coi writes the tool config during the start of a new container, so write the
 hooks after the start. On `coi shell --resume`, coi again copies the host
 `~/.claude/settings.json`, when there is one, over the container's file, so
 write the hooks again after each resume. On a reused container that already has
-the tool's config, without `coi shell --resume`, coi leaves that config as it
-is.
+the tool's config, a plain `coi shell` without `--resume` leaves that config as
+it is; when the host has a `~/.claude` directory, a prompt run
+(`coi run --prompt`) rewrites it from the host file and the sandbox settings
+(from the sandbox settings alone when the host has no `settings.json`), so write
+the hooks again after each prompt run.
 
 Do not put the hooks in the workspace `.claude/settings.json` or
 `.claude/settings.local.json`. By default these are
