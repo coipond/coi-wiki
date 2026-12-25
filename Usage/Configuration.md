@@ -47,7 +47,7 @@ Settings are loaded in order, with later sources overriding earlier ones:
 | 4 | `$COI_CONFIG` file | the file `$COI_CONFIG` points at, if set — loaded in addition to, and on top of, both files above |
 | 5 (highest) | Profile | selected with `coi shell/run --profile <name>` |
 
-With `-w <dir>` or an alias whose workspace is another directory, that workspace's `.coi/config.toml` is not layer 3: it is merged after all five layers, as the `--profile` exception below describes.
+With `-w <dir>` or an alias whose workspace is another directory, that workspace's `.coi/config.toml` is not layer 3: it is merged after layers 1-4 and an explicit `--profile` (which then applies four of its sections again), but before an alias's saved profile and a `[defaults] profile`, as the `--profile` exception below describes.
 
 Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
 
