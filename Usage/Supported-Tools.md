@@ -216,7 +216,7 @@ If the image would be built without your configured tool (see `agents` above), c
 - Resume: `coi shell --resume` discovers the newest `sessions/**/rollout-*.jsonl` UUID and runs `codex resume <uuid>`, falling back to `codex resume --last`.
 - The workspace `.codex/config.toml` is a protected path (read-only + placeholder), like `.claude/settings.json`, so a contained agent cannot plant a host-auto-executed command (notify hooks, MCP launchers).
 
-**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. If the host stores credentials in the OS keyring (no `auth.json`) or you have never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow cannot work in a container because its OAuth localhost callback is unreachable from the host browser.
+**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. A reused persistent container keeps the copy already in it until `coi shell --resume` copies the host files again. If the host stores credentials in the OS keyring (no `auth.json`) or you have never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow cannot work in a container because its OAuth localhost callback is unreachable from the host browser.
 
 ### goose
 
@@ -269,7 +269,8 @@ forward_env = ["ANTHROPIC_API_KEY"]
 ```
 
 ```bash
-# Via host config file (copied into container automatically)
+# Via host config file (copied into container automatically; a reused container
+# keeps its copy until coi shell --resume)
 # ~/.config/opencode/opencode.json (and tui.json; opencode2 gets cli.json instead of tui.json) on host is copied and merged with the permission setting
 # ~/.config/goose/secrets.yaml on host is copied for goose
 ```
