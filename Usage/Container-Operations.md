@@ -42,7 +42,7 @@ The JSON output sets `image_outdated` to `true` for that container (`false` for 
 
 The JSON output also has `delete_protected`: `true` for a delete-protected container, `false` for the others (see [Start/Stop/Delete](#startstopdelete)).
 
-Each `active_containers` entry also has `uuid`: the instance's Incus `volatile.uuid`, which tells apart instances of the same name in different Incus projects, or one recreated under the same name. The field is left out when Incus reports no UUID. Text output is unchanged.
+Each `active_containers` entry also has `uuid`: the instance's Incus `volatile.uuid`, which tells apart instances of the same name in different Incus projects, or one recreated under the same name. The field is left out when Incus reports no UUID, and `uuid` appears only in JSON output.
 
 With `--all`, the JSON output also has a `saved_sessions` array with the saved sessions of the configured tool (in `~/.coi/sessions-<tool>/`), when it has at least one. Each entry has `id`, `saved_at` and `workspace`, and these keys, which `coi shell` writes to the session's `metadata.json` when the session starts:
 

@@ -16,7 +16,7 @@ Threat events from the security monitor are logged to one file per UTC day, `~/.
 
 The nftables monitor logs separately to `~/.coi/audit/<container-name>-nft.<YYYY-MM-DD>.jsonl`. It records only the connections it flags as threats, not every connection.
 
-A container whose log was written before the day files has a single `~/.coi/audit/<container-name>.jsonl` (and `<container-name>-nft.jsonl`). coi never writes such a legacy file again, but it stays readable: `coi audit` prints it before the day files and `coi clean` still prunes its aged entries.
+A container can also have a legacy single-file log: `~/.coi/audit/<container-name>.jsonl` (and `<container-name>-nft.jsonl`). coi does not write to such a file, but it stays readable: `coi audit` prints it before the day files and `coi clean` prunes its aged entries.
 
 Besides threat events, the day files also contain [policy decision records](#policy-decision-records) and one monitoring snapshot per poll interval (`timestamp`, `container`, `network`, `processes`, `filesystem`, `resources`, `threats`). Snapshots embed the threats detected in that poll, so a plain `grep` on `"level"` matches them too. To select only threat events:
 
