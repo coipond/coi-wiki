@@ -189,7 +189,9 @@ head -c1 ~/.claude/.credentials.json   # sanity: should print "{"
 
 Then run `coi shell` again. coi picks up `~/.claude/.credentials.json` (plus your settings and `~/.claude.json`) from the shared Mac home and you land in an authenticated session.
 
-> The token refreshes periodically, so if you get logged out again, re-run the `security … > ~/.claude/.credentials.json` command.
+A reused persistent container is the exception: the launch that showed the login flow already left Claude's config files in it (coi writes `settings.json` even without a login). Once the container has any of Claude's config files, a plain `coi shell` copies none of its host config or credential files; a host login added later reaches the container through `coi shell --resume`, which needs a saved Claude session.
+
+> The token refreshes periodically, so if you get logged out again, re-run the `security … > ~/.claude/.credentials.json` command. In a reused persistent container, `coi shell --resume` copies the new file in.
 
 ### Alternative: Long-Lived Token (`claude setup-token`)
 
