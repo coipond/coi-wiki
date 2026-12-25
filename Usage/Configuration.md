@@ -474,12 +474,11 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 
 [monitoring]
 # A project .coi/config.toml or project profile may only tighten this section:
-# coi ignores a value
-# that switches monitoring, an auto-response, the forensic copy or DNS-query
-# logging off, raises poll_interval_sec or a threshold, shrinks
-# rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second, sets one
-# of those negative, disables process_spawn_rate_threshold, picks a milder
-# reverse_shell_one_liners mode, prunes the audit log sooner, or sets
+# coi ignores a value that switches monitoring, an auto-response, the forensic
+# copy or DNS-query logging off, raises poll_interval_sec or a threshold,
+# shrinks rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second,
+# sets one of those negative, disables process_spawn_rate_threshold, picks a
+# milder reverse_shell_one_liners mode, prunes the audit log sooner, or sets
 # [monitoring.nft] lima_host.
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
