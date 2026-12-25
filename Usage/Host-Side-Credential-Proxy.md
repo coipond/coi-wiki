@@ -60,7 +60,7 @@ The proxy keeps the key out only if nothing else puts it in. For the key the pro
 
 - **The agent can use the proxy for the whole session.** It cannot read the key, but every request it sends through the proxy, a prompt-injected one too, goes out with the key. The proxy is the policy point: budgets, rate limits, allowed models and request logs are its job, not Coi's.
 - **Coi does not ship, start or watch the proxy.** You run it on the host and keep it running.
-- **Other containers can reach the proxy too.** Coi filters host access only for its own containers in `restricted` and `allowlist` mode with `allow_host_access` off. A container in `open` mode or with `allow_host_access` on, or one that Coi did not start, can reach a proxy that listens on the bridge address. Make the proxy require its own token, as `ANTHROPIC_AUTH_TOKEN` above.
+- **Other containers can reach the proxy too.** Coi filters host access only for its own containers in `restricted`, `allowlist` and `none` mode with `allow_host_access` off. A container in `open` mode or with `allow_host_access` on, or one that Coi did not start, can reach a proxy that listens on the bridge address. Make the proxy require its own token, as `ANTHROPIC_AUTH_TOKEN` above.
 
 ## See Also
 

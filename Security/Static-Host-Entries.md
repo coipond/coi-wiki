@@ -60,7 +60,7 @@ Writing a name into `/etc/hosts` only makes it resolve — the firewall still de
 
 A tailnet peer (Tailscale, Headscale, NetBird) or a CGNAT address is in `100.64.0.0/10`, so it is a private address here. To reach one peer, add an entry for its address with `ports`. `allow_local_network_access = true` opens every private range instead; in allowlist mode an entry must then leave out `ports`.
 
-Metadata / link-local addresses (`169.254.0.0/16`, the cloud metadata endpoint) are refused in both enforcing modes regardless of `allow_local_network_access` — pointing a name there is a credential-theft SSRF vector.
+Metadata / link-local addresses (`169.254.0.0/16`, the cloud metadata endpoint) are refused in `restricted` and `allowlist` mode regardless of `allow_local_network_access` — pointing a name there is a credential-theft SSRF vector.
 
 An address of the host itself (the bridge gateway or another host address) is the exception to the table: in restricted and allowlist mode (without `allow_host_access`) the host opens it only on the entry's `ports` (else the global `allowed_ports`), whatever its class. With neither, the host stays closed to it and Coi prints a warning; a private address in allowlist mode is refused instead, as for any LAN host. In allowlist mode such an entry is refused if its port scope (its `ports`, else the global `allowed_ports`) includes 53 or 853. See [Container Access to Host Services](Network-Isolation#container-access-to-host-services).
 
