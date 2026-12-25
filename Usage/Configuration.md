@@ -43,9 +43,11 @@ Settings are loaded in order, with later sources overriding earlier ones:
 |----------|--------|------|
 | 1 (lowest) | Built-in defaults | embedded `profiles/default/config.toml` |
 | 2 | User config | `~/.coi/config.toml` |
-| 3 | Project config | `./.coi/config.toml` (current directory; for `-w <dir>` or an alias, the workspace's `.coi`) — a `.coi` owned by neither the current user nor root is skipped, see [Per-Repository Configuration](#per-repository-configuration) |
+| 3 | Project config | `./.coi/config.toml` (current directory) — a `.coi` owned by neither the current user nor root is skipped, see [Per-Repository Configuration](#per-repository-configuration) |
 | 4 | `$COI_CONFIG` file | the file `$COI_CONFIG` points at, if set — loaded in addition to, and on top of, both files above |
 | 5 (highest) | Profile | selected with `coi shell/run --profile <name>` |
+
+With `-w <dir>` or an alias whose workspace is another directory, that workspace's `.coi/config.toml` is not layer 3: it is merged after all five layers, as the `--profile` exception below describes.
 
 Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
 
