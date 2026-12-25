@@ -52,8 +52,8 @@ mode = "none"
 - The boot block, the IPv6 drop and the bridge isolation are the same as in allowlist mode, and the mode needs usable nftables the same way (see [nftables Setup](nftables-Setup))
 - The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `none: no outbound network`
 - A project `./.coi/config.toml` or project profile can set `none` over any mode, but cannot replace `none` with `allowlist` or `restricted`: that setting is ignored with a warning (see [Project Network Settings](#project-network-settings))
-- `coi hosts add` is refused on a `none` container, whatever `[network] mode` the caller's config names: setup marks the container's firewall with an empty `coi_n_<ip>` set, and `coi hosts add` checks it (see [Static Host Entries - Adding Entries at Runtime](Static-Host-Entries#adding-entries-at-runtime-coi-hosts))
-- [Security Monitoring](Security-Monitoring) runs its allowlist check in none mode too, on the empty list
+- `coi hosts add` is refused on a `none` container, whatever `[network] mode` the caller's config names (see [Static Host Entries - Adding Entries at Runtime](Static-Host-Entries#adding-entries-at-runtime-coi-hosts))
+- [Security Monitoring](Security-Monitoring) runs its allowlist check in none mode too: every address counts as outside the allowlist
 - To reach one LAN service and nothing else, use `mode = "allowlist"` with `allowed_domains = []` and a `[[network.hosts]]` entry with `ports` (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode))
 
 ### Open Mode
@@ -165,8 +165,12 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 
 A project `./.coi/config.toml` or a profile under `.coi/profiles/` is untrusted (a cloned repo can supply it), so its `[network]` settings cannot weaken your setup:
 
-- `allowed_domains` is not applied until you approve it with `coi trust`. Until then it is held, and in allowlist mode ignored with a warning naming the file and the entry count (`Warning: ignoring 3 allowed_domains entries from /repo/.coi/config.toml (not approved; run 'coi trust' or set COI_TRUST_ALL=1)`). An approved list is ADDED to your own `allowed_domains`, never replacing it, and only in allowlist mode. `coi trust` prints every entry and marks the literal ones that are an address of this host, in a private or link-local range, or a range wider than a /16; hostnames are not marked, because where a name points is not known from its text. Adding, removing or changing an entry needs approval again; reordering does not. `coi untrust` revokes the approval, `coi trust --list` shows it, and `COI_TRUST_ALL=1` approves every project's list without showing it. The project's list is dropped, and not offered for approval, when a trusted source read after the project config sets `allowed_domains` itself: the file `$COI_CONFIG` points at, or one of your own profiles (such as `hardened`).
-- `mode` may only match or strengthen the mode in force: `none` applies over any mode, but a project's `allowlist` or `restricted` over `none`, or its `restricted` over an effective allowlist, is ignored with a warning. `open` and `learn` are never accepted from a project config.
+- `allowed_domains` is not applied until you approve it with `coi trust`. Until then it is held, and in allowlist mode ignored with a warning naming the file and the entry count (`Warning: ignoring 3 allowed_domains entries from /repo/.coi/config.toml (not approved; run 'coi trust' or set COI_TRUST_ALL=1)`).
+  - An approved list is ADDED to your own `allowed_domains`, never replacing it, and only in allowlist mode.
+  - `coi trust` prints every entry and marks the literal ones that are an address of this host, in a private or link-local range, or a range wider than a /16; hostnames are not marked, because where a name points is not known from its text.
+  - Adding, removing or changing an entry needs approval again; reordering does not. `coi untrust` revokes the approval, `coi trust --list` shows it, and `COI_TRUST_ALL=1` approves every project's list without showing it.
+  - The project's list is dropped, and not offered for approval, when a trusted source read after the project config sets `allowed_domains` itself: the file `$COI_CONFIG` points at, or one of your own profiles (such as `hardened`).
+- `mode` may only match or strengthen the mode in force: `none` applies over any mode, but a project's `allowlist` or `restricted` over `none`, or its `restricted` when the mode in force is `allowlist`, is ignored with a warning. `open` and `learn` are never accepted from a project config.
 - `refresh_interval_minutes` and `use_sudo` are trusted-scope only, as `allowed_ports`, `dns_servers` and `[[network.hosts]]` are: a project value is ignored with a warning.
 
 ## Egress Hardening: DNS Pinning and Port Scoping
