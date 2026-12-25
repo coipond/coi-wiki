@@ -6,7 +6,7 @@ This page documents breaking changes between Coi versions and how to migrate. Ch
 
 ## Breaking: Commands
 
-- **A start that still finds no free address on the container's Incus network after all start retries exits `6`** - `coi shell`, `coi run` when it restarts an existing persistent container and `coi container start` exited `1` when every start attempt failed and the last one found no free address; they now exit `6`. A fresh `coi run` and `coi container launch` do not retry the start, so a full address pool still exits `1` there. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
+- **A start that still finds no free address on the container's Incus network after all start retries exits `6`** - `coi shell`, `coi run` when it restarts an existing persistent container and `coi container start` exited `1` when every start attempt failed and the last one found no free address; they now exit `6`. A fresh `coi run` and `coi container launch` did not retry the start at 0.20, so a full address pool exited `1` there; they retry it now (see [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation)). See [Container Operations - Exit Codes](Container-Operations#exit-codes).
 - **`coi image exists` exits `3` when the Incus check fails** - `1` now always means "no"; before, a failed check exited `1`, the same as a "no" answer. See [Container Operations - Exit Codes](Container-Operations#exit-codes).
 
 ## Breaking: Tools in the Image
@@ -15,7 +15,7 @@ This page documents breaking changes between Coi versions and how to migrate. Ch
 
 ## Breaking: Config and Profiles
 
-- **coi skips a `.coi` in the current directory owned by neither the current user nor root** - before, coi loaded `<cwd>/.coi/config.toml` and `<cwd>/.coi/profiles` whoever owned them (sanitized as untrusted), so running coi in a shared directory such as `/tmp` loaded another user's config. Now coi skips such a `.coi` (directory, file or symlink) - its `config.toml`, its `profiles/` and its `[container] alias` - and prints one warning naming its path and owner. When `$COI_CONFIG` names a file directly inside it, coi still loads that file and the profiles next to it, as trusted. See [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration).
+- **coi skips a `.coi` in the current directory owned by neither the current user nor root** - before, coi loaded `<cwd>/.coi/config.toml` and `<cwd>/.coi/profiles` whoever owned them (sanitized as untrusted), so running coi in a shared directory such as `/tmp` loaded another user's config. Now coi skips such a `.coi` (directory, file or symlink) - its `config.toml`, its `profiles/` and its `[container] alias` - and prints one warning naming its path and owner. The check also covers the `.coi` of a `-w <dir>` or alias workspace: its `config.toml` is not applied. When `$COI_CONFIG` names a file directly inside it, coi still loads that file and the profiles next to it, as trusted. See [Configuration - Per-Repository Configuration](Configuration#per-repository-configuration).
 
 ## Breaking: Security Monitor
 

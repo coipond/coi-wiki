@@ -355,6 +355,14 @@ Fix the JSON before the next session. If your settings are already lost, restore
 
 - **Moving files:** use `mv`, which falls back to copy and delete; in your own code, copy the file and then delete the original.
 
+## Workspace Refused: It Contains Coi's Own Directory
+
+**Symptom:** `coi shell` or `coi run` stops before any container work with `refusing to use <dir> as the workspace: it contains coi's own directory ~/.coi ...`.
+
+**Cause:** The workspace is the home directory - `/home`, `/`, or any directory containing `~/.coi` - also when named with `--workspace` or an alias, or reached through a symlink. Such a session would mount coi's own directory into the container and set the immutable flag on protected paths inside it, so coi could not save the record it needs to remove the flags, and every later coi command would fail with `launch lock: open ~/.coi/locks/...: operation not permitted`. Mounting `~/.coi` would also expose coi's sessions, logs and config to the agent.
+
+**Fix:** Run coi from a project directory, or pass `--workspace <project dir>`. If a session started before this check existed already locked the host, clear the flags with `sudo chattr -R -i ~/.coi`.
+
 ## Coi Refuses to Start: "security.privileged=true"
 
 **Symptom:** `coi shell`, `coi run`, or `coi build` fails immediately with an error about `security.privileged=true` being detected.

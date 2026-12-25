@@ -43,7 +43,7 @@ Settings are loaded in order, with later sources overriding earlier ones:
 |----------|--------|------|
 | 1 (lowest) | Built-in defaults | embedded `profiles/default/config.toml` |
 | 2 | User config | `~/.coi/config.toml` |
-| 3 | Project config | `./.coi/config.toml` (current directory) — a `.coi` owned by neither the current user nor root is skipped, see [Per-Repository Configuration](#per-repository-configuration) |
+| 3 | Project config | `./.coi/config.toml` (current directory; for `-w <dir>` or an alias, the workspace's `.coi`) — a `.coi` owned by neither the current user nor root is skipped, see [Per-Repository Configuration](#per-repository-configuration) |
 | 4 | `$COI_CONFIG` file | the file `$COI_CONFIG` points at, if set — loaded in addition to, and on top of, both files above |
 | 5 (highest) | Profile | selected with `coi shell/run --profile <name>` |
 
@@ -71,7 +71,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure Coi for
 
 > **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
 
-A `.coi` in the current directory that belongs to neither the current user nor root is not read: coi skips its `config.toml`, does not scan its `profiles/`, and does not use its `[container] alias` for the current-directory alias lookup. Each config load prints one line on stderr:
+A `.coi` in the current directory that belongs to neither the current user nor root is not read: coi skips its `config.toml`, does not scan its `profiles/`, and does not use its `[container] alias` for the current-directory alias lookup. The same check covers the `.coi` of a `-w <dir>` or alias workspace: its `config.toml` is not applied. Each config load prints one line on stderr:
 
 ```text
 WARNING: project config <path> not loaded: it belongs to <owner>, not to the current user or root
@@ -551,6 +551,8 @@ coi shell \
   --resume \
   --profile rust-dev
 ```
+
+`--workspace <dir>` names the project directory when coi runs from another one. Neither `coi shell` nor `coi run` accepts a workspace that contains coi's own `~/.coi` directory (the home directory, `/home`, `/`, also through a symlink); see [Troubleshooting - Workspace Refused](Troubleshooting#workspace-refused-it-contains-cois-own-directory).
 
 **Shell-only flags:**
 

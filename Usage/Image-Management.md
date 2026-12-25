@@ -299,6 +299,10 @@ An existing image keeps snapd until you run `coi build --force`, and a persisten
 
 The image's `~/.ssh/known_hosts` holds the SSH host keys of github.com, gitlab.com and bitbucket.org. `coi build` gets them over HTTPS, not with `ssh-keyscan`, so the build makes no connection to port 22: the github.com keys from `https://api.github.com/meta`, the bitbucket.org keys from `https://bitbucket.org/site/ssh`, and the gitlab.com keys from the published keys built into coi. When a fetch fails or returns incomplete keys, that host gets the keys built into coi, and the build continues.
 
+## Docker Starts on Demand
+
+In `coi-default`, `docker.service` and `containerd.service` are disabled and `docker.socket` stays enabled: the first `docker` command starts dockerd. So Docker containers with `--restart always` or `unless-stopped` do not come back when a persistent coi container restarts until a `docker` command runs. The image's `/etc/docker/daemon.json` sets Docker's bridge addresses (`bip` 172.30.0.1/24, pool 172.31.0.0/16). See [FAQ - Can I Use Docker and Docker Compose Inside Coi?](FAQ-Setup-and-Operation#can-i-use-docker-and-docker-compose-inside-coi) for how to start the daemons at every boot again.
+
 ## Pre-installed Runtime Manager (mise)
 
 The base `coi-default` image includes [mise](https://mise.jdx.dev) - a polyglot runtime manager for installing and managing language runtimes. The following are pre-installed:
