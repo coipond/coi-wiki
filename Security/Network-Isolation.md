@@ -48,7 +48,7 @@ No outbound network at all — allowlist mode that opens nothing:
 mode = "none"
 ```
 
-- `[network] allowed_domains` (including a repo's approved list, see [Project Network Settings](#project-network-settings)), `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are all ignored: Coi drops them before it sets up the firewall, so no destination is reachable and DNS is blocked
+- `[network] allowed_domains` (including a repo's approved list, see [Project Network Settings](#project-network-settings)), `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are all ignored: Coi drops them before it sets up the firewall, so the container reaches nothing beyond the gateway's DHCP and rate-limited ping, and DNS is blocked
 - The boot block, the IPv6 drop and the bridge isolation are the same as in allowlist mode, and the mode needs usable nftables the same way (see [nftables Setup](nftables-Setup))
 - The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `none: no outbound network`
 - A project `./.coi/config.toml` or project profile can set `none` over any mode, but cannot replace `none` with `allowlist` or `restricted`: that setting is ignored with a warning (see [Project Network Settings](#project-network-settings))
@@ -102,7 +102,7 @@ allowed_domains = [
 
 ## Running Without Sudo (`use_sudo = false`)
 
-Restricted/allowlist enforcement and learn mode require Coi to run `nft` via
+Restricted, allowlist and none enforcement and learn mode require Coi to run `nft` via
 passwordless sudo (the installer adds `/etc/sudoers.d/coi-nft`). If you decline
 that sudoers rule, set:
 
@@ -257,13 +257,13 @@ See [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#
 
 ## Container Access to Host Services
 
-In `restricted` and `allowlist` mode, Coi also filters traffic from the container to the host itself: the bridge gateway and the host's other IPv4 addresses. The host accepts from the container only:
+In `restricted`, `allowlist` and `none` mode, Coi also filters traffic from the container to the host itself: the bridge gateway and the host's other IPv4 addresses. The host accepts from the container only:
 
 - Replies on connections the host opened
 - DHCP (UDP 67) to the gateway
 - Ping to the gateway, rate-limited
-- DNS (UDP/TCP 53) to the gateway, in `restricted` mode only (allowlist mode blocks all DNS)
-- The ports of `[[network.hosts]]` and `[network] allowed_domains` entries that name a host address
+- DNS (UDP/TCP 53) to the gateway, in `restricted` mode only (allowlist and none modes block all DNS)
+- The ports of `[[network.hosts]]` and `[network] allowed_domains` entries that name a host address (none mode drops these entries, so it opens nothing here)
 
 A database or dev server that listens on the host is therefore not reachable from the container. `open` mode does not filter this traffic. If Coi cannot detect the gateway (restricted mode then starts with a warning), DHCP and DNS are accepted to any host address.
 
@@ -288,7 +288,7 @@ With `[network] allow_host_access` on, allowlist mode still blocks DNS (port 53)
 
 ## Container Access to Other Containers
 
-In `restricted` and `allowlist` mode, a container cannot reach another container on the same Incus bridge. Coi drops every frame the bridge switches to or from the container's veth, so neither container can send a frame directly to the other, and it drops a packet the host routes back onto that bridge carrying the container's own address, so routing to a sibling through the gateway does not open a path either. Both drops fail closed: if Coi cannot install them, setup aborts.
+In `restricted`, `allowlist` and `none` mode, a container cannot reach another container on the same Incus bridge. Coi drops every frame the bridge switches to or from the container's veth, so neither container can send a frame directly to the other, and it drops a packet the host routes back onto that bridge carrying the container's own address, so routing to a sibling through the gateway does not open a path either. Both drops fail closed: if Coi cannot install them, setup aborts.
 
 A `[[network.hosts]]` entry for the other container's address and `[network] allow_local_network_access = true` do not reopen it: they widen the routed egress rules, and these drops act at the bridge layer, which those rules do not reach. The drops cover only the container's own bridge: reaching a container on a *different* Incus bridge or subnet is left to the normal egress rules (a private `[[network.hosts]]` entry, or `allow_local_network_access`, each subject to its own limits). Containers nested inside the agent's own container (for example Docker-in-Docker) are unaffected, because that traffic never reaches the host firewall.
 
@@ -298,7 +298,7 @@ These drops add what `security.port_isolation` on the container's `eth0` does no
 
 ### Accessing Services from the Host
 
-By default, Coi allows the host machine to access services running in containers. In restricted and allowlist mode the input chain accepts the container's replies on connections the host opened; in open mode Coi adds no input rules. Connections the container opens to the host are filtered as described in [Container Access to Host Services](#container-access-to-host-services).
+By default, Coi allows the host machine to access services running in containers. In restricted, allowlist and none mode the input chain accepts the container's replies on connections the host opened; in open mode Coi adds no input rules. Connections the container opens to the host are filtered as described in [Container Access to Host Services](#container-access-to-host-services).
 
 For example, if a web server runs on port 3000 in the container:
 

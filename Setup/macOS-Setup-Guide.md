@@ -64,7 +64,7 @@ Coi has two independent mechanisms that make workspace ownership come out right 
 
 ## Network Mode on macOS
 
-Network isolation modes (`restricted`, `allowlist`) work inside Colima/Lima/OrbStack VMs: they are enforced with nftables, and `nft` is a standard Incus dependency on common VM images — no extra setup. Verified on an OrbStack Ubuntu 24.04 VM with Incus from the Zabbly repo: `restricted` mode blocks private networks while still allowing internet out.
+Network isolation modes (`restricted`, `allowlist`, `none`) work inside Colima/Lima/OrbStack VMs: they are enforced with nftables, and `nft` is a standard Incus dependency on common VM images — no extra setup. Verified on an OrbStack Ubuntu 24.04 VM with Incus from the Zabbly repo: `restricted` mode blocks private networks while still allowing internet out.
 
 > Prefer keeping `restricted` (the safer default) unless it demonstrably fails on your image.
 
