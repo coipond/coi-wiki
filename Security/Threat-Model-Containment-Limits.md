@@ -1,6 +1,6 @@
 # Threat Model: Containment Limits
 
-Coi isolates AI coding agents in unprivileged Incus system containers. That boundary is strong against the common failure modes (theft of host credentials, workspace tampering, network exfiltration) — but it is a shared-kernel boundary, and what that means deserves an honest account. The AI tool's own credentials, which Coi copies in if they exist on the host (a reused container keeps its copy until `coi shell --resume`), are not protected: the AI tool and every process it starts can read them ([Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes)).
+Coi isolates AI coding agents in unprivileged Incus system containers. That boundary is strong against the common failure modes (theft of host credentials, workspace tampering, network exfiltration) — but it is a shared-kernel boundary, and what that means deserves an honest account. The AI tool's own credentials, which Coi copies in if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet), are not protected: the AI tool and every process it starts can read them ([Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes)).
 
 ## The Shared-Kernel Residual Risk
 

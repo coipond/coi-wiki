@@ -6,7 +6,7 @@ Common questions about what Coi protects against, credential handling, and why C
 
 **No**, Coi does not prevent prompt injection. What Coi does protect against:
 
-- ✅ **Credential exposure** - Coi passes your SSH keys, host environment variables (except `TERM`) and credential files in only when you configure it. Exception: the AI tool's own credentials, copied in if they exist on the host (a reused container keeps its copy until `coi shell --resume`), are readable by the AI tool and every process it starts (see [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes))
+- ✅ **Credential exposure** - Coi passes your SSH keys, host environment variables (except `TERM`) and credential files in only when you configure it. Exception: the AI tool's own credentials, copied in if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet), are readable by the AI tool and every process it starts (see [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes))
 - ✅ **Host system access** - AI tools cannot access your entire filesystem, only the mounted workspace
 - ✅ **Lateral movement** - Network isolation blocks access to local network resources in restricted mode by default; settings change this (see [Restricted Mode](Network-Isolation#restricted-mode-default))
 - ✅ **Remote code execution blast radius** - Built-in nftables-based network filtering limits access to private networks and metadata services in restricted mode by default, and allowlist mode can constrain egress to approved domains/IPs, reducing (but not eliminating) data exfiltration and command-and-control risk
@@ -33,7 +33,7 @@ What Coi does not protect against:
 **If the API key is for the AI tool itself** (e.g., Anthropic API key for Claude):
 
 - Store it in your host `~/.claude/settings.json` or similar config
-- During session setup, Coi copies the AI tool's essential config files into the container if they exist on the host; a reused container that already has them keeps its copy until `coi shell --resume`
+- During session setup, Coi copies the AI tool's essential config files into the container if they exist on the host; a plain `coi shell` that reuses a container copies them only while the container has none of them yet
 - The copied files belong to the user that runs the AI tool. So the AI tool and every process it starts can read the key (see [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes))
 - **Financial blast radius:** For subscription models (e.g., Claude Pro/Max), worst case is exhausting your daily quota. For pay-per-token models, set spending caps on your API key to limit potential abuse
 
@@ -88,7 +88,7 @@ One of the more fitting aspects of this workflow: Coi is often built inside Coi 
 
 - ✅ **Your workspace only** - The project directory you explicitly mount
 - ✅ **Container filesystem** - Temporary files that get deleted (ephemeral mode)
-- ✅ **The AI tool's own credentials** - Coi copies them in if they exist on the host (a reused container keeps its copy until `coi shell --resume`); the AI tool and every process it starts can read them (see [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes))
+- ✅ **The AI tool's own credentials** - Coi copies them in if they exist on the host (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet); the AI tool and every process it starts can read them (see [Limits and Non-Goals](Limits-and-Non-Goals#copied-tool-credentials-are-readable-by-the-agents-processes))
 - ❌ **Your SSH keys** - Not accessible unless you explicitly mount `~/.ssh`
 - ❌ **Your home directory** - Not accessible
 - ❌ **Your environment variables** - Not passed to the container (except `TERM`) unless explicitly forwarded via `forward_env` config

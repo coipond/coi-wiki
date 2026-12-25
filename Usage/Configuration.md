@@ -602,7 +602,7 @@ readonly = true
 
 **Mounting Claude Code commands and plugins:**
 
-Coi copies essential Claude config files (credentials, settings) automatically (a reused container keeps its copy until `coi shell --resume`), but custom subdirectories like `commands` and `plugins` are not included by default. Mount them individually as read-only for security:
+Coi copies essential Claude config files (credentials, settings) automatically (a plain `coi shell` that reuses a container copies them only while the container has none of Claude's config files yet), but custom subdirectories like `commands` and `plugins` are not included by default. Mount them individually as read-only for security:
 
 ```toml
 [[mounts.default]]
