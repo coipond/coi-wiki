@@ -108,10 +108,11 @@ Versions, addresses, sizes and counts depend on your host.
 ## Exit Codes
 
 - `0` = healthy (all checks pass)
-- `1` = degraded (warnings but functional)
+- `1` = degraded (warnings but functional), or `coi health` stopped before any check ran (for example `coi health --profile <unknown name>`); in the latter case stdout is empty and the error is on stderr
 - `2` = unhealthy (critical failures)
+- `5` = the configuration and the `--profile` are each valid but invalid when merged
 
-These are `coi health`'s own codes. Other commands use the codes in [Container Operations - Exit Codes](Container-Operations#exit-codes). `coi health` with a positional argument (for example `coi health x`) also exits `2`, as a usage error, before any check runs.
+These are `coi health`'s own codes. Other commands use the codes in [Container Operations - Exit Codes](Container-Operations#exit-codes). `coi health` with a positional argument (for example `coi health x`), an unknown flag, or an invalid `--format` value also exits `2`, as a usage error, before any check runs.
 
 ## What Is Checked
 
