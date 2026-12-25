@@ -46,7 +46,7 @@ A policy record has the threat-event fields (see [Audit Log Field Reference](#au
 
 | `evidence.policy.point` | Recorded for | `action` | `resource` |
 |-------|-------------|-------------|-------------|
-| `trust_gate` | Each mount, socket, credential or port from an untrusted project config that coi drops because it is not approved with `coi trust` (see [Port Publishing](Port-Publishing#security-model)); each such mount that a reused persistent container still has from when it was created, until the container is recreated; each `allowed_domains` list from an untrusted project config that is not approved (see [Project Network Settings](Network-Isolation#project-network-settings)) | `refused` (dropped), `applied` (kept) | `<host path> -> <container path>`, the port, or the quoted `allowed_domains` entries |
+| `trust_gate` | Each mount, socket, credential or port from an untrusted project config that coi drops because it is not approved with `coi trust` (see [Port Publishing](Port-Publishing#security-model)); each such mount that a reused persistent container still has from when it was created, until the container is recreated; each `allowed_domains` list from an untrusted project config that is not approved (see [Project Network Settings](Network-Isolation#project-network-settings)); none is recorded in `none` mode, where coi drops the lists before the gate, or for a list a later trusted `allowed_domains` replaces | `refused` (dropped), `applied` (kept) | `<host path> -> <container path>`, the port, or the quoted `allowed_domains` entries |
 | `untrusted_config` | Each setting refused from an untrusted project config or profile | `refused` | The setting, e.g. `network.mode=open` |
 | `protected_path` | Each protected path coi mounts read-only or refuses to mount, also in a worktree's git common dir. A protected path a `secret_paths` mask covers has no device of its own; coi records it as `applied` unless it is a symlink or is absent (except an absent `.git/hooks` when `.git` is a dir). Outside a mask, coi records an absent path as `applied` only when it creates it. Which paths coi creates, skips or masks: see [Security Best Practices](Security-Best-Practices#how-it-works) | `applied` or `refused` | The path, relative to the workspace; a git common-dir path is absolute |
 | `network_policy` | The network policy applied | `applied` | The network mode |
@@ -110,6 +110,8 @@ coi audit coi-abc123-1 | grep '"level":"high"'
 coi audit coi-abc123-1 | grep '"level":"critical"'
 ```
 
+`coi monitor` and `coi audit` need the container to exist. Once it is deleted, read the files directly: `cat ~/.coi/audit/<container-name>.*.jsonl` (the day files, oldest first), or one file with `coi audit --file <path>`.
+
 `--watch` works only with text output: `--watch` with `--format json` (or `--json`) exits with code 2 and `--format json is not supported with --watch`.
 
 ## `coi audit` — Policy Decisions and Threat Events
@@ -137,7 +139,7 @@ coi audit --file ./session.jsonl --follow
 
 ### Two Operating Modes
 
-**Dump mode** (default, no `--follow`): reads the container's audit log — the legacy `~/.coi/audit/<container>.jsonl` if it exists, then its day files `~/.coi/audit/<container>.<YYYY-MM-DD>.jsonl`, oldest first — and prints it to stdout: the policy records coi wrote when it set up the container and, with monitoring enabled, the security monitoring daemon's threat events and snapshots. Use this to review historical events after a session ends. For a container without any of these files, `coi audit` fails with `no audit log found for container <name> (coi writes it when it sets up the container's session or network; use --follow for live in-container events)`.
+**Dump mode** (default, no `--follow`): reads the container's audit log — the legacy `~/.coi/audit/<container>.jsonl` if it exists, then its day files `~/.coi/audit/<container>.<YYYY-MM-DD>.jsonl`, oldest first — and prints it to stdout: the policy records coi wrote when it set up the container and, with monitoring enabled, the security monitoring daemon's threat events and snapshots. Use this to review historical events after a session ends. The container has to exist: for a name Incus no longer lists, `coi audit` fails with `container '<name>' not found`; read the day files directly instead (`cat ~/.coi/audit/<container>.*.jsonl`, or `coi audit --file <path>` for one file). For an existing container without any of these files, `coi audit` fails with `no audit log found for container <name> (coi writes it when it sets up the container's session or network; use --follow for live in-container events)`.
 
 **Follow mode** (`--follow`): pushes a small POSIX-sh collector into the running container via `incus exec` and streams live events as they happen. No daemon is installed — the collector exits when `coi audit` is interrupted. Requires the container to be running.
 

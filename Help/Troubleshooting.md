@@ -169,11 +169,11 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Diagnosis:**
 
 ```bash
-# Check the audit log (persists after the container is gone; aged day files are deleted by default)
-coi audit <container-name>
+# Check the audit log (the day files persist after the container is gone; aged day files are deleted by default)
+cat ~/.coi/audit/<container-name>.*.jsonl
 
 # Look for CRITICAL-level threats
-coi audit <container-name> | grep '"level":"critical"'
+cat ~/.coi/audit/<container-name>.*.jsonl | grep '"level":"critical"'
 ```
 
 A day file is deleted once its whole day is older than `[monitoring] audit_log_retention_days`; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).

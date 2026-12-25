@@ -469,7 +469,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at) when working with unfamiliar codebases. A project's own `.coi/config.toml` can turn monitoring on, but it cannot turn it off or weaken it: coi ignores such values from it (see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml))
 
-2. **Review audit logs after sessions** - Check `coi audit <container-name>` for any suspicious activity
+2. **Review audit logs after sessions** - Check `coi audit <container-name>` for any suspicious activity; once the container is deleted, read the day files in `~/.coi/audit/` (see [Audit Log](Audit-Log))
 
 3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset, and the start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not checked until the window closes, at most 30 seconds (see [Filesystem Threats](#filesystem-threats))
 
