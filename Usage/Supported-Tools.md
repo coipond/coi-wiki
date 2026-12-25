@@ -176,7 +176,7 @@ coi build --force
 
 **Authentication:** log in on the host first, and coi copies `agent.db` (omp's credential store) into the container. omp can encrypt the credentials in it with a master key kept in the host's OS credential vault (macOS Keychain, Windows Credential Manager, or a Secret Service keyring on Linux). The key stays on the host, so omp in the container cannot use the encrypted credentials. By default an existing unencrypted store stays unencrypted, and a fresh store is encrypted only when the vault answers without prompting; on a headless host (SSH session, CI, Linux without a display) it is encrypted only when encryption is forced (`auth.encrypt: true` or `OMP_AUTH_ENCRYPT=1`).
 
-**Encrypted credentials:** when the `agent.db` coi copies holds encrypted credentials, coi prints a warning at session start; the session still starts. The check needs `sqlite3` in the container; without it coi prints no warning. To fix it, on the host set `auth.encrypt: false` in `~/.omp/agent/config.yml` and run omp once, or run omp once with `OMP_AUTH_ENCRYPT=0` when the config does not set `auth.encrypt: true` (the variable wins only while it is set). That start reads the vault one last time and leaves the credentials unencrypted in the host's `agent.db`. It must be able to read the vault: with a locked or unreachable keyring (for example over SSH) the credentials stay encrypted. Then start coi again. A reused persistent container keeps the copy already in it until `coi shell --resume` copies the host files again.
+**Encrypted credentials:** when the `agent.db` coi copies holds encrypted credentials, coi prints a warning at session start; the session still starts. The check needs `sqlite3` in the container; without it coi prints no warning. To fix it, on the host set `auth.encrypt: false` in `~/.omp/agent/config.yml` and run omp once, or run omp once with `OMP_AUTH_ENCRYPT=0` when the config does not set `auth.encrypt: true` (the variable wins only while it is set). That start reads the vault one last time and leaves the credentials unencrypted in the host's `agent.db`. It must be able to read the vault: with a locked or unreachable keyring (for example over SSH) the credentials stay encrypted. Then start coi again. A plain `coi shell` that reuses a container copies the host files only while the container has none of omp's config files yet; `coi shell --resume`, which needs a saved omp session, copies them again.
 
 ### Codex CLI
 
@@ -216,7 +216,7 @@ If the image would be built without your configured tool (see `agents` above), c
 - Resume: `coi shell --resume` discovers the newest `sessions/**/rollout-*.jsonl` UUID and runs `codex resume <uuid>`, falling back to `codex resume --last`.
 - The workspace `.codex/config.toml` is a protected path (read-only + placeholder), like `.claude/settings.json`, so a contained agent cannot plant a host-auto-executed command (notify hooks, MCP launchers).
 
-**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. If the host stores credentials in the OS keyring (no `auth.json`) or you have never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow cannot work in a container because its OAuth localhost callback is unreachable from the host browser.
+**Authentication:** log in on the host first with `codex login`, and coi seeds `~/.codex/auth.json` into the container. A plain `coi shell` that reuses a container copies the host files only while the container has none of codex's config files yet; `coi shell --resume`, which needs a saved codex session, copies them again. If the host stores credentials in the OS keyring (no `auth.json`) or you have never logged in, authenticate inside the container with `codex login --device-auth` (needs device-auth enabled in your org) or `codex login --with-api-key` - the plain `codex login` browser flow cannot work in a container because its OAuth localhost callback is unreachable from the host browser.
 
 ### goose
 
@@ -254,7 +254,7 @@ The build installs a pinned goose release with mise (see [Keeping Tools Up to Da
 - Resume: `coi shell --resume` needs a saved goose session for the workspace (see [`--resume` Flag](Container-Lifecycle-and-Sessions#--resume-flag)). coi then looks up the workspace's latest goose session and runs `goose session --resume --session-id <id>`; when it finds none, it starts a new goose session.
 - Headless runs: `coi run --prompt` runs `goose run --quiet --instructions -` with the prompt on stdin (see [Fire-and-Forget Prompt Runs](Headless-Orchestration#fire-and-forget-prompt-runs-coi-run---prompt)).
 
-**Authentication:** with the image default `GOOSE_DISABLE_KEYRING: true`, goose in the container reads provider API keys from env vars and from `~/.config/goose/secrets.yaml`. Keys that goose on the host keeps in the OS keyring do not reach the container. Put them in the host `secrets.yaml`, which coi copies (goose on the host writes that file when its keyring is disabled or unavailable), or pass them as env vars with `forward_env` (see [Passing API Keys](#passing-api-keys)).
+**Authentication:** with the image default `GOOSE_DISABLE_KEYRING: true`, goose in the container reads provider API keys from env vars and from `~/.config/goose/secrets.yaml`. Keys that goose on the host keeps in the OS keyring do not reach the container. Put them in the host `secrets.yaml`, which coi copies (goose on the host writes that file when its keyring is disabled or unavailable), or pass them as env vars with `forward_env` (see [Passing API Keys](#passing-api-keys)). Once the container has any of goose's config files, a plain `coi shell` copies none of its host config or credential files; a host key added later reaches the container through `coi shell --resume`, which needs a saved goose session.
 
 **Note:** on every start, goose fetches its model catalog from `https://models.dev/api.json` in the background, and goose has no setting to turn this off. A failed fetch only logs a warning, so in [allowlist mode](Network-Isolation#allowlist-mode) you do not have to add `models.dev` to `allowed_domains`.
 
@@ -269,7 +269,8 @@ forward_env = ["ANTHROPIC_API_KEY"]
 ```
 
 ```bash
-# Via host config file (copied into container automatically)
+# Via host config file (copied into container automatically; a plain coi shell
+# that reuses a container copies them only while it has none of the tool's config files yet)
 # ~/.config/opencode/opencode.json (and tui.json; opencode2 gets cli.json instead of tui.json) on host is copied and merged with the permission setting
 # ~/.config/goose/secrets.yaml on host is copied for goose
 ```
