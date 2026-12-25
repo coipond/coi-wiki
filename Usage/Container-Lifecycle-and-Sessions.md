@@ -42,7 +42,7 @@ An empty Workspace, Mounts, Protected, Sockets or Env row shows `none`. The bloc
 coi counts three legs of an exfiltration risk: private data the agent can read, public egress, and content the agent reads that can steer it to send the data out. The third leg is not a grant: any page, issue or dependency the agent reads can carry it, so coi takes it as always present. The **Risk** row is the last row. It shows only when the session also has the other two legs:
 
 - **Private data**, any of: the **Tool config** files (`tool config`), the **Credentials** files (`credentials`), the **Mounts** (`mounts`; the workspace is not a mount), the **Sockets** (`sockets`; including the SSH agent), and the variables whose value comes from the host through `forward_env` or from `env_commands` (`host env`). Other **Env** variables do not count.
-- **Public egress**: network mode `restricted`, `open` or `learn` (`public egress (<mode>)`). `allowlist` mode has no egress leg, so it shows no Risk row.
+- **Public egress**: network mode `restricted`, `open` or `learn` (`public egress (<mode>)`). `allowlist` and `none` modes have no egress leg, so they show no Risk row.
 
 The row lists each leg with its grants (files by name, mounts and sockets by container path, variables by name), then how to remove a leg:
 
@@ -85,7 +85,7 @@ For example, a session in `restricted` mode with the default network settings, t
 Empty and unset values:
 
 - An empty list is `[]`, except in `network`, where an unset value can be `null`. `workspace` is `null` when the container has no workspace device, and `max_duration` is left out when no maximum is set.
-- In `network`, a setting the mode does not enforce is `null`. For example: `lan`, `host_access`, `allowed_ports` and each host's `ports` in `open` mode, `allowed_domains` outside `allowlist` mode, `dns_servers` outside `restricted` mode. `allowed_ports`, `dns_servers` and a host's `ports` are also `null` when none are set.
+- In `network`, a setting the mode does not enforce is `null`. For example: `lan`, `host_access`, `allowed_ports` and each host's `ports` in `open` mode, `allowed_domains` outside `allowlist` and `none` modes, `dns_servers` outside `restricted` mode. `allowed_ports`, `dns_servers` and a host's `ports` are also `null` when none are set.
 
 `exfiltration_risk` lists the legs of the [Risk row](#effective-grants-at-startup) as `{"kind": ..., "items": [...]}` objects, and is `[]` when the text block shows no Risk row. The kinds are `tool_files`, `credentials`, `mounts`, `sockets`, `host_env` and `egress`. The items are the host paths of the files, the container paths of the mounts and sockets, the variable names, and the network mode for `egress`. For example, a session in `open` mode with one credentials file and one mount:
 

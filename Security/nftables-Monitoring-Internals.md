@@ -218,10 +218,10 @@ NetworkEvent{
 
 ## Audit Logging
 
-The daemon logs only the network events its detector flags as threats, to:
+The daemon logs only the network events its detector flags as threats, to one file per UTC day:
 
 ```text
-~/.coi/audit/<container-name>-nft.jsonl
+~/.coi/audit/<container-name>-nft.<YYYY-MM-DD>.jsonl
 ```
 
 **Format:** JSON Lines (one JSON object per line)
@@ -258,14 +258,14 @@ For the `action` values an audit record can carry, see [Audit Log Field Referenc
 ### Viewing Audit Logs
 
 ```bash
-# View all network security events
-cat ~/.coi/audit/coi-abc-1-nft.jsonl | jq
+# View all network security events (day files, oldest first)
+cat ~/.coi/audit/coi-abc-1-nft.*.jsonl | jq
 
 # Filter by severity
-jq 'select(.level == "critical")' ~/.coi/audit/coi-abc-1-nft.jsonl
+jq 'select(.level == "critical")' ~/.coi/audit/coi-abc-1-nft.*.jsonl
 
 # Count events by category
-jq -r '.title' ~/.coi/audit/coi-abc-1-nft.jsonl | sort | uniq -c
+jq -r '.title' ~/.coi/audit/coi-abc-1-nft.*.jsonl | sort | uniq -c
 ```
 
 ## Comparison: Polling vs nftables

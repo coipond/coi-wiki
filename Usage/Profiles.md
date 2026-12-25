@@ -73,7 +73,7 @@ container = "/home/code/.cargo"
 
 [network]
 mode = "restricted"
-# allowed_domains = ["crates.io", "github.com"]
+# allowed_domains = ["crates.io", "github.com"]   # from a project profile, needs 'coi trust' first
 
 [limits.cpu]
 count = "4"
@@ -102,18 +102,18 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[tool.claude]` | section | Claude-specific settings (`model`, `effort_level`); `model` is delivered to Claude Code as `ANTHROPIC_MODEL` |
 | `[[mounts]]` / `[[mounts.default]]` | array | Additional mount points (`host`, `container`, `readonly`). Both the flat `[[mounts]]` form and the nested `[[mounts.default]]` form are accepted here and in the main config, so a mount block reads identically in either scope — you can copy it between a profile and your top-level config verbatim |
 | `[[credentials]]` | array | Credential files to copy into the container: `bundle = "<catalog name>"`, or ad-hoc `host`/`container`/`mode`. See [Configuration](Configuration) for the trust model |
-| `[network]` | section | Network isolation (`mode`, `allowed_domains`, …). From a project profile, isolation-weakening values (`mode = "open"`, `mode = "learn"` (see [Learn Mode](Network-Isolation#learn-mode)), `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true`) and `hosts`, `dns_servers`, `allowed_ports` are ignored |
+| `[network]` | section | Network isolation (`mode`, `allowed_domains`, …). From a project profile, isolation-weakening values (`mode = "open"`, `mode = "learn"` (see [Learn Mode](Network-Isolation#learn-mode)), `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true`), `hosts`, `dns_servers`, `allowed_ports`, `refresh_interval_minutes` and `use_sudo` are ignored, and `allowed_domains` is applied only after `coi trust` approves it (see [Project Network Settings](Network-Isolation#project-network-settings)) |
 | `[limits.cpu]` | section | CPU limits (`count`, `allowance`, `priority`) |
 | `[limits.memory]` | section | Memory limits (`limit`, `enforce`, `swap`) |
 | `[limits.disk]` | section | Disk limits: IO rates (`read`, `write`, `max`), root disk `size`, `tmpfs_size`, `/tmp` cleanup `tmp_max_age` and `tmp_max_size` |
-| `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`, `auto_stop`, `stop_graceful`, `restart_on_max_duration`, `stop_idle_wait`, `stop_idle_max_wait`). See [Runtime Limits](Resource-and-Time-Limits#runtime-limits) |
+| `[limits.runtime]` | section | Runtime limits (`max_duration`, `max_processes`, `auto_stop`, `stop_graceful`, `restart_on_max_duration`, `stop_idle_wait`, `stop_idle_max_wait`). From a project profile, a value that weakens the section is ignored with a warning (see [Precedence](Resource-and-Time-Limits#precedence)). See [Runtime Limits](Resource-and-Time-Limits#runtime-limits) |
 | `inherits` | string | Parent profile name for inheritance (see [Inheritance](#profile-inheritance)) |
 | `[paths]` | section | Path overrides (`sessions_dir`, `storage_dir`, `logs_dir`, `preserve_workspace_path`) |
 | `[incus]` | section | Incus settings (`project`, `group`, `code_uid`, `code_user`) |
 | `[git]` | section | Git settings (`writable_hooks`, `protected_branches`, …). `writable_hooks`, `name`/`email`, `seed_host_identity`, `readonly`, `strip_attribution`, `strip_attribution_patterns` and `protected_branches` are **trusted-scope only** — ignored from a project profile |
 | `[ssh]` | section | SSH settings (`forward_agent`). `forward_agent = true` is **trusted-scope only** — ignored from a project profile; `forward_agent = false` is honored |
 | `[security]` | section | Security settings (`host_immutable`, `protected_paths`, `additional_protected_paths`, `writable_paths`, `secret_paths`, …). From a project profile only the add-only `additional_protected_paths` and `secret_paths` are honored; the rest are **trusted-scope only** |
-| `[monitoring]` | section | Security monitoring settings |
+| `[monitoring]` | section | Security monitoring settings. From a project profile, a value that weakens monitoring is ignored with a warning, and `nft.lima_host` is always ignored (see `[monitoring]` in [Configuration](Configuration#full-config-reference)) |
 | `[timezone]` | section | Timezone settings (`mode`, `name`) |
 | `[shell.tmux]` | section | tmux settings (`enabled`, default `true`; `right_click_menu`, default `false`) |
 | `[[sockets]]` | array | Forward host Unix sockets into the container (`host`, `container`, `env`); gated behind `coi trust` from a project profile |

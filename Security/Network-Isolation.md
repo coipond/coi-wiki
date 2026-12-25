@@ -2,7 +2,7 @@
 
 Coi provides network isolation to protect your host and private networks from container access.
 
-**Requirements:** Network isolation (restricted/allowlist modes), learn mode (see [Learn Mode](#learn-mode)), and open mode's cloud metadata block require nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` and `block_metadata_endpoint = false` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
+**Requirements:** Network isolation (restricted, allowlist and none modes), learn mode (see [Learn Mode](#learn-mode)), and open mode's cloud metadata block require nftables (`nft`) plus the passwordless-sudo rule that `install.sh` creates (`/etc/sudoers.d/coi-nft`). Coi uses nftables rules to filter container traffic in the FORWARD chain, and traffic to the host itself in an input chain. If nftables or passwordless sudo is not available, set `[network] mode = "open"` and `block_metadata_endpoint = false` in config (optionally with `use_sudo = false` to disable sudo entirely), or install nftables and configure the sudoers rule.
 
 ## Network Modes
 
@@ -32,12 +32,29 @@ Only specific domains allowed:
 mode = "allowlist"
 ```
 
-- Requires configuration with `[network] allowed_domains` list
+- Requires configuration with `[network] allowed_domains` list. An explicit `allowed_domains = []` is valid and opens no outbound destination: for a container that needs no network, or only a LAN service opened with a `[[network.hosts]]` entry with ports (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). `allowed_domains` not set at all fails setup with `allowlist mode requires network.allowed_domains; set allowed_domains = [] to allow no outbound destination`
 - **TTL-aware DNS refresh**: Domain IPs are re-resolved based on actual DNS TTL values, not a fixed interval. Domains with short TTLs (e.g., CDNs, cloud services) refresh more frequently, preventing allowed domains from becoming unreachable when their IPs rotate. The `[network] refresh_interval_minutes` config acts as a maximum cap; the actual interval is the minimum TTL across all resolved domains (with a 60-second floor to prevent excessive queries)
 - Blocks private networks (RFC1918 and 100.64.0.0/10) and 169.254.0.0/16 (cloud metadata) by default, even when an allowlisted name resolves there; a private [`[[network.hosts]]`](Static-Host-Entries) entry is still reachable on its ports (but not a container on the agent's own bridge — see [Container Access to Other Containers](#container-access-to-other-containers)). With `[network] allow_local_network_access = true`, the private networks are accepted instead (only on the `allowed_ports` if set; the address or range of a private `allowed_domains` entry is also reachable on that entry's own ports, see [Per-Destination Ports](#per-destination-ports-allowed_domains-with-ports)), and 169.254.0.0/16 stays rejected unless `block_metadata_endpoint = false`, which makes an allowlisted address there, or an allowlisted name that resolves there, reachable. `block_private_networks` has no effect in this mode, and `block_metadata_endpoint = false` has an effect only together with `allow_local_network_access = true`
 - A literal IP or CIDR `[network] allowed_domains` entry that these rules block gets a warning naming the entry when coi applies the rules (`coi shell`, `coi run`, `coi container launch`, `coi container start`): an entry in RFC1918 or 100.64.0.0/10 without `allow_local_network_access`, and an entry in 169.254.0.0/16 unless `allow_local_network_access = true` and `block_metadata_endpoint = false`. No such warning for an address of the host itself or for an address whose ports a private `[[network.hosts]]` entry opens. An entry naming an address of the host gets a different warning when it opens no port on it (see [Container Access to Host Services](#container-access-to-host-services)): the entry opens its own ports, else the global `allowed_ports`, in both cases without 53 and 853, so the warning comes when the entry has no ports and `allowed_ports` is unset or holds only 53 and 853, or when its own ports are only 53 and 853 (`allowed_ports` then does not apply). It does not depend on the address range or on `allow_local_network_access`, and only an entry for the exact address (or its /32) counts, not a wider CIDR containing it. The same four commands print it, once per distinct entry; no such warning with `allow_host_access = true`. The `[[network.hosts]]` exemption covers only the private-range warning: each entry is checked alone, so an `allowed_domains` entry that opens no port on a host address gets the warning even when a `[[network.hosts]]` entry opens that address. Hostnames get none of these warnings; for a name that resolves to a host address see [Container Access to Host Services](#container-access-to-host-services)
 - Blocks services on the host itself, except DHCP and ping to the gateway, unless `[network] allow_host_access` is set (see [Container Access to Host Services](#container-access-to-host-services))
 - IP caching for DNS failure resilience
+
+### None Mode
+
+No outbound network at all — allowlist mode that opens nothing:
+
+```toml
+[network]
+mode = "none"
+```
+
+- `[network] allowed_domains` (including a repo's approved list, see [Project Network Settings](#project-network-settings)), `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are all ignored: Coi drops them before it sets up the firewall, so no destination is reachable and DNS is blocked
+- The boot block, the IPv6 drop and the bridge isolation are the same as in allowlist mode, and the mode needs usable nftables the same way (see [nftables Setup](nftables-Setup))
+- The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `none: no outbound network`
+- A project `./.coi/config.toml` or project profile can set `none` over any mode, but cannot replace `none` with `allowlist` or `restricted`: that setting is ignored with a warning (see [Project Network Settings](#project-network-settings))
+- `coi hosts add` is refused on a `none` container, whatever `[network] mode` the caller's config names: setup marks the container's firewall with an empty `coi_n_<ip>` set, and `coi hosts add` checks it (see [Static Host Entries - Adding Entries at Runtime](Static-Host-Entries#adding-entries-at-runtime-coi-hosts))
+- [Security Monitoring](Security-Monitoring) runs its allowlist check in none mode too, on the empty list
+- To reach one LAN service and nothing else, use `mode = "allowlist"` with `allowed_domains = []` and a `[[network.hosts]]` entry with `ports` (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode))
 
 ### Open Mode
 
@@ -100,27 +117,28 @@ With `[network] use_sudo = false`, Coi never invokes `sudo` for network operatio
 
 - **`open` mode** runs only with `[network] block_metadata_endpoint = false`. Otherwise it fails to start, because Coi cannot block 169.254.0.0/16 (see [Open Mode](#open-mode)).
 - **`learn` mode** runs only with `[network] block_metadata_endpoint = false`, and then records nothing (see [Learn Mode](#learn-mode)).
-- **`restricted` / `allowlist`** modes fail fast with a clear error — they
+- **`restricted` / `allowlist` / `none`** modes fail fast with a clear error — they
   cannot be enforced without sudo, and Coi does not silently downgrade to
   open (fail-closed). Switch to `[network] mode = "open"` with
   `block_metadata_endpoint = false` to proceed.
 - **`coi health`** reports the nft check as OK in open or learn mode with
   `[network] block_metadata_endpoint = false`, and as a warning (not a hard failure)
   if you pair `use_sudo = false` with a mode or setting that needs nft:
-  restricted, allowlist, or open or learn mode with
+  restricted, allowlist, none, or open or learn mode with
   `block_metadata_endpoint = true`.
 - **nft network monitoring** is skipped (it requires `sudo nft`).
 
-The setting can only make Coi do less — it never weakens isolation — so it is
-safe to set from any config scope. It is the supported way to run Coi with no
-sudoers modification at all.
+The setting can only make Coi do less — it never weakens isolation. It is the
+supported way to run Coi with no sudoers modification at all. A project
+`./.coi/config.toml` or project profile cannot set it: Coi ignores it there
+with a warning (see [Project Network Settings](#project-network-settings)).
 
 ## Configuration
 
 ```toml
 # ~/.coi/config.toml
 [network]
-mode = "restricted"  # restricted | open | allowlist | learn
+mode = "restricted"  # restricted | open | allowlist | learn | none
 
 # Allowlist mode configuration
 # Supports both domain names and raw IPv4 addresses
@@ -143,9 +161,17 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 - DNS failures use cached IPs from previous successful resolution
 - **goose**: add the API host of your goose provider to `[network] allowed_domains` in your coi config. That is the provider's default host, unless your goose config or an env var sets another one. For a provider on another machine in a private range (such as an Ollama server on your LAN), use a `[[network.hosts]]` entry instead (see [Static Host Entries - A LAN Service in Allowlist Mode](Static-Host-Entries#a-lan-service-in-allowlist-mode)). For a provider on the host itself, see [Container Access to Host Services](#container-access-to-host-services). `models.dev` does not need an `allowed_domains` entry (see [goose](Supported-Tools#goose)).
 
+## Project Network Settings
+
+A project `./.coi/config.toml` or a profile under `.coi/profiles/` is untrusted (a cloned repo can supply it), so its `[network]` settings cannot weaken your setup:
+
+- `allowed_domains` is not applied until you approve it with `coi trust`. Until then it is held, and in allowlist mode ignored with a warning naming the file and the entry count (`Warning: ignoring 3 allowed_domains entries from /repo/.coi/config.toml (not approved; run 'coi trust' or set COI_TRUST_ALL=1)`). An approved list is ADDED to your own `allowed_domains`, never replacing it, and only in allowlist mode. `coi trust` prints every entry and marks the literal ones that are an address of this host, in a private or link-local range, or a range wider than a /16; hostnames are not marked, because where a name points is not known from its text. Adding, removing or changing an entry needs approval again; reordering does not. `coi untrust` revokes the approval, `coi trust --list` shows it, and `COI_TRUST_ALL=1` approves every project's list without showing it. The project's list is dropped, and not offered for approval, when a trusted source read after the project config sets `allowed_domains` itself: the file `$COI_CONFIG` points at, or one of your own profiles (such as `hardened`).
+- `mode` may only match or strengthen the mode in force: `none` applies over any mode, but a project's `allowlist` or `restricted` over `none`, or its `restricted` over an effective allowlist, is ignored with a warning. `open` and `learn` are never accepted from a project config.
+- `refresh_interval_minutes` and `use_sudo` are trusted-scope only, as `allowed_ports`, `dns_servers` and `[[network.hosts]]` already were: a project value is ignored with a warning.
+
 ## Egress Hardening: DNS Pinning and Port Scoping
 
-Beyond the coarse mode choice, three composable controls narrow what a container can reach. `[network] dns_servers` and `allowed_ports` are trusted-scope only (honored from `~/.coi/config.toml` / `$COI_CONFIG`, stripped from a project `./.coi/config.toml`); `allowed_domains` entries, including their `:ports` suffixes, are honored from project config too.
+Beyond the coarse mode choice, three composable controls narrow what a container can reach. `[network] dns_servers` and `allowed_ports` are trusted-scope only (honored from `~/.coi/config.toml` / `$COI_CONFIG`, stripped from a project `./.coi/config.toml`); a project's `allowed_domains` entries, including their `:ports` suffixes, are applied only after you approve them with `coi trust` (see [Project Network Settings](#project-network-settings)).
 
 ### DNS Resolver Pinning (`dns_servers`)
 
@@ -315,7 +341,7 @@ Need a fixed name→address mapping (a DB at `10.0.0.5`, an internal service rea
 
 ## nftables Setup
 
-Restricted/allowlist modes, learn mode and open mode's cloud metadata block need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
+Restricted, allowlist and none modes, learn mode and open mode's cloud metadata block need nftables plus a passwordless-sudo rule for `nft`. If you hit "nft is not available or passwordless sudo is not configured":
 
 **→ See [nftables Setup](nftables-Setup)** for the quick open-mode workaround, the install + sudoers steps, how the FORWARD-chain rules work, and orphaned-rule cleanup.
 
@@ -341,4 +367,4 @@ Restricted/allowlist modes, learn mode and open mode's cloud metadata block need
 - [Profiles](Profiles) - Per-profile network mode settings
 - [Port Publishing](Port-Publishing) - Reaching container services at `localhost:<port>` without weakening isolation
 - [Static Host Entries](Static-Host-Entries) - custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
-- [nftables Setup](nftables-Setup) - installing nftables + the sudoers rule for restricted/allowlist modes, learn mode and open mode's cloud metadata block
+- [nftables Setup](nftables-Setup) - installing nftables + the sudoers rule for restricted, allowlist and none modes, learn mode and open mode's cloud metadata block

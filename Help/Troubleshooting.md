@@ -116,13 +116,13 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 ```bash
 # Check the audit log for what triggered the pause
-cat ~/.coi/audit/<container-name>.jsonl
+coi audit <container-name>
 
 # Look for HIGH-level threats
-cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"high"'
+coi audit <container-name> | grep '"level":"high"'
 
 # A persistent container can also be paused by a CRITICAL threat
-cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
+coi audit <container-name> | grep '"level":"critical"'
 ```
 
 **Resolution:**
@@ -169,14 +169,14 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Diagnosis:**
 
 ```bash
-# Check the audit log (persists after the container is gone; aged entries are pruned by default)
-cat ~/.coi/audit/<container-name>.jsonl
+# Check the audit log (persists after the container is gone; aged day files are deleted by default)
+coi audit <container-name>
 
 # Look for CRITICAL-level threats
-cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
+coi audit <container-name> | grep '"level":"critical"'
 ```
 
-Entries older than `[monitoring] audit_log_retention_days` are pruned; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).
+A day file is deleted once its whole day is older than `[monitoring] audit_log_retention_days`; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).
 
 **Resolution:**
 

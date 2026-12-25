@@ -15,7 +15,7 @@ When enabled, the security monitoring daemon provides:
 
 ### When Monitoring Is Off
 
-With monitoring off and the network mode `restricted` or `allowlist`, `coi shell` and `coi run` print this note to stderr when the session starts:
+With monitoring off and the network mode `restricted`, `allowlist` or `none`, `coi shell` and `coi run` print this note to stderr when the session starts:
 
 ```text
 Note: security monitoring is off; set [monitoring] enabled = true in your config to detect reverse shells, exfiltration and C2 traffic
@@ -114,7 +114,7 @@ The monitoring system detects multiple threat categories:
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
 | Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` and `learn` mode | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
-| Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
+| Address outside the allowlist | In allowlist and none modes, connections to an address outside the allowlist that the firewall does not allow on that port (in `none` mode the allowlist is empty, so every address counts as outside it) | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
 | Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL, except, in restricted and allowlist mode, a private address that the firewall does not allow on that port (see the note on check order below) | Kill |
 | DNS anomalies | More than `dns_query_threshold` logged packets for port 53 per minute, or, in restricted mode, a query to a resolver that the firewall does not permit on port 53 (in `open` and `learn` mode, any resolver). See the note on DNS checks below | WARNING | Alert |
@@ -369,7 +369,7 @@ The monitoring system includes automatic threat deduplication with a 30-second w
 ## Audit Logs & `coi audit`
 
 Threat events are written to a structured JSON Lines audit log
-(`~/.coi/audit/<container-name>.jsonl`), next to the policy decisions coi records
+(`~/.coi/audit/<container-name>.<YYYY-MM-DD>.jsonl`, one file per UTC day), next to the policy decisions coi records
 when it sets up the container, and can be read with `coi audit`.
 This is the forensic record of what coi decided at setup and what the monitor
 detected — it persists after the container is gone (entries older than
@@ -469,7 +469,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at) when working with unfamiliar codebases. A project's own `.coi/config.toml` can turn monitoring on, but it cannot turn it off or weaken it: coi ignores such values from it (see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml))
 
-2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
+2. **Review audit logs after sessions** - Check `coi audit <container-name>` for any suspicious activity
 
 3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset, and the start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not checked until the window closes, at most 30 seconds (see [Filesystem Threats](#filesystem-threats))
 
@@ -477,7 +477,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 5. **Do not disable auto_pause without good reason** - It is your last line of defense against active threats
 
-6. **Investigate before unfreezing** - When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi unfreeze`
+6. **Investigate before unfreezing** - When a container is paused, check `coi audit <container-name>` before using `coi unfreeze`
 
 ## Example: Detecting Data Exfiltration
 
@@ -538,7 +538,7 @@ See the configuration section above for how to enable monitoring.
 
 1. Check the audit log:
    ```bash
-   cat ~/.coi/audit/<name>.jsonl
+   coi audit <name>
    ```
 
 2. Look for HIGH-level threats that triggered the pause, and for a persistent container also CRITICAL-level threats
