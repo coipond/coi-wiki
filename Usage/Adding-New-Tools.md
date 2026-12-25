@@ -95,7 +95,7 @@ Rules:
 - `[session] files` must be a valid glob.
 - An unknown key is an error.
 
-With an invalid definition, `coi shell` and `coi tool spec` fail with exit code 5 (see [Exit Codes](Container-Operations#exit-codes)), and the error names the file. `coi run --prompt` exits with code 2. `coi build` prints a warning and goes on. `coi health` reports the error in its `tool`, `saved_sessions` and `sessions_directory` checks.
+With an invalid definition, `coi shell` and `coi tool spec` fail with exit code 5 (see [Container Operations - Exit Codes](Container-Operations#exit-codes)), and the error names the file. `coi run --prompt` exits with code 2. `coi build` prints a warning and goes on. `coi health` reports the error in its `tool`, `saved_sessions` and `sessions_directory` checks.
 
 ### How Coi Treats a Declared Tool
 
