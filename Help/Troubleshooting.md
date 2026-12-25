@@ -146,7 +146,7 @@ If you are unsure, review the audit log first. Look at the `title`, `category`, 
 For projects that legitimately need large file operations, increase the thresholds. The start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not a reason to do it: the monitor does not check it until the window closes, at most 30 seconds.
 
 ```toml
-# ~/.coi/config.toml or .coi/config.toml
+# ~/.coi/config.toml - a project .coi/config.toml cannot raise these
 [monitoring]
 file_read_threshold_mb = 200    # Increase from default 50MB
 file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
@@ -362,7 +362,7 @@ Fix the JSON before the next session. If your settings are already lost, restore
 
 **Symptom:** `coi shell` or `coi run` stops before any container work with `refusing to use <dir> as the workspace: it contains coi's own directory ~/.coi ...`.
 
-**Cause:** The workspace is the home directory - `/home`, `/`, or any directory containing `~/.coi` - also when named with `--workspace` or an alias, or reached through a symlink. Such a session would mount coi's own directory into the container and set the immutable flag on protected paths inside it, so coi could not save the record it needs to remove the flags, and every later coi command would fail with `launch lock: open ~/.coi/locks/...: operation not permitted`. Mounting `~/.coi` would also expose coi's sessions, logs and config to the agent.
+**Cause:** The workspace is the home directory, `/home`, `/`, or any other directory that contains `~/.coi` - whether it comes from the current directory, `--workspace`, an alias, or a symlink to one of these. Such a session would mount coi's own directory into the container and set the immutable flag on protected paths inside it, so coi could not save the record it needs to remove the flags, and every later coi command would fail with `launch lock: open ~/.coi/locks/...: operation not permitted`. Mounting `~/.coi` would also expose coi's sessions, logs and config to the agent.
 
 **Fix:** Run coi from a project directory, or pass `--workspace <project dir>`. If `~/.coi` already has the immutable flags set, clear them with `sudo chattr -R -i ~/.coi`.
 
