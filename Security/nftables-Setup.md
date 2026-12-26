@@ -17,7 +17,7 @@ This disables all egress filtering but allows you to work immediately. Open mode
 
 ## Option 2: Install and Configure nftables (Recommended)
 
-nftables provides the FORWARD chain filtering needed for network isolation. Re-running `install.sh` sets this up automatically, or do it manually:
+nftables provides the FORWARD chain filtering needed for network isolation. Re-running `install.sh` sets this up (in a terminal it asks first; without a terminal the sudo rule needs `COI_ASSUME_YES=1`), or do it manually:
 
 ```bash
 # 1. Install nftables (Ubuntu/Debian)

@@ -32,13 +32,13 @@ The install script initializes Incus, configures idmaps, installs nftables (with
 
 ## Unattended Install
 
-To install without prompts, run:
+To install without the installer's prompts, run:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | NONINTERACTIVE=1 COI_ASSUME_YES=1 bash
 ```
 
-In a pipe, put the variables before `bash`, not before `curl`. In a terminal the installer asks before it installs or upgrades Incus, adds you to `incus-admin`, installs nftables or `git`, installs build tools, adds missing subuid/subgid ranges, or adds the passwordless-sudo `nft` rule, and it asks whether to download a binary or build from source. `NONINTERACTIVE=1` (or `CI=true`) skips those prompts and `COI_ASSUME_YES=1` answers them; without a terminal the installer is non-interactive by itself, and from a terminal `COI_ASSUME_YES=1` alone changes nothing.
+In a pipe, put the variables before `bash`, not before `curl`. In a terminal the installer asks before it installs or upgrades Incus, adds you to `incus-admin`, installs nftables or `git`, installs build tools, adds missing subuid/subgid ranges, or adds the passwordless-sudo `nft` rule, and it asks whether to download a binary or build from source. `NONINTERACTIVE=1` (or `CI=true`) skips those prompts and `COI_ASSUME_YES=1` approves the ones about system changes; the binary-or-source choice takes its default, the binary. Without a terminal the installer is non-interactive by itself, and from a terminal `COI_ASSUME_YES=1` alone changes nothing.
 
 With `COI_ASSUME_YES=1` the script:
 
@@ -48,15 +48,15 @@ With `COI_ASSUME_YES=1` the script:
 - installs `git` for the [detection databases](Updating-Coi)
 - installs build tools when it builds from source; the script does not install Go, so a source build needs it already present
 
-Without `COI_ASSUME_YES=1` the script declines those changes. Installing a missing nftables and adding missing subuid/subgid ranges run in non-interactive mode even without `COI_ASSUME_YES=1`. Incus startup, initialization, the storage pool and the NetworkManager file are set up without asking in any mode; the storage step also installs the ZFS or btrfs packages it needs, and the NetworkManager file (`/etc/NetworkManager/conf.d/99-coi-unmanaged.conf`, see [Nftables and Firewalld](#nftables-and-firewalld)) is written only when `/etc/NetworkManager/conf.d` exists and no active rule there already covers veths.
+In non-interactive mode, without `COI_ASSUME_YES=1` the script declines those changes; installing a missing nftables and adding missing subuid/subgid ranges run there even without `COI_ASSUME_YES=1`. Incus startup, initialization, the storage pool and the NetworkManager file are set up without asking in any mode; the storage step also installs the ZFS or btrfs packages it needs, and the NetworkManager file (`/etc/NetworkManager/conf.d/99-coi-unmanaged.conf`, see [Nftables and Firewalld](#nftables-and-firewalld)) is written only when `/etc/NetworkManager/conf.d` exists and no active rule there already covers veths.
 
-The script stops with exit 1 when Incus is missing, or a running Incus is older than 6.1 and was not upgraded — on non-apt distributions, and on apt releases with no Zabbly build, it stops even with `COI_ASSUME_YES=1`, so install Incus >= 6.1 first. The script runs its system changes through `sudo`; without a terminal, the user running it needs passwordless sudo.
+In non-interactive mode the script stops with exit 1 when Incus is missing, or a running Incus is older than 6.1 and was not upgraded (in a terminal it asks whether to continue) — on non-apt distributions, and on apt releases with no Zabbly build, it stops even with `COI_ASSUME_YES=1`, so install Incus >= 6.1 first. The script runs its system changes through `sudo`: without a terminal the user running it needs passwordless sudo, and in a terminal sudo may still ask for a password.
 
 | Variable | Default | Effect |
 |---|---|---|
-| `NONINTERACTIVE` | unset | `1` runs the installer without prompts, even from a terminal. |
+| `NONINTERACTIVE` | unset | `1` runs the installer without its prompts, even from a terminal; sudo may still ask for a password there. |
 | `CI` | unset | `true` also runs the installer without prompts. |
-| `COI_ASSUME_YES` | unset | `1` answers the prompts with yes; read only in non-interactive mode. |
+| `COI_ASSUME_YES` | unset | `1` approves the system-change prompts; read only in non-interactive mode. |
 | `VERSION` | `latest` | Release to download: the tag with its leading `v`. If that release has no binary for your platform, the script builds the default branch from source instead. |
 | `INSTALL_DIR` | `/usr/local/bin` | Where the binary is installed. The script does not create the directory; if it is not on `PATH`, the detection databases are not fetched. |
 | `COI_SKIP_NM_UNMANAGED` | unset | `1` skips writing the NetworkManager file. |
@@ -249,7 +249,7 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-The install script installs nftables and sets up the passwordless-sudo `nft` rule that Coi requires for network isolation. ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case Coi adds its iptables bridge rules if sudo allows `iptables` (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
+The install script installs nftables and sets up the passwordless-sudo `nft` rule that Coi requires for network isolation (see [Unattended Install](#unattended-install)). ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case Coi adds its iptables bridge rules if sudo allows `iptables` (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
 
 ## Common Issues Across Distros
 
@@ -348,7 +348,7 @@ There is no uninstall command on Linux. Remove Coi's pieces in this order:
 
    If `incus admin init --auto` ran, a `default` pool exists too; delete it only if nothing uses it.
 
-5. Remove the files the installer wrote, where they exist, then reload NetworkManager where it runs (the NetworkManager file is only written on hosts that have NetworkManager):
+5. Remove the files the installer wrote, where they exist, then reload NetworkManager where it runs:
 
    ```bash
    sudo rm -f /etc/sudoers.d/coi-nft
