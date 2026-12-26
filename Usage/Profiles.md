@@ -141,7 +141,7 @@ RUST_CHANNEL = "nightly"
 
 - Environment maps deep-merge (child keys win; set to `""` to clear a parent key)
 - Arrays (`mounts`, `forward_env`) fully replace if the child defines them
-- Scalars override if set by the child, except the on-only flags `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection`: once a parent profile or a config file sets one to `true`, a `false` in a child profile, a selected profile or a later config file does not turn it off (see [Configuration](Configuration#configuration-hierarchy)). In a project profile, a `[monitoring]` or `[limits.runtime]` scalar that weakens the value it lands on is also ignored, with a warning (see [Precedence](Resource-and-Time-Limits#precedence))
+- Scalars override if set by the child, except the on-only flags `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection`: once a parent profile or a config file sets one to `true`, a `false` in a child profile, a selected profile or a later config file does not turn it off (see [Configuration](Configuration#configuration-hierarchy)). In a project profile, a `[monitoring]` or `[limits.runtime]` scalar that weakens the value it lands on is also ignored, with a warning (see `[monitoring]` in [Configuration](Configuration#full-config-reference) and [Precedence](Resource-and-Time-Limits#precedence))
 - Struct sections (`limits`, `tool`, `build`, `network`) deep-merge field by field
 
 Inheritance works across config levels (a project profile can inherit from a

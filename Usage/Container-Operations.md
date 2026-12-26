@@ -176,7 +176,8 @@ coi freeze --slot 2
 # (orphans/pools/sessions need their own flags or --all)
 coi clean
 
-# Also delete stopped persistent containers (with --pools: also those in unreferenced pools)
+# Also delete stopped persistent containers that are not delete-protected
+# (with --pools: also those in unreferenced pools)
 coi clean --include-persistent
 
 # Delete saved session data of the configured tool (no containers)
