@@ -53,7 +53,7 @@ The command exits non-zero when the file has no valid attestation from that work
 Coi needs a base container image before it can start sessions. This is a one-time step that downloads and configures the Ubuntu base image with your AI tool and Coi's monitoring components.
 
 > **Note: Activate the `incus-admin` group first**
-> `coi build` needs the `incus-admin` group active in your session. If `install.sh` (or you) added you to it during setup, this login does not have it yet and `coi build` says so: log out and back in, or run `newgrp incus-admin` in this shell. A new terminal window is not enough — the group applies only in a new login session. Coi can run the build under `sudo` with the group active for you instead, but only when you are already a member and passwordless `sudo` runs your commands. The Mac one-command installer restarts its VM for you, so skip this there.
+> `coi build` needs the `incus-admin` group active in your session. If `install.sh` (or you) added you to it during setup, this session does not have it yet and `coi build` says so. Run `newgrp incus-admin` in this shell, or start a fresh login session — on a Linux host, log out and back in (a new terminal window is not enough). In a Lima or Colima VM, use `newgrp` or restart the VM: Lima reuses one SSH connection, so a re-login does not activate the group (the Mac one-command installer restarts its VM for you). Coi can also run the build under `sudo` with the group active, but only when you are already a member and passwordless `sudo` runs your commands.
 
 ```bash
 coi build
@@ -78,7 +78,7 @@ coi shell
 
 Coi creates an isolated container, mounts your project at `/workspace` inside it, starts tmux, and launches your AI tool. You are now inside the container with your AI assistant ready to use.
 
-Coi runs Claude Code by default. If you are logged into it on the host, Coi copies that login into the container; otherwise Claude Code shows its own login screen on first run. To use another tool, set `[tool] name` in your config — see [Supported Tools](Supported-Tools) for the list and each tool's login.
+Coi runs Claude Code by default. If your Claude Code login is stored in files on the host, Coi copies it into a new container; otherwise Claude Code shows its login screen on first run. On macOS the login lives in the Keychain, which the VM cannot read, so expect that login screen there (see [Claude Auth on macOS](macOS-Setup-Guide#claude-auth-on-macos-keychain)). To use another tool, set `[tool] name` in your config — see [Supported Tools](Supported-Tools) for the list and each tool's login.
 
 The first session for a given project takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it is slow (the `dir` driver or an LVM pool without a thin pool) or nearly full (<5GB free or >80% used). Recreate a slow pool with a copy-on-write driver (zfs/btrfs; re-running `install.sh` sets one up when it can). By default each session starts a fresh container; see [Persistent Sessions](#persistent-sessions) to reuse one.
 
@@ -92,8 +92,8 @@ Inside the container, everything works as you would expect. Your AI tool can rea
 
 Two defaults surprise first-time users:
 
-- **Protected branches.** The agent cannot commit on, or push to, `main` or `master`; it works on a feature branch instead. `git pull` and the first commit of a new repository still work. Only your own config changes this list — a cloned repository cannot. See [Configuration → Protected Branches](Configuration#protected-branches).
-- **Permission prompts are bypassed.** Coi starts Claude Code, opencode, opencode2, Codex CLI, and goose so they run commands without asking. Set `[tool] permission_mode = "interactive"` to make them ask first (pi and omp ignore this). See [Supported Tools → Permission Mode](Supported-Tools#permission-mode).
+- **Protected branches.** By default, git hooks in the container refuse commits on, and pushes to, `main` or `master`, so the agent works on a feature branch instead. The hooks guard against accidents, not a determined workaround. Only your own config changes the list — a cloned repository cannot. See [Configuration → Protected Branches](Configuration#protected-branches).
+- **Permission prompts are bypassed.** Coi starts Claude Code, opencode, opencode2, Codex CLI, and goose so they run commands without asking. Set `[tool] permission_mode = "interactive"` to stop the bypass and turn each tool's own permission prompts back on (pi and omp ignore this). See [Supported Tools → Permission Mode](Supported-Tools#permission-mode).
 
 When you are done, end the session cleanly from inside the container:
 
@@ -146,10 +146,10 @@ persistent = true
 
 ```bash
 coi shell                 # container now survives exit
-coi attach                # reconnect to a running container (e.g. after detaching)
+coi attach                # reconnect while it runs and its tmux session is alive
 ```
 
-`coi attach` only reaches a running container. Once you `close` a persistent container, run `coi shell` to start it again. See [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
+`coi attach` reaches a running container only while its tmux session is alive. Once the container is stopped (for example by `close`), run `coi shell` to start it again. See [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
 
 ## What to Read Next
 
