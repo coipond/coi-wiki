@@ -172,11 +172,12 @@ coi freeze --slot 2
 ### Clean Up
 
 ```bash
-# Clean up stopped containers, except persistent ones
+# Clean up stopped containers, except persistent and delete-protected ones
 # (orphans/pools/sessions need their own flags or --all)
 coi clean
 
-# Also delete stopped persistent containers (with --pools: also those in unreferenced pools)
+# Also delete stopped persistent containers that are not delete-protected
+# (with --pools: also those in unreferenced pools)
 coi clean --include-persistent
 
 # Delete saved session data of the configured tool (no containers)
@@ -184,14 +185,14 @@ coi clean --sessions
 
 # Clean all: stopped containers, saved sessions, orphans, and the Coi containers
 # (running ones are stopped first) in pools no loaded profile references;
-# persistent containers are kept
+# persistent and delete-protected containers are kept
 coi clean --all    # or -a
 
 # Skip confirmation
 coi clean --force
 
 # Delete the Coi containers (running ones are stopped first) in pools no loaded
-# profile references, except persistent ones; asks first unless --force.
+# profile references, except persistent and delete-protected ones; asks first unless --force.
 # The pools themselves are kept
 coi clean --pools
 
@@ -238,7 +239,7 @@ coi df --json
 
 `coi df` counts the containers in every state whose name starts with the container prefix (see [Running Coi Next to Other Incus Containers](#running-coi-next-to-other-incus-containers)), the images named `coi-*`, and the saved sessions of the configured tool. Its table has one row each for containers, images and sessions, with the columns `TYPE`, `COUNT`, `SIZE`, `RECLAIMABLE` and `RECLAIM WITH`.
 
-- **Reclaimable:** what `coi clean` removes. For containers, these are the stopped ones that are not persistent, and not frozen ones (`coi clean`). With `[clean] stopped_older_than` set, only the stopped containers last used longer ago than that count (see [Clean Up](#clean-up)). For sessions, these are all saved sessions (`coi clean --sessions`). `coi clean` does not remove images: remove old image versions with `coi image cleanup`.
+- **Reclaimable:** what `coi clean` removes. For containers, these are the stopped ones that are not persistent or delete-protected, and not frozen ones (`coi clean`). With `[clean] stopped_older_than` set, only the stopped containers last used longer ago than that count (see [Clean Up](#clean-up)). For sessions, these are all saved sessions (`coi clean --sessions`). `coi clean` does not remove images: remove old image versions with `coi image cleanup`.
 - **Unknown size:** a container whose storage pool reports no usage (for example a `dir` pool without quotas), or a saved session whose size cannot be read, shows the size `unknown`, never `0`. A row's `SIZE` and `RECLAIMABLE` values add `(+N unknown)` for such resources, and show `unknown` when no size in them is known.
 - **Verbose output:** `--verbose` adds a table with one row per resource: `TYPE`, `NAME`, `STATUS`, `SIZE` and `RECLAIMABLE`. A persistent container shows `(persistent)` after its status.
 - **JSON output:** `--json` (or `--format json`) prints a `summary` array with the keys `type`, `count`, `size_bytes`, `unknown`, `reclaimable_count`, `reclaimable_bytes`, `reclaimable_unknown` and `reclaim_command` (left out for images). With `--verbose` it also prints a `resources` array with the keys `type`, `name`, `status` (containers only), `persistent` (only when `true`), `size_bytes` (`null` when unknown) and `reclaimable`.
