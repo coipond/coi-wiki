@@ -53,10 +53,10 @@ The command exits non-zero when the file has no valid attestation from that work
 Coi needs a base container image before it can start sessions. This is a one-time step that downloads and configures the Ubuntu base image with your AI tool and Coi's monitoring components.
 
 > **Note: Activate the `incus-admin` group**
-> Coi needs the `incus-admin` group active in your shell. If `install.sh` (or you) added you to it and it is not active yet, run `newgrp incus-admin` in this shell.
+> Coi needs the `incus-admin` group active in your shell. If `coi build` says the group is not active yet, run `newgrp incus-admin` in this shell, or log out and back in on a Linux host.
 
 > **Note: Which AI tools are in the image**
-> The image installs Claude Code, opencode2, and pi. To use Codex CLI, omp, goose, or opencode (v1), add it to `[container.build] agents` in `~/.coi/config.toml` (or the project's `.coi/config.toml`) before you build and set `[tool] name` to it (Step 3); `agents` replaces the default set.
+> The image installs Claude Code, opencode2, and pi. To use Codex CLI, omp, goose, or opencode (v1), add it to `[container.build] agents` in `~/.coi/config.toml` before you build and set `[tool] name` to it (Step 3); `agents` replaces the default set.
 
 ```bash
 coi build
@@ -92,7 +92,7 @@ Inside the container, everything works as you would expect. Your AI tool can rea
 
 Two defaults surprise first-time users:
 
-- **Protected branches.** By default, git hooks in the container refuse commits on, and pushes to, `main` or `master`, so the agent works on a feature branch instead. Two cases are not refused: the first commit of a new repository, and a repository that sets its own hooks path (`core.hooksPath`, e.g. husky). Only your own config (not a project's) changes which branches are protected. See [Configuration → Protected Branches](Configuration#protected-branches).
+- **Protected branches.** By default, git hooks in the container refuse commits on, and pushes to, `main` or `master`, so the agent works on a feature branch instead. Some cases are not refused — for example the first commit of a new repository, or a repository that sets its own hooks path (`core.hooksPath`, e.g. husky). Only your own config (not a project's) changes which branches are protected. See [Configuration → Protected Branches](Configuration#protected-branches).
 - **Permission prompts are bypassed.** Coi starts Claude Code, opencode, opencode2, Codex CLI, and goose so they run commands without asking. Set `[tool] permission_mode = "interactive"` to stop the bypass and turn each tool's own permission prompts back on (pi and omp ignore this). See [Supported Tools → Permission Mode](Supported-Tools#permission-mode).
 
 When you are done, end the session cleanly from inside the container:
