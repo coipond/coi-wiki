@@ -156,12 +156,12 @@ image = "coi-default"
 #                              # Clear it on one container with 'coi container
 #                              # unprotect <name>'
 storage_pool = ""              # empty = Incus default pool
-# session_name = ""           # Key the session identity on this name instead of the
-#                             # workspace path: the same persistent session (container,
-#                             # slots, ports, saved sessions for --resume) continues
-#                             # from ANY workspace location. Typically set in a profile
-#                             # with persistent = true. Trusted scope only;
-#                             # letters/digits/._-, starting alphanumeric.
+# session_name = ""            # Key the session identity on this name instead of the
+#                              # workspace path: the same persistent session (container,
+#                              # slots, ports, saved sessions for --resume) continues
+#                              # from ANY workspace location. Typically set in a profile
+#                              # with persistent = true. Trusted scope only;
+#                              # letters/digits/._-, starting alphanumeric, max 64 chars.
 # alias = "myproject"          # Human-friendly name for this workspace's containers
 # shutdown_timeout = 60        # Seconds to wait for graceful shutdown before force-killing (default: 60)
 # ready_timeout = 30           # Seconds to wait for a launched container to become ready (default: 30)
@@ -274,7 +274,7 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other va
 #                            # like "opus" or a full ID like "claude-opus-4-8".
 #                            # Unset (default): Claude Code uses its own default.
 # effort_level = "medium"    # "low", "medium", "high", "xhigh", "max", or "auto"
-                             # unset (default): user controls it interactively
+#                            # unset (default): user controls it interactively
 
 [shell.tmux]
 # enabled = true             # false = run the tool directly without a tmux
@@ -293,12 +293,12 @@ group = "incus-admin"
 code_uid = 1000
 code_user = "code"
 # disable_shift = false      # Force UID shifting off; raw.idmap is used instead. Rarely
-                             # needed: Coi checks the workspace/mount source
-                             # filesystems itself and skips shift for FUSE-family/9p sources
-                             # (OrbStack/Colima/Lima host shares), with an automatic
-                             # raw.idmap fallback when an idmapped-mount start fails anyway.
-                             # Keep it only for a source those checks clear but that still
-                             # can't do idmapped mounts. See the macOS Setup Guide.
+#                            # needed: Coi checks the workspace/mount source
+#                            # filesystems itself and skips shift for FUSE-family/9p sources
+#                            # (OrbStack/Colima/Lima host shares), with an automatic
+#                            # raw.idmap fallback when an idmapped-mount start fails anyway.
+#                            # Keep it only for a source those checks clear but that still
+#                            # can't do idmapped mounts. See the macOS Setup Guide.
 
 [ssh]
 forward_agent = false  # Forward host SSH agent (keys stay on host)
@@ -408,13 +408,13 @@ tmp_max_age = "7d"   # Remove /tmp files unused this long; "0" = off
 tmp_max_size = "4GiB" # Above this, remove the least recently used /tmp files; "0" = off
 
 [limits.runtime]
-max_duration = ""    # "2h", "30m" or "" for unlimited. A project config can only shorten it
-max_processes = 10000 # processes and threads; 0 for unlimited. A project config can only lower it
-auto_stop = true     # a project config cannot switch this off
+max_duration = ""    # "2h", "30m" or "" for unlimited. A project config or project profile can only shorten it
+max_processes = 10000 # processes and threads; 0 for unlimited. A project config or project profile can only lower it
+auto_stop = true     # a project config or project profile cannot switch this off
 stop_graceful = true
-restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop; a project config cannot switch it on
-stop_idle_wait = "0"            # hold a coi shell's max_duration stop until no input for this long; "0" = stop at once. A project config can only shorten it
-stop_idle_max_wait = "15m"      # longest stop_idle_wait holds that stop after max_duration is reached. A project config can only shorten it
+restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop; a project config or project profile cannot switch it on
+stop_idle_wait = "0"            # hold a coi shell's max_duration stop until no input for this long; "0" = stop at once. A project config or project profile can only shorten it
+stop_idle_max_wait = "15m"      # longest stop_idle_wait holds that stop after max_duration is reached. A project config or project profile can only shorten it
 
 [git]
 writable_hooks = false  # Allow container to write .git/hooks
@@ -469,7 +469,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 [clean]
 # stopped_older_than = "7d"  # coi clean deletes only stopped containers whose last start
 #                            # (Incus last_used_at) is older; unset (default) = all stopped,
-#                            # except persistent ones.
+#                            # except persistent and delete-protected ones.
 #                            # Trusted scope only (see Clean Up in Container Operations)
 
 [monitoring]
@@ -505,7 +505,8 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # dns_query_threshold = 100        # Alert if >N logged port-53 packets/min
 # log_dns_queries = true
 # lima_host = ""                   # Lima host for macOS (e.g., "lima-default").
-#                                  # Trusted scope only: a project config's value is always ignored
+#                                  # Trusted scope only: a project config's or project
+#                                  # profile's value is always ignored
 
 # === Profiles ===
 # Profiles are self-contained directories under profiles/.

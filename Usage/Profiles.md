@@ -141,7 +141,7 @@ RUST_CHANNEL = "nightly"
 
 - Environment maps deep-merge (child keys win; set to `""` to clear a parent key)
 - Arrays (`mounts`, `forward_env`) fully replace if the child defines them
-- Scalars override if set by the child, except the on-only flags `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection`: once a parent profile or a config file sets one to `true`, a `false` in a child profile, a selected profile or a later config file does not turn it off (see [Configuration](Configuration#configuration-hierarchy))
+- Scalars override if set by the child, except the on-only flags `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection`: once a parent profile or a config file sets one to `true`, a `false` in a child profile, a selected profile or a later config file does not turn it off (see [Configuration](Configuration#configuration-hierarchy)). In a project profile, a `[monitoring]` or `[limits.runtime]` scalar that weakens the value it lands on is also ignored, with a warning (see [Precedence](Resource-and-Time-Limits#precedence))
 - Struct sections (`limits`, `tool`, `build`, `network`) deep-merge field by field
 
 Inheritance works across config levels (a project profile can inherit from a
@@ -378,10 +378,10 @@ coi profile info hardened           # summary of its settings (full list below)
 | `security.host_immutable` | `true` | lock host-side protection of protected paths |
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
 | `ssh.forward_agent` | `false` | never hand an untrusted repo your SSH agent |
-| `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells; a repo's own `.coi/config.toml` cannot switch monitoring off (see [Use a Profile](#use-a-profile)) |
+| `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells; a repo's own `.coi/config.toml` cannot switch monitoring off, and neither can a project profile inheriting `hardened` (see [Use a Profile](#use-a-profile)) |
 | `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
 | `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
-| `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy; a repo's own `.coi/config.toml` cannot lengthen it |
+| `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy; a repo's own `.coi/config.toml` cannot lengthen it, and neither can a project profile inheriting `hardened` |
 
 `.npmrc` is also in the default `protected_paths`: under `--profile hardened` the `secret_paths` mask covers it, and it is not mounted as its own read-only device ([Security Best Practices - How It Works](Security-Best-Practices#how-it-works)).
 
