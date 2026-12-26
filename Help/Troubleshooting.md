@@ -106,7 +106,8 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 - Large file read operations (by default more than 50MB in one poll interval, or faster than 10MB/s) - could be legitimate if analyzing big files
 - Large file write operations (same thresholds as reads) - could be legitimate if creating archives
-- A connection to a suspicious port other than 4444 or 5555, seen by process-level monitoring
+- A connection to a suspicious port other than 4444 or 5555, seen by process-level monitoring, that the firewall does not reject: a rejected attempt is a WARNING unless it is part of a burst (see the next entry)
+- A burst of firewall-rejected connection attempts: attempts to `rejected_burst_threshold` (default 10) or more distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds. A single rejected attempt is a WARNING and does not pause; a burst is HIGH, so a scan still pauses the container with `auto_pause_on_high` on (the default). Both monitors rate a rejected attempt to a private address or an address outside the allowlist this way, and process-level monitoring rates a rejected suspicious-port attempt; the rule runs in `restricted`, `allowlist` and `none` mode. See [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables) for the full rule
 - Suspicious process patterns that match known attack tools
 - A write to a persistence or credential file, such as `~/.bashrc` or a tool's credential file when the tool refreshes its token (see [Security Monitoring → Sensitive File Access](Security-Monitoring#sensitive-file-access))
 
@@ -150,7 +151,10 @@ For projects that legitimately need large file operations, increase the threshol
 [monitoring]
 file_read_threshold_mb = 200    # Increase from default 50MB
 file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
+rejected_burst_threshold = 25   # Distinct firewall-rejected destinations that make a HIGH (default 10)
 ```
+
+For a legitimate burst of firewall-rejected connection attempts, raise `rejected_burst_threshold` in your own config as above: a project `.coi/config.toml` cannot raise it or shrink `rejected_burst_window_sec` (default 60 seconds). Or permit the destination: a destination the firewall accepts on that port is not rated as a private address or as outside the allowlist. Permit it with `allowed_domains` (see [Network Isolation → Allowlist Mode](Network-Isolation#allowlist-mode)) or a [`[[network.hosts]]`](Static-Host-Entries) entry; `none` mode ignores both settings.
 
 **Note:** Only increase thresholds if you understand the security implications. The defaults are set to catch most exfiltration attempts while allowing normal development work.
 
