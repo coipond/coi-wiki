@@ -92,7 +92,7 @@ Inside the container, everything works as you would expect. Your AI tool can rea
 
 Two defaults surprise first-time users:
 
-- **Protected branches.** By default, git hooks in the container refuse commits on, and pushes to, `main` or `master`, so the agent works on a feature branch instead. The hooks guard against accidents, not a determined workaround. Only your own config changes the list — a cloned repository cannot. See [Configuration → Protected Branches](Configuration#protected-branches).
+- **Protected branches.** By default, git hooks in the container refuse commits on, and pushes to, `main` or `master`, so the agent works on a feature branch instead. The hooks guard against accidents, not a determined workaround: they skip the first commit of a new repository, and a repository that sets its own hooks path (`core.hooksPath`, e.g. husky) has no guard. Only your own config changes the list — a cloned repository cannot. See [Configuration → Protected Branches](Configuration#protected-branches).
 - **Permission prompts are bypassed.** Coi starts Claude Code, opencode, opencode2, Codex CLI, and goose so they run commands without asking. Set `[tool] permission_mode = "interactive"` to stop the bypass and turn each tool's own permission prompts back on (pi and omp ignore this). See [Supported Tools → Permission Mode](Supported-Tools#permission-mode).
 
 When you are done, end the session cleanly from inside the container:
@@ -146,10 +146,10 @@ persistent = true
 
 ```bash
 coi shell                 # container now survives exit
-coi attach                # reconnect while it runs and its tmux session is alive
+coi attach                # reconnect to the one running session
 ```
 
-`coi attach` reaches a running container only while its tmux session is alive. Once the container is stopped (for example by `close`), run `coi shell` to start it again. See [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
+`coi attach` reconnects to your one running session; with several running, name the container (`coi attach <name>`). It reattaches to the container's tmux session; if that has ended — for example after `exit` — `coi attach --bash` opens a plain shell instead. Once the container is stopped (for example by `close`), run `coi shell` to start it again. See [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
 
 ## What to Read Next
 
