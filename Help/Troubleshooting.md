@@ -106,8 +106,8 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 - Large file read operations (by default more than 50MB in one poll interval, or faster than 10MB/s) - could be legitimate if analyzing big files
 - Large file write operations (same thresholds as reads) - could be legitimate if creating archives
-- A connection to a suspicious port other than 4444 or 5555, seen by process-level monitoring, that the firewall does not reject: a rejected attempt is a WARNING unless it is part of a burst (see the next entry)
-- A burst of firewall-rejected connection attempts: attempts to `rejected_burst_threshold` (default 10) or more distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds. A single rejected attempt is a WARNING and does not pause; a burst is HIGH, so a scan still pauses the container with `auto_pause_on_high` on (the default). Both monitors rate a rejected attempt to a private address or an address outside the allowlist this way, and process-level monitoring rates a rejected suspicious-port attempt; the rule runs in `restricted`, `allowlist` and `none` mode. See [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables) for the full rule
+- A connection to a suspicious port other than 4444 or 5555, seen by process-level monitoring, that the firewall does not reject and you have not permitted explicitly on that port: a rejected attempt is a WARNING unless it is part of a burst (see the next entry)
+- A burst of firewall-rejected connection attempts: attempts to `rejected_burst_threshold` (default 10) or more distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds. A single rejected attempt is a WARNING and does not pause; a burst is HIGH, so a scan still pauses the container with `auto_pause_on_high` on (the default). The rule covers the HIGH checks - a private address and an address outside the allowlist in both monitors, a suspicious port in the process-level monitor - and not the CRITICAL ones (the metadata endpoint, ports 4444 and 5555, a suspicious port seen by nftables monitoring); when coi cannot get the container's IP address, rejected attempts stay HIGH. It runs in `restricted`, `allowlist` and `none` mode. See [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables) for the full rule
 - Suspicious process patterns that match known attack tools
 - A write to a persistence or credential file, such as `~/.bashrc` or a tool's credential file when the tool refreshes its token (see [Security Monitoring → Sensitive File Access](Security-Monitoring#sensitive-file-access))
 
@@ -154,7 +154,7 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 rejected_burst_threshold = 25   # Distinct firewall-rejected destinations that make a HIGH (default 10)
 ```
 
-For a legitimate burst of firewall-rejected connection attempts, raise `rejected_burst_threshold` in your own config as above: a project `.coi/config.toml` cannot raise it or shrink `rejected_burst_window_sec` (default 60 seconds). Or permit the destination: a destination the firewall accepts on that port is not rated as a private address or as outside the allowlist. Permit it with `allowed_domains` (see [Network Isolation → Allowlist Mode](Network-Isolation#allowlist-mode)) or a [`[[network.hosts]]`](Static-Host-Entries) entry; `none` mode ignores both settings.
+For a legitimate burst of firewall-rejected connection attempts, raise `rejected_burst_threshold` in your own config as above: a project `.coi/config.toml` cannot raise it or shrink `rejected_burst_window_sec` (default 60 seconds). Or permit the destination, so the firewall accepts it: a destination accepted on that port is not rated as a private address or as outside the allowlist. In allowlist mode a public address needs an `allowed_domains` entry (see [Network Isolation → Allowlist Mode](Network-Isolation#allowlist-mode)); a private address needs a [`[[network.hosts]]`](Static-Host-Entries) entry, in restricted and allowlist mode alike. Name the port in the entry's own `ports` (or the `:ports` suffix): the monitors exempt a suspicious port only for a host and port permitted explicitly, so a permit that does not name it can turn a WARNING into a HIGH or CRITICAL on an accepted connection. `none` mode ignores both settings.
 
 **Note:** Only increase thresholds if you understand the security implications. The defaults are set to catch most exfiltration attempts while allowing normal development work.
 
@@ -168,8 +168,8 @@ For a legitimate burst of firewall-rejected connection attempts, raise `rejected
 
 - Reverse shell patterns detected (an interactive `bash -i`, a shell opening a `/dev/tcp/` connection to another machine, `nc` with suspicious flags)
 - Metadata endpoint access (169.254.169.254) - cloud credential theft attempt
-- Connection to a suspicious port, seen by nftables monitoring (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables))
-- Connection to port 4444 or 5555, seen by process-level monitoring
+- Connection to a suspicious port, seen by nftables monitoring, except a private address the firewall does not allow on that port (rated as private network access: a WARNING, or HIGH for a burst) and a host and port you permitted explicitly (see [Security Monitoring → Network-Level Threats](Security-Monitoring#network-level-threats-nftables))
+- Connection to port 4444 or 5555, seen by process-level monitoring, except a host and port you permitted explicitly
 - A shell whose input or output is a TCP connection (see [Security Monitoring](Security-Monitoring))
 
 **Diagnosis:**
