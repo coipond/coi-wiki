@@ -43,7 +43,7 @@ Match the network mode to your threat model:
 | Your own trusted project | `restricted` (default) | Internet for packages; no internal network access |
 | Third-party or unfamiliar repo | `allowlist` | Constrain egress to only the services the project needs |
 | Internal tooling that needs local services | `restricted` + `allow_local_network_access = true` | Only if you genuinely need cross-machine access |
-| Fully offline work or testing | `open` with monitoring | No egress filtering except the cloud metadata endpoint (the block needs nftables plus passwordless sudo for `nft`; without them, set `[network] block_metadata_endpoint = false`, see [Open Mode](Network-Isolation#open-mode)); rely on monitoring instead |
+| Fully offline work or testing | `none` | No outbound network at all, DNS included (needs nftables plus passwordless sudo for `nft`, see [None Mode](Network-Isolation#none-mode)). `allowed_domains` and `[[network.hosts]]` are ignored, so nothing is reachable over the network: an AI session that must call its provider's API is not offline — use `allowlist` |
 
 When in doubt, start with `restricted`. If package managers fail, add the required registries to an allowlist config rather than switching to open.
 
