@@ -23,25 +23,25 @@ coi build
 coi shell
 ```
 
-The install script sets up Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests and Lima or Colima VMs with a virtiofs share use btrfs). In a terminal it asks before installing Incus or nftables, adding you to `incus-admin`, or adding the sudo rule; without a terminal these changes need `COI_ASSUME_YES=1` (see [Unattended Install](#unattended-install)). It checks the downloaded binary against the release `checksums.txt` and stops without installing on a mismatch or a missing checksum. The sections below cover manual setup for cases where the script cannot auto-detect your environment.
+The install script sets up Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests and Lima or Colima VMs with a virtiofs share use btrfs). In a terminal it asks before system changes such as installing Incus or nftables, adding you to `incus-admin`, or adding the sudo rule; in non-interactive mode it cannot ask — see [Unattended Install](#unattended-install) for what it does then. It checks the downloaded binary against the release `checksums.txt` and stops without installing on a mismatch or a missing checksum. The sections below cover manual setup for cases where the script cannot auto-detect your environment.
 
 ## Unattended Install
 
-The installer asks for confirmation in a terminal before it installs or upgrades Incus, adds you to `incus-admin`, installs nftables or `git`, installs build tools, or adds the passwordless-sudo `nft` rule. It runs non-interactive when `NONINTERACTIVE=1` or `CI=true` is set, or when no terminal is attached; `curl | bash` in a terminal still asks, because the prompts read the terminal directly.
+In a terminal the installer asks before it installs or upgrades Incus, adds you to `incus-admin`, installs nftables or `git`, installs build tools, adds missing subuid/subgid ranges, or adds the passwordless-sudo `nft` rule, and it asks whether to download a binary or build from source. It runs non-interactive when `NONINTERACTIVE=1` or `CI=true` is set, or when no terminal is attached; `curl | bash` in a terminal still asks, because the prompts read the terminal directly.
 
-Without a terminal, the consent-gated changes need `COI_ASSUME_YES=1`: the script then installs or upgrades Incus from the Zabbly repository (apt-based systems only), adds your user to `incus-admin`, adds the passwordless-sudo `nft` rule, installs `git` for the detection databases, and installs build tools when it builds from source. Without `COI_ASSUME_YES=1` it declines them, and it stops with exit 1 when Incus is missing or older than 6.1 and was not installed or upgraded. On non-apt distributions the script never installs Incus, so Incus >= 6.1 must already be installed even with `COI_ASSUME_YES=1`. The script runs its system changes through `sudo`; without a terminal, sudo cannot ask for a password.
+In non-interactive mode the script cannot ask. With `COI_ASSUME_YES=1` it installs or upgrades Incus from the Zabbly repository (apt-based systems only, and only where Zabbly has a build for the release), adds your user to `incus-admin`, adds the passwordless-sudo `nft` rule, installs `git` for the detection databases, and installs build tools when it builds from source; Go is not installed, so a source build needs it already present. Without the flag it declines those changes. It stops with exit 1 whenever Incus is missing or older than 6.1 and was not installed or upgraded — on non-apt distributions, and on apt releases with no Zabbly build, it stops even with the flag, so install Incus >= 6.1 first. The script runs its system changes through `sudo`; without a terminal, sudo cannot ask for a password.
 
-Two more changes run without a terminal even without `COI_ASSUME_YES=1`: installing a missing nftables and adding missing subuid/subgid ranges. Incus startup, initialization, the storage pool and the NetworkManager veth file are set up without asking in any mode (skip the NetworkManager file with `COI_SKIP_NM_UNMANAGED=1`).
+Two consent-gated changes run in non-interactive mode even without the flag: installing a missing nftables and adding missing subuid/subgid ranges. Incus startup, initialization, the storage pool and the NetworkManager veth file are set up without asking in any mode; the storage step also installs the ZFS or btrfs packages it needs, and the NetworkManager file is written only when `/etc/NetworkManager/conf.d` exists and no active rule there already covers veths (skip it with `COI_SKIP_NM_UNMANAGED=1`).
 
-In a pipe, put the variables before `bash`, not before `curl`:
+In a pipe, put the variables before `bash`, not before `curl`. From a terminal, `COI_ASSUME_YES=1` alone changes nothing — the script is interactive there and still asks; add `NONINTERACTIVE=1` to skip the prompts:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | COI_ASSUME_YES=1 bash
+curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | NONINTERACTIVE=1 COI_ASSUME_YES=1 bash
 ```
 
 | Variable | Default | Effect |
 |---|---|---|
-| `VERSION` | `latest` | Release to download: the tag with its leading `v`. If that release has no binary for your platform, the script builds the default branch from source instead, not that version. |
+| `VERSION` | `latest` | Release to download: the tag with its leading `v`. If that release has no binary for your platform, the script builds the default branch from source instead, not that version; that build needs Go. |
 | `INSTALL_DIR` | `/usr/local/bin` | Where the binary is installed. The script does not create the directory; if it is not on `PATH`, the detection databases are not fetched. |
 | `COI_SKIP_NM_UNMANAGED` | unset | `1` skips writing the NetworkManager veth file. |
 
@@ -116,7 +116,7 @@ echo "$USER ALL=(ALL) NOPASSWD: $(command -v nft)" | sudo tee /etc/sudoers.d/coi
 sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
 
-Alternatively, re-run `install.sh` — it installs nftables and creates the sudoers rule (in a terminal it asks first).
+Alternatively, re-run `install.sh` — it installs nftables and creates the sudoers rule (in a terminal it asks first; in non-interactive mode the sudo rule needs `COI_ASSUME_YES=1`).
 
 ### Verify Setup
 
@@ -142,7 +142,7 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-On RHEL and Rocky Linux 9 and 10, Incus is not in EPEL yet; the community [COPR `neelc/incus`](https://copr.fedorainfracloud.org/coprs/neelc/incus/) provides the packages and the [Incus installation guide](https://linuxcontainers.org/incus/docs/main/installing/) has the repository setup steps. The COPR is not an official project of Incus nor of Rocky Linux.
+On RHEL and Rocky Linux 9 and 10, Incus is not in EPEL; the community [COPR `neelc/incus`](https://copr.fedorainfracloud.org/coprs/neelc/incus/) provides the packages. The [Incus installation guide](https://linuxcontainers.org/incus/docs/main/installing/) has the setup steps for Rocky Linux, the COPR page the ones for RHEL. The COPR is not an official project of Incus nor of Rocky Linux.
 
 ### Nftables and Firewalld
 
@@ -216,7 +216,7 @@ sudo systemctl reload NetworkManager
 
 ## Ubuntu / Debian
 
-Ubuntu and Debian are the primary target for Coi. The install script does the whole setup for you; in a terminal it asks before installing or upgrading Incus, adding you to `incus-admin`, installing nftables or adding the sudo rule (see [Unattended Install](#unattended-install)).
+Ubuntu and Debian are the primary target for Coi. The install script does the whole setup for you; in a terminal it asks before system changes such as installing or upgrading Incus, adding you to `incus-admin`, installing nftables or adding the sudo rule (see [Unattended Install](#unattended-install)).
 
 Ubuntu 24.04 LTS and 26.04 LTS ship Incus 6.0.x, which is below Coi's required minimum of 6.1: `coi shell`/`coi run`/`coi build` refuse to start on it. Install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) (7.6+ recommended). On Incus 6.1 or newer but older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run. Separately, when a start fails with `idmapping abilities are required but aren't supported on system`, Coi converts the container to `raw.idmap` and retries automatically on every start path.
 
@@ -233,7 +233,7 @@ sudo usermod -aG incus-admin $USER
 sudo incus admin init --auto
 ```
 
-The install script installs nftables and sets up the passwordless-sudo `nft` rule that Coi requires for network isolation (in a terminal it asks first). ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case Coi adds its iptables bridge rules if sudo allows `iptables` (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
+The install script installs nftables and sets up the passwordless-sudo `nft` rule that Coi requires for network isolation (in a terminal it asks first; in non-interactive mode the sudo rule needs `COI_ASSUME_YES=1`). ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case Coi adds its iptables bridge rules if sudo allows `iptables` (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
 
 ## Common Issues Across Distros
 
@@ -313,7 +313,7 @@ There is no uninstall command on Linux. Remove Coi's pieces in this order:
    coi clean --all
    ```
 
-   This clears the host-side immutable bits left on protected paths of deleted containers; their records live in `~/.coi/immutable-locks` and `coi kill` does not clear them (see [Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)). It also deletes the configured tool's saved sessions and removes leftover firewall rules.
+   Answer `y` at every prompt, or add `--force`: the immutable bits are cleared last, and a declined prompt returns before them. This clears the host-side immutable bits left on protected paths of deleted containers; their records live in `~/.coi/immutable-locks` and `coi kill` does not clear them (see [Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)). It also deletes the configured tool's saved sessions and removes leftover firewall rules.
 
 3. Delete the Coi image:
 
@@ -336,7 +336,7 @@ There is no uninstall command on Linux. Remove Coi's pieces in this order:
 
    ```bash
    sudo rm /etc/sudoers.d/coi-nft
-   sudo rm /etc/sudoers.d/coi-iptables   # only if you added it, e.g. with coi health --fix
+   sudo rm /etc/sudoers.d/coi-iptables   # only if you added it by hand; coi health --fix only prints the command for it, never runs it
    sudo rm /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
    sudo systemctl reload NetworkManager
    ```
