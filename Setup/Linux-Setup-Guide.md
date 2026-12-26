@@ -9,15 +9,41 @@ These apply to all distributions:
 ```bash
 # 1. Install Coi
 curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | bash
+```
 
-# 2. Build the Coi image
+**2. Activate the `incus-admin` group.** If the installer added you to the group, the membership takes effect only in a new login session: log out and back in, or run `newgrp incus-admin` in the current shell. A new terminal window in the same login session is not enough. `newgrp` opens a new shell with the group active, so run it on its own and continue from that shell.
+
+Coi can work around an inactive group itself: when your user is already in the group, Incus is unreachable because the group is not active, and passwordless `sudo -u <your-user>` works, Coi re-runs itself through sudo with the group active (Linux only). The passwordless `nft` sudo rule Coi installs does not cover this: it allows only `nft`. The workaround never applies to `coi health`, `coi version`, `coi help` and shell completion — `coi health` reports the inactive group instead — and it does not help plain `incus` commands.
+
+```bash
+# 3. Build the Coi image
 coi build
 
-# 3. Start coding
+# 4. Start coding
 coi shell
 ```
 
-The install script handles Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage automatically (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests and Lima or Colima VMs with a virtiofs share use btrfs). It checks the downloaded binary against the release `checksums.txt` and stops without installing on a mismatch or a missing checksum. The sections below cover manual setup for cases where the script cannot auto-detect your environment.
+The install script sets up Incus initialization, idmap configuration, nftables installation (with the passwordless-sudo `nft` rule), and copy-on-write storage (ZFS with btrfs fallback; ZFS is auto-installed only on apt systems, and OrbStack guests and Lima or Colima VMs with a virtiofs share use btrfs). In a terminal it asks before installing Incus or nftables, adding you to `incus-admin`, or adding the sudo rule; without a terminal these changes need `COI_ASSUME_YES=1` (see [Unattended Install](#unattended-install)). It checks the downloaded binary against the release `checksums.txt` and stops without installing on a mismatch or a missing checksum. The sections below cover manual setup for cases where the script cannot auto-detect your environment.
+
+## Unattended Install
+
+The installer asks for confirmation in a terminal before it installs or upgrades Incus, adds you to `incus-admin`, installs nftables or `git`, installs build tools, or adds the passwordless-sudo `nft` rule. It runs non-interactive when `NONINTERACTIVE=1` or `CI=true` is set, or when no terminal is attached; `curl | bash` in a terminal still asks, because the prompts read the terminal directly.
+
+Without a terminal, the consent-gated changes need `COI_ASSUME_YES=1`: the script then installs or upgrades Incus from the Zabbly repository (apt-based systems only), adds your user to `incus-admin`, adds the passwordless-sudo `nft` rule, installs `git` for the detection databases, and installs build tools when it builds from source. Without `COI_ASSUME_YES=1` it declines them, and it stops with exit 1 when Incus is missing or older than 6.1 and was not installed or upgraded. On non-apt distributions the script never installs Incus, so Incus >= 6.1 must already be installed even with `COI_ASSUME_YES=1`. The script runs its system changes through `sudo`; without a terminal, sudo cannot ask for a password.
+
+Two more changes run without a terminal even without `COI_ASSUME_YES=1`: installing a missing nftables and adding missing subuid/subgid ranges. Incus startup, initialization, the storage pool and the NetworkManager veth file are set up without asking in any mode (skip the NetworkManager file with `COI_SKIP_NM_UNMANAGED=1`).
+
+In a pipe, put the variables before `bash`, not before `curl`:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/coipond/coi/master/install.sh | COI_ASSUME_YES=1 bash
+```
+
+| Variable | Default | Effect |
+|---|---|---|
+| `VERSION` | `latest` | Release to download: the tag with its leading `v`. If that release has no binary for your platform, the script builds the default branch from source instead, not that version. |
+| `INSTALL_DIR` | `/usr/local/bin` | Where the binary is installed. The script does not create the directory; if it is not on `PATH`, the detection databases are not fetched. |
+| `COI_SKIP_NM_UNMANAGED` | unset | `1` skips writing the NetworkManager veth file. |
 
 ## Arch Linux / CachyOS / Manjaro
 
@@ -41,7 +67,7 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You must log out and back in for the group change to take effect. Coi runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`. The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
+> **Important:** You must log out and back in for the group change to take effect. Coi runs `incus` directly and requires the `incus-admin` group to be active in your session. Alternatively, run `newgrp incus-admin` to activate the group in your current shell without logging out. You can verify with: `groups | grep incus-admin`. Coi can also work around an inactive group itself when passwordless `sudo -u <your-user>` works (see [Universal Steps](#universal-steps)). The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
 
 Some Arch-based distributions may also require the `incus` group (in addition to `incus-admin`). If you get permission errors, try: `sudo usermod -aG incus,incus-admin $USER`.
 
@@ -90,7 +116,7 @@ echo "$USER ALL=(ALL) NOPASSWD: $(command -v nft)" | sudo tee /etc/sudoers.d/coi
 sudo chmod 0440 /etc/sudoers.d/coi-nft
 ```
 
-Alternatively, re-run `install.sh` — it installs nftables and creates the sudoers rule automatically.
+Alternatively, re-run `install.sh` — it installs nftables and creates the sudoers rule (in a terminal it asks first).
 
 ### Verify Setup
 
@@ -98,11 +124,11 @@ Alternatively, re-run `install.sh` — it installs nftables and creates the sudo
 coi health
 ```
 
-## Fedora / RHEL / CentOS Stream
+## Fedora / RHEL / Rocky Linux
 
 ### Install Incus
 
-Incus is available via the [Zabbly repository](https://github.com/zabbly/incus) on RHEL-based systems:
+On Fedora, Incus is in Fedora's own repositories (the [Zabbly repository](https://github.com/zabbly/incus) builds packages for Ubuntu and Debian only):
 
 ```bash
 sudo dnf install incus
@@ -110,11 +136,13 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`. The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
+> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`. Coi can also work around an inactive group itself when passwordless `sudo -u <your-user>` works (see [Universal Steps](#universal-steps)). The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
 
 ```bash
 sudo incus admin init --auto
 ```
+
+On RHEL and Rocky Linux 9 and 10, Incus is not in EPEL yet; the community [COPR `neelc/incus`](https://copr.fedorainfracloud.org/coprs/neelc/incus/) provides the packages and the [Incus installation guide](https://linuxcontainers.org/incus/docs/main/installing/) has the repository setup steps. The COPR is not an official project of Incus nor of Rocky Linux.
 
 ### Nftables and Firewalld
 
@@ -158,7 +186,7 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`. The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
+> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`. Coi can also work around an inactive group itself when passwordless `sudo -u <your-user>` works (see [Universal Steps](#universal-steps)). The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
 
 ```bash
 sudo incus admin init --auto
@@ -188,9 +216,9 @@ sudo systemctl reload NetworkManager
 
 ## Ubuntu / Debian
 
-Ubuntu and Debian are the primary target for Coi. The install script handles everything automatically.
+Ubuntu and Debian are the primary target for Coi. The install script does the whole setup for you; in a terminal it asks before installing or upgrading Incus, adding you to `incus-admin`, installing nftables or adding the sudo rule (see [Unattended Install](#unattended-install)).
 
-Ubuntu ships Incus 6.0.x in its main repository, which is below Coi's required minimum of 6.1: `coi shell`/`coi run`/`coi build` refuse to start on it. Install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) (7.6+ recommended). On Incus 6.1 or newer but older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run. Separately, when a start fails with `idmapping abilities are required but aren't supported on system`, Coi converts the container to `raw.idmap` and retries automatically on every start path.
+Ubuntu 24.04 LTS and 26.04 LTS ship Incus 6.0.x, which is below Coi's required minimum of 6.1: `coi shell`/`coi run`/`coi build` refuse to start on it. Install Incus >= 6.1 from the [Zabbly repository](https://github.com/zabbly/incus) (7.6+ recommended). On Incus 6.1 or newer but older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run. Separately, when a start fails with `idmapping abilities are required but aren't supported on system`, Coi converts the container to `raw.idmap` and retries automatically on every start path.
 
 ```bash
 # After adding the Zabbly repository (see https://github.com/zabbly/incus):
@@ -199,13 +227,13 @@ sudo systemctl enable --now incus.service
 sudo usermod -aG incus-admin $USER
 ```
 
-> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`. The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
+> **Important:** You must log out and back in (or run `newgrp incus-admin`) for the group change to take effect before proceeding. Verify with: `groups | grep incus-admin`. Coi can also work around an inactive group itself when passwordless `sudo -u <your-user>` works (see [Universal Steps](#universal-steps)). The group is root-equivalent on the host; see [Why Does Coi Need the `incus-admin` Group?](FAQ-Security-and-Trust#why-does-coi-need-the-incus-admin-group).
 
 ```bash
 sudo incus admin init --auto
 ```
 
-The install script installs nftables and sets up the passwordless-sudo `nft` rule that Coi requires for network isolation. ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case Coi adds its iptables bridge rules if sudo allows `iptables` (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
+The install script installs nftables and sets up the passwordless-sudo `nft` rule that Coi requires for network isolation (in a terminal it asks first). ufw (Ubuntu's default firewall) can stay enabled; `coi health` warns if ufw's FORWARD policy (DROP) conflicts with container traffic (the `ufw_conflict` check), in which case Coi adds its iptables bridge rules if sudo allows `iptables` (see [nftables Setup → Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
 
 ## Common Issues Across Distros
 
@@ -266,6 +294,58 @@ coi health --verbose
 ```
 
 This checks Incus setup, permissions, security posture, network configuration and the monitoring setup. The nftables monitoring prerequisites are checked only when `[monitoring.nft] enabled = true`. `--verbose` adds DNS resolution and process monitoring checks.
+
+## Uninstall
+
+There is no uninstall command on Linux. Remove Coi's pieces in this order:
+
+1. Delete the containers:
+
+   ```bash
+   coi kill --all
+   ```
+
+   This force-stops and deletes every container with the Coi prefix, persistent ones included. A delete-protected container is stopped and kept: run `coi container unprotect <name>` first to delete it too.
+
+2. Clear leftover state, before you remove the binary or `~/.coi`:
+
+   ```bash
+   coi clean --all
+   ```
+
+   This clears the host-side immutable bits left on protected paths of deleted containers; their records live in `~/.coi/immutable-locks` and `coi kill` does not clear them (see [Host-Side Immutable Protection](Security-Best-Practices#host-side-immutable-protection)). It also deletes the configured tool's saved sessions and removes leftover firewall rules.
+
+3. Delete the Coi image:
+
+   ```bash
+   coi image delete coi-default
+   ```
+
+   `coi image list --all` lists all local images, including custom ones and images of other tools.
+
+4. Remove the storage pool the installer created (`zfs-pool` or `btrfs-pool`). The installer also points the `default` profile's root disk at it, and Incus refuses to delete a pool that is in use, so point the profile elsewhere first:
+
+   ```bash
+   incus profile device set default root pool=<other-pool>
+   incus storage delete zfs-pool
+   ```
+
+   The `default` pool exists when `incus admin init --auto` ran; delete it only if no other containers use it.
+
+5. Remove the files the installer wrote:
+
+   ```bash
+   sudo rm /etc/sudoers.d/coi-nft
+   sudo rm /etc/sudoers.d/coi-iptables   # only if you added it, e.g. with coi health --fix
+   sudo rm /etc/NetworkManager/conf.d/99-coi-unmanaged.conf
+   sudo systemctl reload NetworkManager
+   ```
+
+6. Remove the binary: `/usr/local/bin/coi`, or `$INSTALL_DIR/coi` if you set `INSTALL_DIR`.
+
+7. Remove `~/.coi`: Coi's per-user state — config, profiles, saved sessions and logs. Deleting it deletes your settings.
+
+These steps leave Incus and its data, the Zabbly apt source and key, the nftables and ZFS/btrfs packages, the subuid/subgid ranges, your `incus-admin` membership and each project's own `.coi/` directory in place. Removing Incus itself is out of scope here; see the [Incus documentation](https://linuxcontainers.org/incus/docs/main/installing/).
 
 ## See Also
 
