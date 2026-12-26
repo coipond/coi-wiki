@@ -116,14 +116,16 @@ The in-container approach is self-contained and only affects Coi images, leaving
 
 ```bash
 # Check the audit log for what triggered the pause
-cat ~/.coi/audit/<container-name>.jsonl
+coi audit <container-name>
 
 # Look for HIGH-level threats
-cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"high"'
+coi audit <container-name> | grep '"level":"high"'
 
 # A persistent container can also be paused by a CRITICAL threat
-cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
+coi audit <container-name> | grep '"level":"critical"'
 ```
+
+A threat flagged by the nftables monitor is not in `coi audit`: also check `~/.coi/audit/<container-name>-nft.<YYYY-MM-DD>.jsonl`.
 
 **Resolution:**
 
@@ -144,7 +146,7 @@ If you are unsure, review the audit log first. Look at the `title`, `category`, 
 For projects that legitimately need large file operations, increase the thresholds. The start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not a reason to do it: the monitor does not check it until the window closes, at most 30 seconds.
 
 ```toml
-# ~/.coi/config.toml or .coi/config.toml
+# ~/.coi/config.toml - a project .coi/config.toml cannot raise these
 [monitoring]
 file_read_threshold_mb = 200    # Increase from default 50MB
 file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
@@ -169,14 +171,15 @@ file_read_rate_mb_per_sec = 40  # Increase from default 10MB/s
 **Diagnosis:**
 
 ```bash
-# Check the audit log (persists after the container is gone; aged entries are pruned by default)
-cat ~/.coi/audit/<container-name>.jsonl
+# Check the audit log (the day files and the -nft day files persist after the
+# container is gone; aged day files are deleted by default)
+cat ~/.coi/audit/<container-name>.*.jsonl ~/.coi/audit/<container-name>-nft.*.jsonl
 
 # Look for CRITICAL-level threats
-cat ~/.coi/audit/<container-name>.jsonl | grep '"level":"critical"'
+cat ~/.coi/audit/<container-name>.*.jsonl ~/.coi/audit/<container-name>-nft.*.jsonl | grep '"level":"critical"'
 ```
 
-Entries older than `[monitoring] audit_log_retention_days` are pruned; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).
+A day file is deleted once its whole day is older than `[monitoring] audit_log_retention_days`; `0` keeps everything (pruning off). See [Retention and Pruning](Audit-Log#retention-and-pruning).
 
 **Resolution:**
 
@@ -354,6 +357,14 @@ Fix the JSON before the next session. If your settings are already lost, restore
 **What to do:**
 
 - **Moving files:** use `mv`, which falls back to copy and delete; in your own code, copy the file and then delete the original.
+
+## Workspace Refused: It Contains Coi's Own Directory
+
+**Symptom:** `coi shell` or `coi run` stops before any container work with `refusing to use <dir> as the workspace: it contains coi's own directory ~/.coi ...`.
+
+**Cause:** The workspace is the home directory, `/home`, `/`, or any other directory that contains `~/.coi` - whether it comes from the current directory, `--workspace`, an alias, or a symlink to one of these. Such a session would mount coi's own directory into the container and set the immutable flag on protected paths inside it, so coi could not save the record it needs to remove the flags, and every later coi command would fail with `launch lock: open ~/.coi/locks/...: operation not permitted`. Mounting `~/.coi` would also expose coi's sessions, logs and config to the agent.
+
+**Fix:** Run coi from a project directory, or pass `--workspace <project dir>`. If `~/.coi` already has the immutable flags set, clear them with `sudo chattr -R -i ~/.coi`.
 
 ## Coi Refuses to Start: "security.privileged=true"
 

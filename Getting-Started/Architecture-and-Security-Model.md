@@ -65,11 +65,13 @@ Coi copies these files rather than bind-mounting live config directories. This m
 
 ### Network Isolation
 
-Network access is controlled by host-side nftables rules in Coi's own tables. The filter rules in the `ip coi` table (a forward-hook chain, plus an input chain for traffic to the host itself) are scoped by container IP address. In restricted and allowlist modes, Coi also adds two ingress chains to the `netdev coi` table, bound to the container's host-side veth. The IPv6 drop chain drops all IPv6 from the container. The boot block is temporary: it limits the container's traffic from right after the container starts until Coi's other rules are in place. Coi adds no boot block with `[network] use_sudo = false`, and in open and learn modes only `coi shell` adds it, when it can. See [nftables Setup](nftables-Setup#key-points). Four modes are available:
+Network access is controlled by host-side nftables rules in Coi's own tables. The filter rules in the `ip coi` table (a forward-hook chain, plus an input chain for traffic to the host itself) are scoped by container IP address. In restricted, allowlist and none modes, Coi also adds two ingress chains to the `netdev coi` table, bound to the container's host-side veth. The IPv6 drop chain drops all IPv6 from the container. The boot block is temporary: it limits the container's traffic from right after the container starts until Coi's other rules are in place. Coi adds no boot block with `[network] use_sudo = false`, and in open and learn modes only `coi shell` adds it, when it can. See [nftables Setup](nftables-Setup#key-points). Five modes are available:
 
 **`restricted` (default)** - Internet access is allowed, but by default all RFC1918 private network ranges and 100.64.0.0/10 (CGNAT, tailnets) are blocked. With these defaults, the container can reach public services but not your internal network, databases, CI systems, or other machines on your subnet. Cloud metadata endpoints (169.254.0.0/16) are also blocked by default. `[network] allow_local_network_access = true`, `block_private_networks = false` and `block_metadata_endpoint = false` change these blocks; a project config or project profile cannot weaken them (see [Restricted Mode](Network-Isolation#restricted-mode-default)). Connections to known C2/backdoor ports are flagged by security monitoring when it is enabled.
 
 **`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
+
+**`none`** - No outbound network at all: allowlist mode that opens nothing. `allowed_domains`, `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are ignored, and DNS is blocked. Use for a container that needs no network. See [None Mode](Network-Isolation#none-mode).
 
 **`open`** - No network filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`[network] block_metadata_endpoint`). The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `[network] block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `[network] use_sudo = false` is set).
 
@@ -109,7 +111,7 @@ Detected threats are classified by severity and trigger automatic responses:
 | HIGH | Log, alert, and pause the container |
 | CRITICAL | Log, alert, and kill the container if `auto_kill_on_critical` is enabled (pause a container the check sees as persistent; see [Automated Response](Security-Monitoring#automated-response)) |
 
-Detected threats are written to `~/.coi/audit/<container-name>.jsonl` for forensic review after a session; threats from the nftables monitor go to `<container-name>-nft.jsonl` (see [Audit Log](Audit-Log)).
+Detected threats are written to `~/.coi/audit/<container-name>.<YYYY-MM-DD>.jsonl`, one file per UTC day, for forensic review after a session; threats from the nftables monitor go to `<container-name>-nft.<YYYY-MM-DD>.jsonl` (see [Audit Log](Audit-Log)).
 
 See [Security Monitoring](Security-Monitoring) for the full event catalog and configuration.
 
@@ -140,7 +142,7 @@ Host machine
 ├── Security monitor (opt-in; watches container from host)
 │   ├── Process watcher
 │   ├── Filesystem watcher
-│   └── Network watcher → ~/.coi/audit/<name>.jsonl
+│   └── Network watcher → ~/.coi/audit/<name>.<YYYY-MM-DD>.jsonl
 │
 └── nftables (Coi's own tables)
     ├── ip coi: filter rules applied per container IP
@@ -183,7 +185,7 @@ Coi is probably overkill when:
 
 - [Limits and Non-Goals](Limits-and-Non-Goals) - What Coi does not protect by default, and its non-goals
 - [Security Monitoring](Security-Monitoring) - Full event catalog, severity levels, and monitoring configuration
-- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, open and learn network modes
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, none, open and learn network modes
 - [Security Best Practices](Security-Best-Practices) - Recommended settings for different risk levels
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How ephemeral and persistent sessions work
 - [FAQ](FAQ) - Common questions about Coi's security model and comparisons with other tools

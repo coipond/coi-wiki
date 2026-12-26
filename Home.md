@@ -40,7 +40,7 @@ Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI c
 - **[Security Best Practices](Security-Best-Practices)** - Git hooks protection, path security, and safe commit practices
 - **[Network Isolation](Network-Isolation)** - Network security modes and egress hardening
   - **[Static Host Entries](Static-Host-Entries)** - Custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
-  - **[nftables Setup](nftables-Setup)** - Installing nftables + the sudoers rule for restricted/allowlist modes
+  - **[nftables Setup](nftables-Setup)** - Installing nftables + the sudoers rule for restricted/allowlist/none modes
 
 ### Maintenance
 - **[Updating Coi](Updating-Coi)** - Keep Coi current with `coi update` (binary + detection databases)

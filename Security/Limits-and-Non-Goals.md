@@ -21,11 +21,11 @@ Files that host tools run on their own are not protected unless they are in `pro
 
 ### An Allowed Destination Can Receive Anything the Agent Can Read
 
-In `restricted` mode (the default), Coi blocks private networks and metadata endpoints and accepts all other traffic unless `dns_servers` or `allowed_ports` limit it. Any public host can receive any file or credential the agent can read. Only `allowlist` mode limits which hosts the agent can reach. See [Restricted Mode](Network-Isolation#restricted-mode-default), which also lists the settings that change these blocks.
+In `restricted` mode (the default), Coi blocks private networks and metadata endpoints and accepts all other traffic unless `dns_servers` or `allowed_ports` limit it. Any public host can receive any file or credential the agent can read. Only `allowlist` and `none` modes limit which hosts the agent can reach. See [Restricted Mode](Network-Isolation#restricted-mode-default), which also lists the settings that change these blocks.
 
 ### DNS Still Resolves in `restricted` Mode
 
-`dns_servers` pins off-box DNS to the listed resolvers. It does not filter queries to the bridge's own resolver, so a lookup through the normal container DNS still works. Only `allowlist` mode blocks all DNS. See [DNS Resolver Pinning](Network-Isolation#dns-resolver-pinning-dns_servers).
+`dns_servers` pins off-box DNS to the listed resolvers. It does not filter queries to the bridge's own resolver, so a lookup through the normal container DNS still works. Only `allowlist` and `none` modes block all DNS. See [DNS Resolver Pinning](Network-Isolation#dns-resolver-pinning-dns_servers).
 
 ## Protections Coi Does Not Provide by Default
 
@@ -57,7 +57,7 @@ Before you trust Coi with a repository you did not write:
 
 - [Threat Model: Containment Limits](Threat-Model-Containment-Limits) - The shared-kernel residual risk
 - [Architecture and Security Model](Architecture-and-Security-Model) - How the isolation layers fit together
-- [Network Isolation](Network-Isolation) - `restricted`, `allowlist`, `open` and `learn` modes, `dns_servers`, `allowed_ports`
+- [Network Isolation](Network-Isolation) - `restricted`, `allowlist`, `none`, `open` and `learn` modes, `dns_servers`, `allowed_ports`
 - [Security Monitoring](Security-Monitoring) - What monitoring detects and how it responds
 - [Security Best Practices](Security-Best-Practices) - Protected paths and safe commit practices
 - [Profiles](Profiles) - The built-in `hardened` profile

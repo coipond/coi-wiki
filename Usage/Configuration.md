@@ -47,6 +47,8 @@ Settings are loaded in order, with later sources overriding earlier ones:
 | 4 | `$COI_CONFIG` file | the file `$COI_CONFIG` points at, if set — loaded in addition to, and on top of, both files above |
 | 5 (highest) | Profile | selected with `coi shell/run --profile <name>` |
 
+With `-w <dir>` or an alias whose workspace is another directory, that workspace's `.coi/config.toml` is not layer 3: it is merged after layers 1-4 and an explicit `--profile` (which then applies four of its sections again), but before an alias's saved profile and a `[defaults] profile`, as the `--profile` exception below describes.
+
 Each layer only overrides the fields it explicitly sets. Unset fields inherit from the previous layer.
 
 Two exceptions:
@@ -71,7 +73,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure Coi for
 
 > **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
 
-A `.coi` in the current directory that belongs to neither the current user nor root is not read: coi skips its `config.toml`, does not scan its `profiles/`, and does not use its `[container] alias` for the current-directory alias lookup. Each config load prints one line on stderr:
+A `.coi` in the current directory that belongs to neither the current user nor root is not read: coi skips its `config.toml`, does not scan its `profiles/`, and does not use its `[container] alias` for the current-directory alias lookup. The same check covers the `.coi` of a `-w <dir>` or alias workspace: its `config.toml` is not applied. Each config load prints one line on stderr:
 
 ```text
 WARNING: project config <path> not loaded: it belongs to <owner>, not to the current user or root
@@ -120,9 +122,9 @@ Any section from the full config is valid in a project config:
 |---------|-----------------|
 | `[container]` | Image, persistence, delete protection, alias, storage pool, shutdown/readiness timeouts (but `session_name` and `docker = true` are **trusted-scope config only** — ignored from project config; `docker = false` is honored) |
 | `[defaults]` | Environment variables, `forward_env`, and `profile` — the profile a no-flag `coi` uses (`forward_env` and `profile` are trusted-scope only; ignored with a warning from a project config, and `forward_env` also from a project profile). In profiles, `forward_env` is a top-level key, not under `[defaults]`. |
-| `[limits.*]` | CPU, memory, disk, and runtime limits — but a project config may only tighten `[limits.runtime]` `max_duration`, `auto_stop`, `stop_idle_wait` and `stop_idle_max_wait`: a weakening value is ignored with a warning |
+| `[limits.*]` | CPU, memory, disk, and runtime limits — but a project config or project profile may only tighten `[limits.runtime]` `max_duration`, `auto_stop`, `stop_idle_wait`, `stop_idle_max_wait`, `max_processes` and `restart_on_max_duration`: a weakening value is ignored with a warning |
 | `[tool]` | Default AI tool, permission mode, executable (`binary`) — but `context_file`, `context_json_file`, `pre_launch` and `skills` are **trusted-scope config only** (ignored with a warning from a project config or a project profile) |
-| `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `mode = "learn"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports` are **trusted-scope config only** — ignored from project config) |
+| `[network]` | Network isolation mode and allowed domains (but settings that weaken isolation — `mode = "open"`, `mode = "learn"`, `block_private_networks = false`, `block_metadata_endpoint = false`, `allow_local_network_access = true`, `allow_host_access = true` — and `[[network.hosts]]`, `dns_servers`, `allowed_ports`, `refresh_interval_minutes`, `use_sudo` are **trusted-scope config only** — ignored from project config; a project's `allowed_domains` is applied only after `coi trust` approves it) |
 | `[mounts]` | Additional mount points (out-of-workspace mounts gated behind `coi trust`) |
 | `[[sockets]]` | Forward host Unix sockets into the container (gated behind `coi trust`) |
 | `[ports]` | Publish container TCP ports on the host — `pool` + `[[ports.map]]` (gated behind `coi trust`; see [Port Publishing](Port-Publishing)) |
@@ -133,7 +135,7 @@ Any section from the full config is valid in a project config:
 | `[ssh]` | SSH agent forwarding (`forward_agent = true` is **trusted-scope config only** — ignored with a warning from a project config or a project profile; `forward_agent = false` is honored) |
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
 | `[security]` | Add-only protections (`additional_protected_paths`, `secret_paths`) — everything that removes or replaces protection (`protected_paths`, `writable_paths`, `disable_protection`, `host_immutable`) and `reduce_kernel_surface`/`reduce_kernel_surface_strict`/`passwordless_sudo` are **trusted-scope config only** (ignored from project config) |
-| `[monitoring]` | Security monitoring settings — a project config may only tighten them: a weakening value is ignored with a warning (see `[monitoring]` in the full config reference below) |
+| `[monitoring]` | Security monitoring settings — a project config or project profile may only tighten them: a weakening value is ignored with a warning (see `[monitoring]` in the full config reference below) |
 | `[detection]` | Detection rule databases for `coi update patterns` — `gtfobins_dir` and `sigma_dir` are **trusted-scope config only** (ignored from project config; see [Updating Coi](Updating-Coi#updating-the-detection-databases-coi-update-patterns)) |
 | `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
@@ -302,7 +304,7 @@ code_user = "code"
 forward_agent = false  # Forward host SSH agent (keys stay on host)
 
 [network]
-# mode = "restricted"        # "restricted" (default), "open", "allowlist", or "learn"
+# mode = "restricted"        # "restricted" (default), "open", "allowlist", "learn", or "none"
 # block_private_networks = true                      # Block RFC1918 / 100.64.0.0/10 from the container
 # block_metadata_endpoint = true                     # Reject 169.254.0.0/16 (cloud metadata) in every mode
 # allowed_domains = ["github.com", "pypi.org"]       # Only used in "allowlist" mode
@@ -407,10 +409,10 @@ tmp_max_size = "4GiB" # Above this, remove the least recently used /tmp files; "
 
 [limits.runtime]
 max_duration = ""    # "2h", "30m" or "" for unlimited. A project config can only shorten it
-max_processes = 10000 # processes and threads; 0 for unlimited
+max_processes = 10000 # processes and threads; 0 for unlimited. A project config can only lower it
 auto_stop = true     # a project config cannot switch this off
 stop_graceful = true
-restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop
+restart_on_max_duration = false # restart a coi shell still open in your terminal after a max_duration stop; a project config cannot switch it on
 stop_idle_wait = "0"            # hold a coi shell's max_duration stop until no input for this long; "0" = stop at once. A project config can only shorten it
 stop_idle_max_wait = "15m"      # longest stop_idle_wait holds that stop after max_duration is reached. A project config can only shorten it
 
@@ -471,12 +473,12 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #                            # Trusted scope only (see Clean Up in Container Operations)
 
 [monitoring]
-# A project .coi/config.toml may only tighten this section: coi ignores a value
-# that switches monitoring, an auto-response, the forensic copy or DNS-query
-# logging off, raises poll_interval_sec or a threshold, shrinks
-# rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second, sets one
-# of those negative, disables process_spawn_rate_threshold, picks a milder
-# reverse_shell_one_liners mode, prunes the audit log sooner, or sets
+# A project .coi/config.toml or project profile may only tighten this section:
+# coi ignores a value that switches monitoring, an auto-response, the forensic
+# copy or DNS-query logging off, raises poll_interval_sec or a threshold,
+# shrinks rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second,
+# sets one of those negative, disables process_spawn_rate_threshold, picks a
+# milder reverse_shell_one_liners mode, prunes the audit log sooner, or sets
 # [monitoring.nft] lima_host.
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
@@ -490,7 +492,8 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #                                  # session's monitor starts up (at most 30 s)
 # process_count_threshold = 0      # Max processes before a fork-bomb alert (0 = disabled)
 # process_spawn_rate_threshold = 0 # Max processes spawned per poll interval before an alert (0 = disabled)
-# audit_log_retention_days = 30    # Days to keep audit log entries; older ones are pruned
+# audit_log_retention_days = 30    # Days to keep audit log day files: a day file
+#                                  # is deleted once its whole day is older
 #                                  # (0 = keep everything, pruning off). Unset inherits the
 #                                  # default (30 in the shipped profile). See the Audit Log page
 # rejected_burst_threshold = 10   # Distinct firewall-rejected destinations that make a HIGH (one alone: WARNING)
@@ -533,7 +536,7 @@ There is no env-var config layer. The legacy `CLAUDE_ON_INCUS_*` and `COI_LIMIT_
 
 `COI_CONFIG` still exists — it names an additional trusted config file, loaded after `~/.coi/config.toml` and the project config (so it has the highest file precedence); its directory is also scanned for `profiles/`. It does not configure anything itself.
 
-`COI_TRUST_ALL=1` (also `true`/`yes`) skips the `coi trust` gate for project-config mounts, sockets, ports and ad-hoc credentials — intended for CI; a repo's config cannot set it. `COI_CONTAINER_PREFIX` overrides the `coi-` container-name prefix.
+`COI_TRUST_ALL=1` (also `true`/`yes`) skips the `coi trust` gate for project-config mounts, sockets, ports, ad-hoc credentials and `allowed_domains` — intended for CI; a repo's config cannot set it. `COI_CONTAINER_PREFIX` overrides the `coi-` container-name prefix.
 
 Two diagnostic env vars also exist and, like `COI_CONFIG`, never configure anything — they only observe: `COI_TIMING_DEBUG=1` prints a startup timing breakdown to stderr at exit (including the time before the first phase), and `COI_TIMING_DEBUG_JSON=<path>` writes the same data as JSON. See [Profiling Slow Startup](Troubleshooting#profiling-slow-startup) in Troubleshooting.
 
@@ -550,6 +553,8 @@ coi shell \
   --resume \
   --profile rust-dev
 ```
+
+`--workspace <dir>` names the project directory when coi runs from another one. Neither `coi shell` nor `coi run` accepts a workspace that contains coi's own `~/.coi` directory (the home directory, `/home`, `/`, also through a symlink); see [Troubleshooting - Workspace Refused](Troubleshooting#workspace-refused-it-contains-cois-own-directory).
 
 **Shell-only flags:**
 
@@ -748,7 +753,7 @@ See the [Profiles](Profiles) wiki page for complete documentation including conf
 ## See Also
 
 - [Profiles](Profiles) - Reusable config bundles that extend per-project settings
-- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, open and learn network modes
+- [Network Isolation](Network-Isolation) - Configuring restricted, allowlist, none, open and learn network modes
 - [Supported Tools](Supported-Tools) - Tool-specific configuration options
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How containers and sessions use your config
 - [Security Best Practices](Security-Best-Practices) - Recommended security settings

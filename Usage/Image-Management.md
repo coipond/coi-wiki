@@ -291,13 +291,17 @@ Root inside the container is unaffected, as are hosts that do not restrict unpri
 
 ## No snapd in the Image
 
-The Ubuntu base image ships snapd, which contacts the Snap Store as soon as a container starts. In `restricted` and `allowlist` modes the [security monitor](Security-Monitoring) could flag that connection and pause the container, if security monitoring is on (`[monitoring] enabled = true`, off by default; see [Enabling Security Monitoring](Security-Monitoring#enabling-security-monitoring)). So `coi build` removes snapd and pins it in apt: `snap` is not available, and apt does not install snapd or a package that needs it (such as Ubuntu's `firefox` and `chromium` packages). Install such tools another way (mise, a release binary).
+The Ubuntu base image ships snapd, which contacts the Snap Store as soon as a container starts. In `restricted`, `allowlist` and `none` modes the [security monitor](Security-Monitoring) could flag that connection and pause the container, if security monitoring is on (`[monitoring] enabled = true`, off by default; see [Enabling Security Monitoring](Security-Monitoring#enabling-security-monitoring)). So `coi build` removes snapd and pins it in apt: `snap` is not available, and apt does not install snapd or a package that needs it (such as Ubuntu's `firefox` and `chromium` packages). Install such tools another way (mise, a release binary).
 
 An existing image keeps snapd until you run `coi build --force`, and a persistent container until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) (for a delete-protected container, `coi container unprotect <name>` first — `coi list` shows the name; a protection key set through an Incus profile must be removed from that profile) and start a new session (see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
 
 ## SSH Host Keys
 
 The image's `~/.ssh/known_hosts` holds the SSH host keys of github.com, gitlab.com and bitbucket.org. `coi build` gets them over HTTPS, not with `ssh-keyscan`, so the build makes no connection to port 22: the github.com keys from `https://api.github.com/meta`, the bitbucket.org keys from `https://bitbucket.org/site/ssh`, and the gitlab.com keys from the published keys built into coi. When a fetch fails or returns incomplete keys, that host gets the keys built into coi, and the build continues.
+
+## Docker Starts on Demand
+
+In `coi-default`, `docker.service` and `containerd.service` are disabled and `docker.socket` stays enabled: the first `docker` command starts dockerd. See [FAQ - Can I Use Docker and Docker Compose Inside Coi?](FAQ-Setup-and-Operation#can-i-use-docker-and-docker-compose-inside-coi) for the restart-policy consequence, the `daemon.json` addresses and how to start the daemons at every boot.
 
 ## Pre-installed Runtime Manager (mise)
 

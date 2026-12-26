@@ -67,6 +67,10 @@ With this enabled, if your project is at `/home/user/projects/my-app`, it is mou
 
 **Yes, with `coi-default` (the image [`coi build`](Image-Management#base-image) builds) and images built on it.** Coi automatically enables Docker support flags (`security.nesting`, `security.syscalls.intercept.mknod`, `security.syscalls.intercept.setxattr`) on session containers. Docker and Docker Compose then work out of the box without any additional configuration, and Docker commands work without `sudo`: the container's `code` user is added to the `docker` group, and the Docker socket is configured with the correct group ownership. `[container] docker = false`, `[security] reduce_kernel_surface`, `[security] passwordless_sudo = false` and the built-in `hardened` profile turn Docker support off.
 
+In images built by `coi build`, Docker starts on demand: `docker.service` and `containerd.service` are disabled and `docker.socket` stays enabled, so the first `docker` command starts dockerd. As a result, Docker containers with `--restart always` or `unless-stopped` do not come back when a persistent coi container restarts, and containerd is not running for `ctr` or `nerdctl`, until a `docker` command starts the daemons; run `sudo systemctl enable docker.service containerd.service` in a persistent container to start them at every boot. A fresh `coi build` builds this setup in; an image built without it needs `coi build --force` and a container created from the new image.
+
+The image's `/etc/docker/daemon.json` sets the socket group and Docker's bridge addresses (`bip` 172.30.0.1/24, pool 172.31.0.0/16); when Docker support is on for the container and the image's `daemon.json` does not set `bip`, coi replaces the file during session setup with one holding only the socket group and those addresses, so other settings in it are lost. `coi shell --container <name>` attaches without touching the file.
+
 With any other image, Docker, Docker Compose and access without `sudo` depend on what its own build installs and configures (see [Image Management - Creating Custom Images](Image-Management#creating-custom-images)).
 
 If Docker commands fail, verify that:

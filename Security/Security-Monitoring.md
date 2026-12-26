@@ -15,7 +15,7 @@ When enabled, the security monitoring daemon provides:
 
 ### When Monitoring Is Off
 
-With monitoring off and the network mode `restricted` or `allowlist`, `coi shell` and `coi run` print this note to stderr when the session starts:
+With monitoring off and the network mode `restricted`, `allowlist` or `none`, `coi shell` and `coi run` print this note to stderr when the session starts:
 
 ```text
 Note: security monitoring is off; set [monitoring] enabled = true in your config to detect reverse shells, exfiltration and C2 traffic
@@ -70,13 +70,13 @@ The monitoring system detects multiple threat categories:
 | Suspicious process execution | Each new process, checked when it starts: its program name and command line against compiled-in patterns (such as `xmrig`, `gawk` with `/inet/tcp/`, `zsh` with `ztcp`, `node` with `child_process` and `net`), and against GTFOBins patterns and the Sigma rules of level high or critical once [`coi update patterns`](Updating-Coi) has downloaded them | HIGH; CRITICAL for a Sigma rule of level critical | Pause; Kill for CRITICAL |
 | Auth log events | Lines in the container's `/var/log/auth.log`, `/var/log/syslog` and `/var/log/audit/audit.log`. HIGH: a refused sudo command, sudo by a user not in sudoers, a failed `su`, an auditd authentication or command failure. WARNING: a failed SSH password, an SSH login with an unknown user, a PAM authentication failure, a root session opened, an auditd login or account failure | HIGH or WARNING | Pause for HIGH; Alert for WARNING |
 | Suspicious ports | Open connections, checked each poll interval against the [same port list as nftables](#network-level-threats-nftables), except on a network inside the container (see the note on nested networks below) | HIGH; CRITICAL for 4444 and 5555; WARNING when the firewall rejects it, except 4444 and 5555 (see the note on rejected attempts below) | Pause; Kill for 4444 and 5555; Alert for WARNING |
-| Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted and allowlist mode, or to an address outside the allowlist in allowlist mode, unless the firewall allows that address on that port or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | WARNING when the firewall rejects it; HIGH for a burst of rejected attempts or a TCP connection past its handshake (see the note on rejected attempts below) | Alert; Pause for HIGH |
+| Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted, allowlist and none mode, or to an address outside the allowlist in allowlist and none mode, unless the firewall allows that address on that port, the address is the container's own address, or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | WARNING when the firewall rejects it; HIGH for a burst of rejected attempts or a TCP connection past its handshake (see the note on rejected attempts below) | Alert; Pause for HIGH |
 
 **Note:** The process-level monitor checks the TCP and UDP connections (IPv4 and IPv6) in the network namespace of every thread of every process in the container, also in a network namespace other than the container's, such as a nested Docker container or an `unshare -n` process. It finds these threads in the container's cgroup. When it cannot list the container's threads or read their network namespaces, it checks only the connections in the container's own network namespace; a thread whose network namespace it cannot read is skipped. When it cannot read the container's own connections, it checks only the host's connections from the container's IP address, so connections in other network namespaces are not checked; with no known container IP address, no connection is checked.
 
 **Note:** The process-level monitor skips the Incus bridge gateway on port 53 (TCP and UDP) and UDP port 67 (DHCP). A resolver in the container keeps a socket to the DNS port, although the firewall drops DNS. The firewall accepts DHCP to the gateway. Any other port on the gateway is still flagged.
 
-**Note:** The process-level monitor does not flag a connection to a network inside the container, such as a nested Docker container on `docker0`, reached directly (e.g. `172.17.0.2:5432`) or through a published port. Such traffic never leaves the container. The monitor reads the container's IPv4 route table and skips a destination with a direct route (no gateway) to an interface other than `eth0`, `lo` or an interface with a default route. The skip applies to every process-level network check, also suspicious ports. Hosts on the subnet of `eth0` or of an interface with a default route, and private hosts reached through those interfaces, are still flagged. Nested IPv6 networks are not covered. When the monitor cannot read the route table, connections to a nested network are flagged as usual.
+**Note:** The process-level monitor does not flag a connection to a network inside the container, such as a nested Docker container on `docker0`, reached directly (e.g. `172.17.0.2:5432`) or through a published port. Such traffic never leaves the container. The monitor reads the container's IPv4 route table and skips a destination with a direct route (no gateway) to an interface other than `eth0`, `lo` or an interface with a default route. The skip applies to every process-level network check, also suspicious ports. Hosts on the subnet of `eth0` or of an interface with a default route, and private hosts reached through those interfaces, are still flagged. The container's own address is not flagged as a private address or as outside the allowlist - it never leaves the container; the suspicious-port check still applies to it. Nested IPv6 networks are not covered. When the monitor cannot read the route table, connections to a nested network are flagged as usual.
 
 **Note:** In allowlist mode, an address that Coi resolved for an `allowed_domains` entry can leave the allowlist while a connection to it is still open. The process-level monitor does not report that connection as an address outside the allowlist if the previous poll saw the same connection (protocol and both endpoints) and did not flag it. So a long keep-alive or streaming connection does not pause the container. The private-address and suspicious-port checks still apply to it. A new connection to that address is flagged, and so is a connection that is missing from one poll and then comes back.
 
@@ -114,16 +114,16 @@ The monitoring system detects multiple threat categories:
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
 | Private network access | Connections to private addresses (RFC1918: 10.x, 172.16.x, 192.168.x; and 100.64.0.0/10), except in `open` and `learn` mode | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
-| Address outside the allowlist | In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
+| Address outside the allowlist | In allowlist and none modes, connections to an address outside the allowlist that the firewall does not allow on that port (in `none` mode the allowlist is empty, so every address counts as outside it) | WARNING when the firewall rejects it; HIGH for a burst or a TCP connection past its handshake | Alert; Pause for HIGH |
 | Metadata endpoint | Access to 169.254.169.254 (cloud metadata service) | CRITICAL | Kill |
-| Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL, except, in restricted and allowlist mode, a private address that the firewall does not allow on that port (see the note on check order below) | Kill |
+| Suspicious ports | Connections to common C2/backdoor ports (1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337) | CRITICAL, except, in restricted, allowlist and none mode, a private address that the firewall does not allow on that port (see the note on check order below) | Kill |
 | DNS anomalies | More than `dns_query_threshold` logged packets for port 53 per minute, or, in restricted mode, a query to a resolver that the firewall does not permit on port 53 (in `open` and `learn` mode, any resolver). See the note on DNS checks below | WARNING | Alert |
 
 **Note:** The process-level monitor checks the same ports with a different severity (see [Process-Level Threats](#process-level-threats)).
 
 **Note:** In `open` and `learn` mode, which allow LAN traffic, a connection to a private address raises no private network access threat, so it does not pause the container even with `auto_pause_on_high` on. The suspicious-port check still applies: a connection to one of the C2/backdoor ports above on a LAN host is flagged. To keep LAN connections detected, use `restricted` or `allowlist` mode.
 
-**Note:** In restricted and allowlist mode, the private network check runs before the suspicious-port check. A connection to a private address on one of the C2/backdoor ports above is rated as private network access (WARNING when the firewall rejects it, HIGH for a burst or a TCP connection past its handshake), not CRITICAL. A private address the firewall allows on that port skips the private network check, so the suspicious-port check applies to it (see the next note).
+**Note:** In restricted, allowlist and none mode, the private network check runs before the suspicious-port check. A connection to a private address on one of the C2/backdoor ports above is rated as private network access (WARNING when the firewall rejects it, HIGH for a burst or a TCP connection past its handshake), not CRITICAL. A private address the firewall allows on that port skips the private network check, so the suspicious-port check applies to it (see the next note).
 
 **Note:** In restricted and allowlist mode, a private address the firewall deliberately allows on that port - a [`[[network.hosts]]`](Static-Host-Entries#security-monitoring) entry on its `ports` (also one added at runtime with `coi hosts add`), a LAN resolver pinned with `dns_servers`, or the LAN under `allow_local_network_access` - is not reported as private network access. The check reads the container's live firewall rules, so another port on the same host is still flagged. The suspicious-port check is exempted only for a host and port you permitted explicitly: a `[[network.hosts]]` entry with that port in `ports` (or `coi hosts add ... --ports`), or, in allowlist mode, an `allowed_domains` entry with that port as a `:ports` suffix, such as `"203.0.113.5:8080"`. The exemption holds in both monitors. A host permitted without `ports`, another port on that host, and any other host on one of the C2/backdoor ports above are still flagged.
 
@@ -131,7 +131,7 @@ The monitoring system detects multiple threat categories:
 
 **Note:** The DNS checks see only IPv4 DNS traffic that the host forwards, not queries to the gateway. The volume check counts logged packets for port 53, not queries: it counts each logged packet once, even when several nftables rules log it. A port-53 packet is always logged when its destination is a private address or the metadata endpoint, or when it is UDP and `log_dns_queries = true` (the default); any other port-53 packet is logged only by the rate-limited rule (`rate_limit_per_second`), so it counts only while that rule logs it. A packet that an earlier check reports, such as private network access or an address outside the allowlist, is not counted and gets no resolver check. In allowlist mode, the firewall rejects every forwarded DNS query, but the resolver check reports none: an earlier check reports a resolver outside the allowlist, a query to a public allowlisted resolver is not reported, and a query to a private allowlisted resolver is reported as private network access. When coi cannot get the gateway IP, the resolver check does not run.
 
-**Note:** In restricted and allowlist mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private network and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor, except on a private address, which the private network check rates first. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. [`coi monitor`](Audit-Log) runs the network checks of the process-level monitor and rates rejected attempts as it does, with the same exemptions for a private address the firewall deliberately allows on that port and for a host and port you permitted explicitly (see the notes above). It checks with the `[network]` and `[monitoring]` settings of the `coi shell` session that started the container's [supervisor](#background-and-detached-sessions) after the container last started; a later `coi shell` that attaches to the running container does not change them. Without such a session, for example for a `coi run` container, a `coi shell` session with `[monitoring] enabled` off and no `[limits.runtime] max_duration`, or a container started again with `coi container start`, it uses the config that coi loads in the current directory (see [Configuration Hierarchy](Configuration#configuration-hierarchy)). When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
+**Note:** In restricted, allowlist and none mode, a connection attempt that the firewall rejects is a WARNING: it is audited and alerted, and does not pause the container. The threat description in the alert and the audit log says it was rejected by the firewall. This applies to every HIGH network check of the process-level monitor (private address, address outside the allowlist, suspicious port) and to the private network and allowlist checks of the nftables monitor. The CRITICAL checks are not affected: the metadata endpoint, ports 4444 and 5555 in the process-level monitor, and every suspicious port in the nftables monitor, except on a private address, which the private network check rates first. An attempt is a non-TCP packet or socket, or a TCP connection that has not passed its handshake (process-level monitor: state `SYN_SENT`; nftables monitor: a SYN without ACK). Rejected attempts to `rejected_burst_threshold` (default 10) distinct destinations (address and port) within `rejected_burst_window_sec` (default 60) seconds are HIGH, so a scan still pauses the container under `auto_pause_on_high`. A flagged TCP connection past its handshake got through, so it stays HIGH. [`coi monitor`](Audit-Log) runs the network checks of the process-level monitor and rates rejected attempts as it does, with the same exemptions for a private address the firewall deliberately allows on that port and for a host and port you permitted explicitly (see the notes above). It checks with the `[network]` and `[monitoring]` settings of the `coi shell` session that started the container's [supervisor](#background-and-detached-sessions) after the container last started; a later `coi shell` that attaches to the running container does not change them. Without such a session, for example for a `coi run` container, a `coi shell` session with `[monitoring] enabled` off and no `[limits.runtime] max_duration`, or a container started again with `coi container start`, it uses the config that coi loads in the current directory (see [Configuration Hierarchy](Configuration#configuration-hierarchy)). When coi cannot get the container's IP address, it cannot check the firewall rules, and rejected attempts stay HIGH.
 
 ## Threat Levels
 
@@ -349,9 +349,9 @@ file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
 
 # Audit log retention
-audit_log_retention_days = 30     # Days to keep audit log entries; older ones are pruned (0 = keep everything)
+audit_log_retention_days = 30     # Days to keep audit log day files; a day file is deleted once its whole day is older (0 = keep everything)
 
-# Firewall-rejected connection attempts (restricted and allowlist mode)
+# Firewall-rejected connection attempts (restricted, allowlist and none mode)
 rejected_burst_threshold = 10     # Distinct rejected destinations that make a HIGH (one alone: WARNING)
 rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds)
 
@@ -369,11 +369,11 @@ The monitoring system includes automatic threat deduplication with a 30-second w
 ## Audit Logs & `coi audit`
 
 Threat events are written to a structured JSON Lines audit log
-(`~/.coi/audit/<container-name>.jsonl`), next to the policy decisions coi records
+(`~/.coi/audit/<container-name>.<YYYY-MM-DD>.jsonl`, one file per UTC day), next to the policy decisions coi records
 when it sets up the container, and can be read with `coi audit`.
 This is the forensic record of what coi decided at setup and what the monitor
-detected — it persists after the container is gone (entries older than
-`[monitoring] audit_log_retention_days` are pruned; `0` keeps everything, pruning off) and is queryable with
+detected — it persists after the container is gone (whole day files older than
+`[monitoring] audit_log_retention_days` are deleted; `0` keeps everything, pruning off) and is queryable with
 `jq`/`grep`.
 
 ➡️ See the dedicated [Audit Log](Audit-Log) page for the on-disk format, the full
@@ -469,7 +469,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 1. **Always enable monitoring for untrusted projects** - Set `[monitoring] enabled = true` in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at) when working with unfamiliar codebases. A project's own `.coi/config.toml` can turn monitoring on, but it cannot turn it off or weaken it: coi ignores such values from it (see [Configuration](Configuration#what-you-can-set-in-coiconfigtoml))
 
-2. **Review audit logs after sessions** - Check `~/.coi/audit/<container-name>.jsonl` for any suspicious activity
+2. **Review audit logs after sessions** - Check `coi audit <container-name>` for any suspicious activity; once the container is deleted, read the day files in `~/.coi/audit/` (see [Audit Log](Audit-Log))
 
 3. **Configure appropriate thresholds** - Adjust `file_read_threshold_mb` and `file_read_rate_mb_per_sec` based on your project's normal behavior (large codebases may need higher thresholds); 0 does not turn either check off, it counts as unset, and the start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not checked until the window closes, at most 30 seconds (see [Filesystem Threats](#filesystem-threats))
 
@@ -477,7 +477,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 5. **Do not disable auto_pause without good reason** - It is your last line of defense against active threats
 
-6. **Investigate before unfreezing** - When a container is paused, check `~/.coi/audit/<container-name>.jsonl` before using `coi unfreeze`
+6. **Investigate before unfreezing** - When a container is paused, check `coi audit <container-name>` before using `coi unfreeze`
 
 ## Example: Detecting Data Exfiltration
 
@@ -538,7 +538,7 @@ See the configuration section above for how to enable monitoring.
 
 1. Check the audit log:
    ```bash
-   cat ~/.coi/audit/<name>.jsonl
+   coi audit <name>
    ```
 
 2. Look for HIGH-level threats that triggered the pause, and for a persistent container also CRITICAL-level threats
