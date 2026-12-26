@@ -56,7 +56,7 @@ Coi needs a base container image before it can start sessions. This is a one-tim
 > Coi needs the `incus-admin` group active in your shell. If `coi build` says the group is not active yet, run `newgrp incus-admin` in this shell, or log out and back in on a Linux host.
 
 > **Note: Which AI tools are in the image**
-> The image installs Claude Code, opencode2, and pi. To use Codex CLI, omp, goose, or opencode (v1), add it to `[container.build] agents` in `~/.coi/config.toml` before you build and set `[tool] name` to it (Step 3); `agents` replaces the default set.
+> The image installs Claude Code, opencode2, and pi. To use Codex CLI, omp, goose, or opencode (v1), add it to `[container.build] agents` in `~/.coi/config.toml` before you build and set `[tool] name` to it (Step 3); `agents` replaces the default set, e.g. `agents = ["claude", "codex"]`. See [Supported Tools](Supported-Tools) for the values.
 
 ```bash
 coi build
@@ -149,7 +149,7 @@ coi shell                 # container now survives exit
 coi attach                # reconnect to the running session
 ```
 
-`coi attach` reattaches to the container's tmux session; with several running, name the container. After `exit` that session is gone, so use `coi attach --bash` for a shell; after `close`, `coi shell` starts the container again. See [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
+`coi attach` reattaches to the container's tmux session; with several sessions running, name the container (`coi attach <name>`). After `exit` that session is gone, so use `coi attach --bash` for a shell; after `close`, `coi shell` starts the container again. See [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
 
 ## What to Read Next
 
