@@ -287,7 +287,7 @@ Coi prints a warning for a host address that stays closed, and each of `coi shel
 - An entry that names the address and opens no port on it. The ports that count are the entry's own, else the global `allowed_ports`; in allowlist mode 53 and 853 never count. Each entry is judged on its own.
 - An `allowed_domains` name that resolves to the address. Coi warns once per host address, and not at all when another entry already opens the address on at least one port. Such an entry is a literal `allowed_domains` entry for the exact address or its /32 - a wider CIDR does not count - or a `[[network.hosts]]` entry, on the ports that count above.
 
-With `[network] allow_host_access = true` the host is open whatever the entries say, so neither warning is printed. `coi shell` also keeps a printed warning in the [session log](Session-Logs). A warning from a later DNS refresh is never printed: `coi shell` logs it to the session log, and the other three commands log it nowhere.
+With `[network] allow_host_access = true` neither warning is printed: the host then answers the container whatever the entries say (allowlist mode still blocks DNS to it). `coi shell` also keeps a printed warning in the [session log](Session-Logs). A warning from a later DNS refresh is never printed: `coi shell` logs it to the session log, and the other three commands log it nowhere.
 
 To let the container reach every service on the host, set `[network] allow_host_access` in trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`):
 
