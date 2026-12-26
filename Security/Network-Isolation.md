@@ -58,7 +58,7 @@ mode = "none"
 
 ### Open Mode
 
-No restrictions except the cloud metadata endpoint (trusted projects only):
+No egress filtering except the cloud metadata endpoint (trusted projects only):
 
 ```toml
 [network]
@@ -66,6 +66,7 @@ mode = "open"
 ```
 
 - Blocks 169.254.0.0/16 (cloud metadata) by default; set `[network] block_metadata_endpoint = false` to reach it
+- Coi also drops a container's IPv4 packets that the host routes back onto its own bridge; Coi installs this drop only when it can (see [nftables Setup](nftables-Setup#key-points))
 - With `[network] block_metadata_endpoint = true` (the default), open mode needs nftables plus passwordless sudo for `nft` to block it. When `nft` is not usable (not installed, no passwordless sudo for it, or `[network] use_sudo = false`), or when coi cannot add the nft rules, `coi shell` and `coi run` fail with the reason and the fix; `coi container start` and `coi container launch` do the same only for a coi container (a container outside coi's naming scheme gets no rules and is left alone). What happens to the container depends on the command: `coi shell` deletes a container this launch created (a delete-protected one is stopped and kept) and stops and keeps one it restarted or attached to unless it is ephemeral (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)); `coi run` deletes a non-persistent container and stops a persistent one; `coi container start` and `coi container launch` stop the container. Incus deletes an ephemeral container when it stops
 - To fix it, set up nftables as in [nftables Setup](nftables-Setup#option-2-install-and-configure-nftables-recommended) and do not set `[network] use_sudo = false`, or set `block_metadata_endpoint = false` in `~/.coi/config.toml` or a profile under `~/.coi/profiles` (a project `.coi/config.toml` cannot turn the block off)
 - With `[network] block_metadata_endpoint = false`, the [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (no egress filtering)` (JSON: `"metadata_endpoint": "not_blocked"`)
@@ -79,7 +80,7 @@ Runs as open mode and suggests a `[network] allowed_domains` list for allowlist 
 mode = "learn"
 ```
 
-- Filters traffic as [open mode](#open-mode) does: only 169.254.0.0/16 (cloud metadata) is blocked, unless `[network] block_metadata_endpoint = false`. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (only the metadata endpoint blocked)`, or `open (no egress filtering)` with `block_metadata_endpoint = false` (JSON: `"mode": "learn"`)
+- Filters traffic as [open mode](#open-mode) does: no egress filtering except the cloud metadata block (169.254.0.0/16, unless `[network] block_metadata_endpoint = false`) and the drop of the container's own IPv4 packets that the host routes back onto its bridge; Coi installs this drop only when it can. The [startup grants](Container-Lifecycle-and-Sessions#effective-grants-at-startup) show the network as `open (only the metadata endpoint blocked)`, or `open (no egress filtering)` with `block_metadata_endpoint = false` (JSON: `"mode": "learn"`)
 - Needs nftables plus passwordless sudo for `nft`. Without them (also with `[network] use_sudo = false`), a session with `[network] block_metadata_endpoint = true` (the default) does not start: coi prints the reason and the fix. With `block_metadata_endpoint = false` the session starts but records nothing, so coi prints no suggestion
 - A project `./.coi/config.toml` or project profile cannot set it: Coi ignores it with a warning, as it does `[network] mode = "open"`
 - Records, on the host, the address, protocol and port of each new IPv4 TCP or UDP connection the container opens, up to 65535 distinct address, protocol and port combinations per session. Each session starts with an empty record, also in a reused container
@@ -269,7 +270,7 @@ In `restricted`, `allowlist` and `none` mode, Coi also filters traffic from the 
 - DNS (UDP/TCP 53) to the gateway, in `restricted` mode only (allowlist and none modes block all DNS)
 - The ports of `[[network.hosts]]` and `[network] allowed_domains` entries that name a host address (none mode drops these entries, so it opens nothing here)
 
-A database or dev server that listens on the host is therefore not reachable from the container. `open` mode does not filter this traffic. If Coi cannot detect the gateway, restricted and allowlist modes stop with a detection error and build none of the mode's rules.
+A database or dev server that listens on the host is therefore not reachable from the container. `open` mode does not filter this traffic. If Coi cannot detect the gateway, restricted, allowlist and none modes stop with a detection error and install no rules for the mode.
 
 To reach one host service, list the host address with its ports. In allowlist mode it can be a `[network] allowed_domains` entry:
 
@@ -279,7 +280,14 @@ mode            = "allowlist"
 allowed_domains = ["github.com", "192.168.1.10:5432"]   # 192.168.1.10 is an address of this host
 ```
 
-In either mode it can be a `[[network.hosts]]` entry with `ports` (see [Static Host Entries](Static-Host-Entries)). An entry with no ports uses the global `[network] allowed_ports`; with neither, the address stays closed and Coi prints a warning. In allowlist mode with `allow_local_network_access` off (the default), a private `[[network.hosts]]` address with neither is refused at setup with an explanation instead. In allowlist mode a `[[network.hosts]]` entry whose ports (or, without them, the global `allowed_ports`) include 53 or 853 is refused at setup. An `allowed_domains` entry opens its ports (or, without them, the global `allowed_ports`) except 53 and 853; if no port is left, the address stays closed and Coi prints a warning. An `allowed_domains` name that resolves to a host address also stays closed: list the address itself. Coi logs a warning about it to the [session log](Session-Logs) with `coi shell`, once per host address; `coi run`, `coi container start` and `coi container launch` discard it, and there is none with `allow_host_access = true`.
+In either mode it can be a `[[network.hosts]]` entry with `ports` (see [Static Host Entries](Static-Host-Entries)). An entry with no ports uses the global `[network] allowed_ports`; with neither, the address stays closed. In allowlist mode with `allow_local_network_access` off (the default), a private `[[network.hosts]]` address with neither is refused at setup with an explanation instead. In allowlist mode a `[[network.hosts]]` entry whose ports (or, without them, the global `allowed_ports`) include 53 or 853 is refused at setup. An `allowed_domains` entry opens its ports (or, without them, the global `allowed_ports`) except 53 and 853; if no port is left, the address stays closed. An `allowed_domains` name that resolves to a host address also stays closed: list the address itself.
+
+Coi prints a warning for a host address that stays closed, and each of `coi shell`, `coi run`, `coi container start` and `coi container launch` prints it as it applies the rules:
+
+- An entry that names the address and opens no port on it. The ports that count are the entry's own, else the global `allowed_ports`; in allowlist mode 53 and 853 never count. Each entry is judged on its own.
+- An `allowed_domains` name that resolves to the address. Coi warns once per host address, and not at all when another entry already opens the address on at least one port. Such an entry is a literal `allowed_domains` entry for the exact address or its /32 - a wider CIDR does not count - or a `[[network.hosts]]` entry, on the ports that count above.
+
+With `[network] allow_host_access = true` neither warning is printed: the host then answers the container whatever the entries say (allowlist mode still blocks DNS to it). `coi shell` also keeps a printed warning in the [session log](Session-Logs). A warning from a later DNS refresh is never printed: `coi shell` logs it to the session log, and the other three commands log it nowhere.
 
 To let the container reach every service on the host, set `[network] allow_host_access` in trusted-scope config (`~/.coi/config.toml` or `$COI_CONFIG`):
 
