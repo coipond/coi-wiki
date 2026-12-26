@@ -65,7 +65,7 @@ Coi copies these files rather than bind-mounting live config directories. This m
 
 ### Network Isolation
 
-Network access is controlled by host-side nftables rules in Coi's own tables. The filter rules in the `ip coi` table (a forward-hook chain, plus an input chain for traffic to the host itself) are scoped by container IP address. In restricted, allowlist and none modes, Coi also adds two ingress chains to the `netdev coi` table, bound to the container's host-side veth. The IPv6 drop chain drops all IPv6 from the container. The boot block is temporary: it limits the container's traffic from right after the container starts until Coi's other rules are in place. Coi adds no boot block with `[network] use_sudo = false`, and in open and learn modes only `coi shell` adds it, when it can. See [nftables Setup](nftables-Setup#key-points). Five modes are available:
+Network access is controlled by host-side nftables rules in Coi's own tables. The filter rules in the `ip coi` table (a forward-hook chain, plus an input chain for traffic to the host itself) are scoped by container IP address. In restricted, allowlist and none modes, Coi also adds two ingress chains to the `netdev coi` table, bound to the container's host-side veth. The IPv6 drop chain drops all IPv6 from the container. Coi also keeps containers on the same bridge apart from each other with two per-container chains in the `bridge coi` table: one drops frames the bridge switches to or from the container's veth, and one drops packets the host routes back onto that bridge carrying the container's own address. The boot block is temporary: it limits the container's traffic from right after the container starts until Coi's other rules are in place. Coi adds no boot block with `[network] use_sudo = false`, and in open and learn modes only `coi shell` adds it, when it can. See [nftables Setup](nftables-Setup#key-points). Five modes are available:
 
 **`restricted` (default)** - Internet access is allowed, but by default all RFC1918 private network ranges and 100.64.0.0/10 (CGNAT, tailnets) are blocked. With these defaults, the container can reach public services but not your internal network, databases, CI systems, or other machines on your subnet. Cloud metadata endpoints (169.254.0.0/16) are also blocked by default. `[network] allow_local_network_access = true`, `block_private_networks = false` and `block_metadata_endpoint = false` change these blocks; a project config or project profile cannot weaken them (see [Restricted Mode](Network-Isolation#restricted-mode-default)). Connections to known C2/backdoor ports are flagged by security monitoring when it is enabled.
 
@@ -146,7 +146,8 @@ Host machine
 │
 └── nftables (Coi's own tables)
     ├── ip coi: filter rules applied per container IP
-    └── netdev coi: IPv6 drop and boot block on the container's host-side veth
+    ├── netdev coi: IPv6 drop and boot block on the container's host-side veth
+    └── bridge coi: keeps containers apart on their bridge
 ```
 
 ## What Coi Does Not Protect Against
