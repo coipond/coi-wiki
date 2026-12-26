@@ -50,7 +50,13 @@ The command exits non-zero when the file has no valid attestation from that work
 
 ## Step 2: Build the Container Image
 
-Coi needs a base container image before it can start sessions. This is a one-time step that downloads and configures the Ubuntu base image with your AI tool and Coi's monitoring components:
+Coi needs a base container image before it can start sessions. This is a one-time step that downloads and configures the Ubuntu base image with your AI tool and Coi's monitoring components.
+
+> **Note: Activate the `incus-admin` group**
+> Coi needs the `incus-admin` group active in your shell. If `coi build` says the group is not active yet, run `newgrp incus-admin` in this shell, or log out and back in on a Linux host.
+
+> **Note: Which AI tools are in the image**
+> The image installs Claude Code, opencode2, and pi. To use Codex CLI, omp, goose, or opencode (v1), add it to `[container.build] agents` in `~/.coi/config.toml` before you build and set `[tool] name` to it (Step 3); `agents` replaces the default set, e.g. `agents = ["claude", "codex"]`. See [Supported Tools](Supported-Tools) for the values.
 
 ```bash
 coi build
@@ -72,7 +78,9 @@ coi shell
 
 Coi creates an isolated container, mounts your project at `/workspace` inside it, starts tmux, and launches your AI tool. You are now inside the container with your AI assistant ready to use.
 
-The first session for a given project takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it is slow (the `dir` driver or an LVM pool without a thin pool) or nearly full (<5GB free or >80% used). Recreate a slow pool with a copy-on-write driver (zfs/btrfs; re-running `install.sh` sets one up when it can). Subsequent sessions on the same project are faster because Coi caches setup state.
+Coi runs Claude Code by default. If your Claude Code login is stored in files on the host, Coi copies it into a new container; otherwise Claude Code shows its login screen on first run. On macOS the login lives in the Keychain, which the VM cannot read, so expect that login screen there (see [Claude Auth on macOS](macOS-Setup-Guide#claude-auth-on-macos-keychain)). To use another tool, set `[tool] name` in your config; Codex CLI, omp, goose, and opencode (v1) must also be in the image (Step 2). See [Supported Tools](Supported-Tools) for the list and each tool's login.
+
+A session takes a few seconds to start. If startup takes tens of seconds instead, run `coi health` — a warning on the storage pool means it is slow (the `dir` driver or an LVM pool without a thin pool) or nearly full (<5GB free or >80% used). Recreate a slow pool with a copy-on-write driver (zfs/btrfs; re-running `install.sh` sets one up when it can).
 
 ## Step 4: Do Some Work
 
@@ -81,6 +89,11 @@ Inside the container, everything works as you would expect. Your AI tool can rea
 - Access your SSH keys or home directory on the host
 - Reach other machines on your local network
 - Modify git hooks, `.vscode/`, or other supply-chain-sensitive paths
+
+Two defaults surprise first-time users:
+
+- **Protected branches.** By default, git hooks in the container refuse commits on, and pushes to, `main` or `master`, so the agent works on a feature branch instead. Some cases are not refused — for example the first commit of a new repository, or a repository that sets its own hooks path (`core.hooksPath`, e.g. husky). Only your own config (not a project's) changes which branches are protected. See [Configuration → Protected Branches](Configuration#protected-branches).
+- **Permission prompts are bypassed.** Coi starts Claude Code, opencode, opencode2, Codex CLI, and goose so they run commands without asking. Set `[tool] permission_mode = "interactive"` to stop the bypass and turn each tool's own permission prompts back on (pi and omp ignore this). See [Supported Tools → Permission Mode](Supported-Tools#permission-mode).
 
 When you are done, end the session cleanly from inside the container:
 
@@ -133,13 +146,16 @@ persistent = true
 
 ```bash
 coi shell                 # container now survives exit
-coi attach                # reconnect to the same container later
+coi attach                # reconnect to the running session
 ```
+
+`coi attach` reattaches to the container's tmux session; with several sessions running, name the container (`coi attach <name>`). After `exit` that session is gone, so use `coi attach --bash` for a shell; after `close`, `coi shell` starts the container again. See [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
 
 ## What to Read Next
 
 Once you have a session working, the most useful next steps are:
 
+- [Supported Tools](Supported-Tools) - Pick your AI tool, log it in, and set its permission mode
 - [Configuration](Configuration) - Customize network mode, resource limits, environment variable forwarding, and mounts
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - Understand ephemeral vs. persistent sessions, slots, SSH agent forwarding, and aliases
 - [Network Isolation](Network-Isolation) - Choose the right network mode for your threat model
