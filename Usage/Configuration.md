@@ -69,7 +69,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure Coi for
 - Only the fields you set are overridden - everything else inherits from your user and system defaults
 - The file uses the same TOML format and sections as the user config
 - The `.coi/` directory can also contain build scripts, profile directories, and other project assets
-- Useful for teams: commit `.coi/` to the repo so every developer gets the same environment and resource limits without touching their personal config. A custom `[container] image` lives only in the Incus store of the machine that built it: the committed config or profile must also carry a `[container.build]` with a `script` or `commands`, and each developer builds the image locally (see [Image Management - Team Images](Image-Management#team-images))
+- Useful for teams: commit `.coi/` to the repo so every developer gets the same environment and resource limits without touching their personal config. A custom `[container] image` lives only in the Incus store of the machine that built it: committing the name does not give it to the others. To have Coi build it on each machine, the committed config or profile also needs a `[container.build]` with a `script` or `commands`, and each developer builds the image locally (see [Image Management - Team Images](Image-Management#team-images))
 
 > **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
 

@@ -39,7 +39,7 @@ coi image publish my-container my-custom-image --compression none
 coi image publish coi-abc12345-1 coi-rust --description "Coi with Rust toolchain"
 ```
 
-> **Note:** A published image is the container's whole filesystem as it is: Coi runs `incus publish` without removing anything from the container first. Tool credential files Coi copied into the container (when that happens: [Architecture and Security Model - Credential Handling](Architecture-and-Security-Model#credential-handling)) and any login made inside it end up in the image, and reach everyone the image is shared with. A `[container.build]` build copies no host files except the build script, so prefer a build script for images you share (see [Team Images](#team-images)). A `base` image that itself holds logins still passes them on.
+> **Note:** A published image is the container's whole filesystem as it is: Coi runs `incus publish` without removing anything from the container first. Tool credential files and `[[credentials]]` files Coi copied into the container (when that happens: [Architecture and Security Model - Credential Handling](Architecture-and-Security-Model#credential-handling)) and any login made inside it end up in the image, and reach everyone the image is shared with. A `[container.build]` build copies no host credentials or logins, so prefer a build script for images you share (see [Team Images](#team-images)). A `base` image that itself holds logins still passes them on.
 
 ## Delete Images
 
@@ -160,21 +160,23 @@ An image lives in the Incus store of the machine that built it, so committing on
 image = "team-nodejs-2024"
 
 [container.build]
+base = "coi-default"   # set here, so a member's own [container.build] base does not apply
 script = "build.sh"    # resolved to ./.coi/build.sh, relative to the config file
 ```
 
+Commit the script the config names, `./.coi/build.sh`:
+
 ```bash
-# ./.coi/build.sh (committed to the repo)
 #!/bin/bash
 apt-get update
-apt-get install -y nodejs npm
+apt-get install -y redis-server
 ```
 
-Each teammate builds the image on their own machine with a bare `coi build` in the project directory: it builds the image named by the project config, from its `[container.build]` (the full rules and the build-script limits: [Workflow 2: Profile with Build Script](#workflow-2-profile-with-build-script)). The build starts from `coi-default` (the default `base`) and does not build a missing `coi-default` first, so on a fresh machine run `coi build` once in a directory whose config sets no custom image.
+Each teammate builds the image on their own machine with a bare `coi build` in the project directory: it builds the image named by the project config, from its `[container.build]` (the full rules and the build-script limits: [Workflow 2: Profile with Build Script](#workflow-2-profile-with-build-script)). The build starts from `coi-default` (the committed `base`) and does not build a missing `coi-default` first, so on a fresh machine run `coi build` once in a directory whose project and user configs set no custom image.
 
-A teammate who runs `coi shell` or `coi run` before building gets the same build from the prompt: an interactive terminal asks `Image 'team-nodejs-2024' not found. Build it now?` and answering `y` builds the image from the committed config. Without a terminal the command fails and names the `coi build` command to run.
+A teammate who runs `coi shell` or `coi run` before building gets the same build from the prompt: an interactive terminal asks `Image 'team-nodejs-2024' not found. Build it now?` and answering `y` builds the image from the committed config when no profile is selected or the applied `[defaults]` profile sets no image; otherwise the build comes from that profile's own `[container.build]` (full rules: [Build Configuration in Project Config](#build-configuration-in-project-config)). Without a terminal the command fails and names the `coi build` command to run.
 
-A build skips an image that already exists. After you change `build.sh`, teammates rebuild with `coi build --force`; or commit a new image name (`team-nodejs-2025`) so everyone builds the new one.
+A build skips an image that already exists. After you change `build.sh`, teammates rebuild with `coi build --force`; or commit a new image name (`team-nodejs-2025`) so everyone builds the new one. A persistent container keeps the image it was created from until you recreate it: delete it with [`coi shutdown <name>`](Container-Operations#shut-down-containers) and start a new session (the new container does not keep the packages and services of the old one — see [What Gets Preserved](Container-Lifecycle-and-Sessions#what-gets-preserved)).
 
 ### Project-Specific Images
 
@@ -353,7 +355,8 @@ Create a `.mise.toml` in your project root to pin runtime versions per-project. 
 **Fix:**
 
 ```bash
-# Build the default image
+# Build the default image (in a directory whose project and user configs
+# set no custom image)
 coi build
 
 # Build a custom image set in a project config: run it in that project's directory
@@ -401,9 +404,10 @@ coi shell
 # Verify which image is configured
 coi health
 
-# Verify the custom image exists: it prints nothing; exit 0 = exists,
-# 1 = does not exist, 3 = the Incus check failed. `coi image list` without
-# --all lists only coi-default, so check a custom image by its own name.
+# Verify the custom image exists: exit 0 = exists, 1 = does not exist
+# (both print nothing), 3 = the Incus check failed (prints an error).
+# `coi image list` shows only coi-default in text mode without --all or
+# --prefix, so check a custom image by its own name.
 coi image exists your-custom-image
 
 # Re-build if needed: bare `coi build` in the project directory whose config
