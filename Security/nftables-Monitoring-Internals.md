@@ -34,12 +34,12 @@ ThreatEvent → Responder (pause/kill) + AuditLog
 **CRITICAL Level:**
 
 - **Metadata endpoint access** - `169.254.169.254` (cloud provider metadata)
-- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports), except a host and port you permitted explicitly and, in restricted and allowlist mode, a private address that the firewall does not allow on that port: the private network check runs first and rates it as private network access
+- **Suspicious ports** - 1234, 4444, 5555, 6666, 6667, 6697, 8080, 12345, 31337 (common C2/backdoor ports), except a host and port you permitted explicitly and, in restricted, allowlist and none mode, a private address that the firewall does not allow on that port: the private network check runs first and rates it as private network access
 
 **HIGH Level:**
 
 - **Private networks** - 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 (should be blocked by firewall), except a destination and port the container's firewall rules deliberately accept, such as a `[[network.hosts]]` LAN service, and except in `open` and `learn` mode, which allow LAN traffic; WARNING when the firewall rejects the attempt, HIGH for a burst or a TCP connection past its handshake
-- **Allowlist violations** - In allowlist mode, connections to an address outside the allowlist that the firewall does not allow on that port, except a private address, the metadata endpoint, or a suspicious port not permitted explicitly for that host, which an earlier check rates first; WARNING when the firewall rejects the attempt, HIGH for a burst or a TCP connection past its handshake
+- **Allowlist violations** - In allowlist and none mode, connections to an address outside the allowlist that the firewall does not allow on that port (in `none` mode the allowlist is empty, so every address counts as outside it), except a private address, the metadata endpoint, or a suspicious port not permitted explicitly for that host, which an earlier check rates first; WARNING when the firewall rejects the attempt, HIGH for a burst or a TCP connection past its handshake
 
 **WARNING Level:**
 
