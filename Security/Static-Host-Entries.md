@@ -68,7 +68,7 @@ A private-IP entry reaches a container on a *different* Incus bridge or subnet, 
 
 ## Security Monitoring
 
-With [security monitoring](Security-Monitoring) on, a connection to a host entry on one of its permitted ports is not reported as a private-network threat and does not pause the container - in restricted and allowlist mode alike, including entries added at runtime with `coi hosts add`. The monitors check against the container's live firewall rules, so the same holds for a LAN resolver pinned with `dns_servers`. A connection to any other port on that host is still blocked and still flagged, and the other checks still apply to the host. A known attack port (C2/backdoor port) is flagged unless it is in the entry's `ports`; an entry without `ports` gets no such exemption.
+With [security monitoring](Security-Monitoring) on, a connection to a host entry on one of its permitted ports is not reported as a private-network threat and does not pause the container - in restricted and allowlist mode alike, including entries added at runtime with `coi hosts add`. The monitors check against the container's live firewall rules, so the same holds for a LAN resolver pinned with `dns_servers`. The permit covers only the ports the firewall accepts on that host: a connection to any other port is still blocked, and the monitors' checks still apply to it (see [Security Monitoring](Security-Monitoring) for what they report). A known attack port (C2/backdoor port) is flagged unless it is in the entry's `ports`; an entry without `ports` gets no such exemption.
 
 ## Trusted Scope Only
 
