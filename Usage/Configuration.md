@@ -374,9 +374,9 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # tools that read credentials from disk rather than an env var
 # or a socket. Files are pushed (not mounted), chowned to the container user,
 # and optionally chmod'd; a missing host file is skipped with a log line.
-# Coi copies these files when it creates the container, on every `coi run`,
-# and on `coi shell --resume` (which needs a saved session of the tool). A
-# plain `coi shell` that reuses a container copies none of them.
+# Coi copies these files when `coi shell` creates a container, on every
+# `coi run`, and on `coi shell --resume` (which needs a saved session of the
+# tool). A plain `coi shell` that reuses a container copies none of them.
 # Reference a named bundle from Coi's built-in catalog (the same catalog
 # claude/opencode/pi use for their own credentials):
 # [[credentials]]
