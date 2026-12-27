@@ -137,7 +137,7 @@ Separately from the setup above, Coi runs its own Bedrock check that can stop `c
 
 The `settings.json` Coi reads is the same file step 1 edits.
 
-The documented `CLAUDE_CODE_USE_BEDROCK` switch does not trigger this check on its own — Coi keys only on `anthropic.apiProvider`. So the `env`-block setup in step 1 runs the check only if the same `settings.json` also has `anthropic.apiProvider = "bedrock"` (an earlier version of this page told readers to add that block); without that key Coi does not inspect the credentials, and Claude Code uses them through the mount.
+The documented `CLAUDE_CODE_USE_BEDROCK` switch does not trigger this check on its own — Coi keys only on `anthropic.apiProvider`. So the `env`-block setup in step 1 runs the check only if the same `settings.json` also has `anthropic.apiProvider = "bedrock"`; without that key Coi does not inspect the credentials, and Claude Code uses them through the mount.
 
 When the check does run, it runs inside the VM as the VM user and refuses to start unless:
 
