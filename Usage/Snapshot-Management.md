@@ -1,6 +1,8 @@
 # Snapshot Management
 
-Snapshots capture the complete state of a container at a point in time. Use them to checkpoint before a risky operation, roll back to a known-good state, or branch into experimental work from the same starting point.
+Snapshots capture the state of a container at a point in time. Use them to checkpoint before a risky operation, roll back to a known-good state, or branch into experimental work from the same starting point.
+
+The workspace is a host directory mounted into the container, not part of its disk. A snapshot does not hold workspace files, and restoring one does not revert them; use git for those. The same holds for every other host directory mounted into the container (extra mounts, some tools' session storage).
 
 Stateless snapshots (default) capture the filesystem — installed packages, configuration changes, and any state written to the container's disk. They are fast and sufficient for most use cases.
 
@@ -95,7 +97,7 @@ When you do not specify a container, Coi resolves it in this order:
 
 - **Restore requires stopped container** - Run `coi container stop <name>` first
 - **Destructive operations require confirmation** - Skip with `--force` flag
-- **Complete state capture** - Snapshots include container state and session data
+- **Container state capture** - Snapshots include container state and in-container session data; host-mounted paths (the workspace, extra mounts, the session storage of opencode, opencode2 and goose) are not captured
 - **Stateful snapshots** - Include process memory for live state preservation
 
 ## Use Cases
@@ -107,7 +109,7 @@ When you do not specify a container, Coi resolves it in this order:
 
 ## Best Practices
 
-1. **Snapshot before risky operations** - Create a checkpoint before applying large refactors, running migrations, or letting the AI make sweeping changes across many files
+1. **Snapshot before risky operations** - Create a checkpoint before operations that change the container's own state, such as installing toolchains or running migrations against an in-container database. Changes the AI makes to workspace files are not captured: commit to git before letting it rewrite many files
 
 2. **Prefer stateless unless you need exact process state** - Stateless snapshots are significantly faster and smaller; use `--stateful` only when you need to resume a specific mid-execution process state
 
@@ -115,7 +117,7 @@ When you do not specify a container, Coi resolves it in this order:
 
 4. **Clean up regularly** - Snapshots consume Incus storage pool space. Use `coi snapshot delete <name>` or `coi snapshot delete --all` to prevent accumulation
 
-5. **Snapshots are not a substitute for git** - Snapshots capture container state, not just workspace files. For code changes, commit to git; use snapshots for environment state (installed tools, build caches)
+5. **Snapshots are not a substitute for git** - Snapshots do not capture workspace files: the workspace is a host mount. For code changes, commit to git; use snapshots for environment state (installed tools, build caches)
 
 ## See Also
 
