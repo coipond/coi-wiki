@@ -380,9 +380,10 @@ coi health --verbose
 If a project `.coi/config.toml` (or a project-scoped profile under `./.coi/profiles/`) declares a mount whose host path resolves outside the workspace, it is now ignored at launch until you approve it:
 
 ```bash
-coi trust            # approve this workspace's out-of-workspace mounts/sockets
-coi trust --list     # see what's approved
-coi untrust          # revoke
+coi trust                       # approve this workspace's out-of-workspace mounts/sockets
+coi trust --profile <name>      # approve the entries a profile under ./.coi/profiles declares
+coi trust --list                # see what's approved
+coi untrust                     # revoke
 ```
 
 - Approval is pinned to a fingerprint of the approved mounts/sockets — if they change, you must re-approve.

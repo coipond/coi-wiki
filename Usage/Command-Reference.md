@@ -11,7 +11,7 @@ The commands `coi --help` lists and their subcommands, and what each does. Optio
 | `coi info` | Show detailed information about a saved session. | [Container Operations](Container-Operations#session-info) |
 | `coi build` | Build the Incus image for AI coding sessions. | [Image Management](Image-Management) |
 | `coi image list` | List images. The default text output reports only `coi-default`; `--all` adds every local image and `--prefix` lists aliases with a prefix. | [Image Management](Image-Management#list-images) |
-| `coi image publish` | Publish a container as an image and delete the container afterwards. A running container is stopped first. An ephemeral container is deleted by that stop, so nothing is published; a delete-protected one that is not ephemeral is kept and the command ends with an error, though the image is created. | [Image Management](Image-Management#publish-containers-as-images) |
+| `coi image publish` | Publish a container as an image; a successful publish deletes the container. | [Image Management](Image-Management#publish-containers-as-images) |
 | `coi image delete` | Delete an image by alias. | [Image Management](Image-Management#delete-images) |
 | `coi image exists` | Check if an image exists. | [Image Management](Image-Management#check-image-existence) |
 | `coi image info` | Show detailed image information: the `incus image info` output for an alias. | [Image Management](Image-Management#show-image-details) |
@@ -27,11 +27,11 @@ The commands `coi --help` lists and their subcommands, and what each does. Optio
 | `coi container running` | Check if a container is running. | [Container Operations](Container-Operations#check-status) |
 | `coi container mount` | Add a disk device to a container. | [Container Operations](Container-Operations#mount-directories) |
 | `coi container list` | List all containers as raw `incus list` output. `coi list` is the view with session info. | [Container Operations](Container-Operations#list-containers-1) |
-| `coi container info` | Show detailed container information: the `incus info` output. | [Container Operations](Container-Operations) |
+| `coi container info` | Show detailed container information: the `incus info` output. | [Container Operations](Container-Operations#container-info) |
 | `coi file push` | Push a file or directory into a container. | [File Transfer](File-Transfer#push-files-to-container) |
 | `coi file pull` | Pull a file or directory from a container. | [File Transfer](File-Transfer#pull-files-from-container) |
-| `coi kill` | Force stop and delete containers immediately. A persistent container is deleted too; a delete-protected one that is not ephemeral is stopped and kept. | [Container Operations](Container-Operations#kill-containers) |
-| `coi shutdown` | Gracefully stop and delete containers. A persistent container is deleted too; a delete-protected one that is not ephemeral is stopped and kept. `coi close` is an alias. | [Container Operations](Container-Operations#shut-down-containers) |
+| `coi kill` | Force stop and delete containers immediately. A persistent container is deleted too; a delete-protected one is stopped and kept, unless Incus deletes it on stop. | [Container Operations](Container-Operations#kill-containers) |
+| `coi shutdown` | Gracefully stop and delete containers. A persistent container is deleted too; a delete-protected one is stopped and kept, unless Incus deletes it on stop. `coi close` is an alias. | [Container Operations](Container-Operations#shut-down-containers) |
 | `coi freeze` | Freeze (pause) a running container. | [Container Operations](Container-Operations#freeze-containers) |
 | `coi unfreeze` | Unfreeze a frozen (paused) container. With no name it unfreezes every frozen Coi container. | [Security Monitoring](Security-Monitoring#unfreezing-paused-containers) |
 | `coi clean` | Clean up containers, sessions and orphaned resources. By default it deletes only stopped containers that are neither persistent nor delete-protected, and prunes old audit logs and stale lock files. | [Container Operations](Container-Operations#clean-up) |
@@ -63,7 +63,7 @@ The commands `coi --help` lists and their subcommands, and what each does. Optio
 | `coi logs` | Show session logs for a container. | [Session Logs](Session-Logs) |
 | `coi top` | Show per-container (or per-process) CPU, memory and IO usage. | [Resource Usage](Resource-Usage) |
 | `coi health` | Check system health and dependencies. | [System Health Check](System-Health-Check) |
-| `coi update` | Update Coi and its detection databases. With no subcommand it updates the binary and both databases. | [Updating Coi](Updating-Coi) |
+| `coi update` | Update Coi and its detection databases. | [Updating Coi](Updating-Coi) |
 | `coi update core` | Update Coi to the latest release. | [Updating Coi](Updating-Coi#updating-the-binary-coi-update-core) |
 | `coi update patterns` | Clone or update the GTFOBins and Sigma detection databases. | [Updating Coi](Updating-Coi#updating-the-detection-databases-coi-update-patterns) |
 | `coi completion` | Print the tab-completion script for `bash`, `zsh`, `fish` or `powershell`. | [Container Operations](Container-Operations#shell-completion) |

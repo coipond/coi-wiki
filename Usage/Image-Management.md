@@ -5,7 +5,7 @@ Advanced image operations for creating and managing custom Coi images.
 ## List Images
 
 ```bash
-# List Coi images
+# List Coi images (the text output reports only coi-default)
 coi image list
 
 # List all local images
@@ -32,7 +32,7 @@ coi image info coi-default
 
 ## Publish Containers as Images
 
-Convert a container into a reusable image. After a successful publish, Coi deletes the source container. A running container is stopped first, so an ephemeral container is deleted by that stop and nothing is published; a delete-protected container that is not ephemeral is kept and the command ends with an error, though the image is created:
+Convert a container into a reusable image. After a successful publish, Coi deletes the source container.
 
 ```bash
 # Publish container as image
@@ -47,6 +47,8 @@ coi image publish my-container my-custom-image --compression none
 # Create image from container with installed tools
 coi image publish coi-abc12345-1 coi-rust --description "Coi with Rust toolchain"
 ```
+
+A running container is stopped first. When Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`), that stop deletes it and nothing is published. A delete-protected container that Incus does not delete on stop is kept, and the command ends with an error, though the image is created.
 
 ## Delete Images
 
@@ -400,7 +402,7 @@ coi shell
 coi health
 
 # Verify the custom image exists
-coi image list
+coi image list --all
 
 # Re-build if needed
 coi build --profile your-profile
@@ -429,7 +431,7 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat
 
-4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down, unless it is ephemeral: that stop deletes it
+4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down, unless Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`): that stop deletes it
 
 5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
 
