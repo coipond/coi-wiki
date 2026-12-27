@@ -180,7 +180,7 @@ Each teammate builds the image on their own machine. On a fresh machine, build t
 coi build
 ```
 
-That builds `coi-default` unless your user config (`~/.coi/config.toml`) or the file named by `$COI_CONFIG` sets another image. If one does, comment out its `image` line and any `[container.build] base` meant for that custom image, run this build, then restore them. Then build the team image from the project directory:
+That builds `coi-default` unless your user config (`~/.coi/config.toml`) sets another image. If it does, comment out its `image` line and any `[container.build] base` meant for that custom image, run this build, then restore them. A file named by `$COI_CONFIG` overrides the project config, so if you use one, unset the variable for this project (see [Configuration Hierarchy](Configuration#configuration-hierarchy)). Then build the team image from the project directory:
 
 ```bash
 coi build
@@ -382,7 +382,7 @@ coi build --profile my-profile
 coi image exists coi-default
 ```
 
-The first command builds `coi-default` only when your user config and `$COI_CONFIG` set no custom image; if one does, see [Team Images](#team-images).
+The first command builds `coi-default` only when your user config sets no custom image; if it does, see [Team Images](#team-images).
 
 If running in a terminal, Coi prompts interactively and builds on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
 
