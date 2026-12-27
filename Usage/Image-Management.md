@@ -382,7 +382,7 @@ coi build --profile my-profile
 coi image exists coi-default
 ```
 
-The first command builds `coi-default` only when your user config sets no custom image; if it does, see [Team Images](#team-images).
+The first command builds `coi-default` only when your user config sets no custom image. If your user config sets one, see [Team Images](#team-images).
 
 If running in a terminal, Coi prompts interactively and builds on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
 
