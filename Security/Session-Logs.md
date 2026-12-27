@@ -31,7 +31,7 @@ coi logs coi-abc123-1 -f
 
 `coi logs` resolves the container the same way `coi monitor` does, in this order: the container name or [alias](Container-Lifecycle-and-Sessions#aliases-and-slots) you pass, then the `COI_CONTAINER` environment variable, then the current workspace (`--workspace`/`-w`, default `.`). An alias resolves only to a running container, so a stopped container is addressed by its name, by the workspace lookup, or through `COI_CONTAINER`. If more than one container belongs to the workspace, the command fails and lists them; pass the container name explicitly.
 
-If the name you pass to `coi logs` is not one Incus still lists (for example a deleted container), it fails with `container '<name>' not found`; read its logs from the files directly (see [Log File Locations](#log-file-locations)). If there is no name, no `COI_CONTAINER` and no container for the workspace, it fails with `no Coi containers found for current workspace - pass container name as argument`.
+If the name you pass is a `coi-...` container name Incus no longer lists (for example a deleted container), `coi logs` fails with `container '<name>' not found`; read its logs from the files directly (see [Log File Locations](#log-file-locations)). An alias with no running container, or any other unknown name, fails with `container or alias "<name>" not found — no running container matches`. With no name, no `COI_CONTAINER` and no container for the workspace, it fails with `no Coi containers found for current workspace - pass container name as argument`.
 
 ### Output Format
 
