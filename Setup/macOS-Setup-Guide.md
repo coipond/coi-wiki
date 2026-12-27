@@ -102,7 +102,7 @@ Coi runs inside the Linux VM. This guide uses IAM Identity Center (SSO): you sig
    }
    ```
 
-   Edit the copy Coi seeds the container from: the VM's `~/.claude/settings.json` if the VM's `~/.claude` already holds a Claude config file, otherwise your Mac's. (A `~/.claude/settings.json` you create in the VM makes Coi use the VM's Claude config and stop copying your Mac's other Claude settings and `~/.claude.json`.)
+   Edit the copy Coi seeds the container from: the VM's `~/.claude/settings.json` if the VM's `~/.claude` already holds a Claude config file, otherwise your Mac's — Coi reads your Mac's `~/.claude` only when your Mac home is shared into the VM (the default; with `COI_VM_SHARE` pointing elsewhere, edit the VM's). (A `~/.claude/settings.json` you create in the VM makes Coi use the VM's Claude config and stop copying your Mac's other Claude settings and `~/.claude.json`.)
 
 2. Open a shell in the VM (`limactl shell coi` for the default VM name; `colima ssh` or `orb shell -m coi-vm` for a hand-built VM). Install the AWS CLI in the VM if it is not there, then sign in with SSO. Pass `--use-device-code` to both commands (the VM has no browser), and name the profile `default` when the wizard asks:
 
@@ -137,14 +137,14 @@ Separately from the setup above, Coi runs its own Bedrock check that can stop `c
 
 The `settings.json` Coi reads is the same file step 1 edits.
 
-The documented `CLAUDE_CODE_USE_BEDROCK` switch does not trigger this check on its own — Coi keys on `anthropic.apiProvider`. With the `env`-block setup in step 1, Coi does not run the check at all: Claude Code uses the credentials through the mount and Coi does not inspect them.
+The documented `CLAUDE_CODE_USE_BEDROCK` switch does not trigger this check on its own — Coi keys only on `anthropic.apiProvider`. So the `env`-block setup in step 1 runs the check only if the same `settings.json` also has `anthropic.apiProvider = "bedrock"` (an earlier version of this page told readers to add that block); without that key Coi does not inspect the credentials, and Claude Code uses them through the mount.
 
 When the check does run, it runs inside the VM as the VM user and refuses to start unless:
 
 - the `aws` command is installed in the VM,
 - `~/.aws` exists in the VM user's home (the Mac's `/Users/<you>/.aws` does not count),
 - every `.json` file in the VM's `~/.aws/sso/cache` is readable by group or others — if `aws sso login` left them `600`, run `chmod 644 ~/.aws/sso/cache/*.json`,
-- `aws sts get-caller-identity` succeeds in the VM with no `--profile` option (so the credentials resolve under the `default` profile, or an `AWS_PROFILE` set where Coi starts), and
+- `aws sts get-caller-identity` succeeds in the VM with no `--profile` option (the credentials resolve there: the `default` profile, an `AWS_PROFILE`, or credentials in the environment Coi starts with), and
 - some configured mount's host path contains `.aws`.
 
 If `.aws` exists in both the VM home and the Mac home, Coi only warns that the two can drift out of sync, and only when the VM home is under `/home/lima`.
