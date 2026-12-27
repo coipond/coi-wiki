@@ -73,7 +73,7 @@ coi file push ./temp.json my-container-2:/workspace/data.json
 ## Notes
 
 - File ownership is preserved when possible
-- Use `-r` flag for recursive directory operations
+- Use `-r` (`--recursive`) for recursive directory operations
 - Push and pull take a container path without a leading `/` from the container root, with and without `-r`: `my-container:workspace/notes.txt` is `/workspace/notes.txt`. Absolute container paths are clearer
 - Works with both running and stopped containers
 
