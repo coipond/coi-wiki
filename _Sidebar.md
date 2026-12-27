@@ -11,6 +11,7 @@
 **Configuration & Usage**
 - [Best Practices](Best-Practices)
 - [Configuration](Configuration)
+- [Command Reference](Command-Reference)
 - [Profiles](Profiles)
 - [Supported Tools](Supported-Tools)
   - [Sandbox Context](Sandbox-Context)

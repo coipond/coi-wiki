@@ -15,6 +15,7 @@ Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI c
 ### Configuration and Usage
 - **[Best Practices](Best-Practices)** - Session modes, network selection, team workflows, and storage management
 - **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi/config.toml`, full reference, and environment variables
+- **[Command Reference](Command-Reference)** - Every `coi` command in one table, each with a link to the page that covers it
 - **[Profiles](Profiles)** - Self-contained profile directories with build scripts, context files, and full config bundling
 - **[Supported Tools](Supported-Tools)** - Claude Code, opencode, opencode2, Codex, pi, omp, goose, and tool selection
   - **[Sandbox Context](Sandbox-Context)** - The `~/SANDBOX_CONTEXT.md` / `.json` environment description and auto-context injection
