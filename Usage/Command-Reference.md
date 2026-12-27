@@ -56,8 +56,8 @@ The commands `coi --help` lists and what each does. Options, examples and advice
 | `coi profile delete` | Delete a profile. | [Profiles](Profiles#delete-a-profile) |
 | `coi schema profile` | Print the JSON Schema for profile `config.toml` files. | [Profiles](Profiles#json-schema) |
 | `coi validate profile` | Validate a profile `config.toml` against the Coi JSON Schema. | [Profiles](Profiles) |
-| `coi trust` | Approve the out-of-workspace mounts, forwarded sockets, credential and port entries and `allowed_domains` that a workspace's `.coi/config.toml` or a profile under its `.coi/profiles` declares. | [Configuration](Configuration#what-you-can-set-in-coiconfigtoml) |
-| `coi untrust` | Revoke a trust approval previously granted with `coi trust`. | [Configuration](Configuration#what-you-can-set-in-coiconfigtoml) |
+| `coi trust` | Approve the out-of-workspace mounts, forwarded sockets, credential and port entries and `allowed_domains` that a workspace's `.coi/config.toml` declares; a profile under its `.coi/profiles` needs `--profile`. | [Configuration](Configuration#what-you-can-set-in-coiconfigtoml) |
+| `coi untrust` | Revoke a trust approval previously granted with `coi trust`; a profile's approval needs the same `--profile`. | [Configuration](Configuration#what-you-can-set-in-coiconfigtoml) |
 | `coi monitor` | Show security monitoring for a container: one snapshot by default, `--watch N` repeats it. | [Audit Log](Audit-Log) |
 | `coi audit` | Read a session's audit records: policy decisions and threat events. By default it reads the host-side log; `--follow` streams live events. | [Audit Log](Audit-Log) |
 | `coi logs` | Show session logs for a container. | [Session Logs](Session-Logs) |
