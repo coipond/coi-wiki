@@ -343,7 +343,7 @@ While `[monitoring.nft] enabled` is off, these three checks do not run, so `jq` 
 
 ### Rules Not Cleaning Up
 
-Monitoring rules are removed when the session's container stops or is deleted. Before the fix in #882, a race in the session supervisor's teardown could occasionally leave them behind, and the next container given the same IP would inherit them.
+Monitoring rules are removed when the session's container stops or is deleted.
 
 If rules persist after a session ends, remove orphaned rules with:
 
@@ -478,4 +478,4 @@ Potential future improvements:
 - [nftables Wiki](https://wiki.nftables.org/)
 - [systemd Journal Documentation](https://www.freedesktop.org/software/systemd/man/systemd.journal-fields.html)
 - [go-systemd Library](https://github.com/coreos/go-systemd)
-- [Coi Security Monitoring](https://github.com/coipond/coi/wiki/Security-Monitoring)
+- [Security Monitoring](Security-Monitoring)
