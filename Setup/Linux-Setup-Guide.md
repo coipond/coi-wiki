@@ -59,10 +59,9 @@ These run without asking in any mode:
 - the storage pool; the storage step also installs the ZFS or btrfs packages it needs
 - the NetworkManager file (`/etc/NetworkManager/conf.d/99-coi-unmanaged.conf`, see [Nftables and Firewalld](#nftables-and-firewalld)), only when `/etc/NetworkManager/conf.d` exists and no active rule there already covers veths
 
-In non-interactive mode the script stops with exit 1 when Incus is missing, or a running Incus is older than 6.1 and was not upgraded:
+In non-interactive mode the script stops with exit 1 when Incus is missing, or a running Incus is older than 6.1 and was not upgraded. On non-apt distributions, and on apt releases with no Zabbly build, it stops even with `COI_ASSUME_YES=1`, so install Incus >= 6.1 first.
 
-- in a terminal it asks whether to continue instead
-- on non-apt distributions, and on apt releases with no Zabbly build, it stops even with `COI_ASSUME_YES=1`, so install Incus >= 6.1 first
+In interactive mode it asks whether to continue instead.
 
 The script runs its system changes through `sudo`: without a terminal the user running it needs passwordless sudo, and in a terminal sudo may still ask for a password.
 
