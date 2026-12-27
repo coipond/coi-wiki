@@ -140,7 +140,7 @@ Any section from the full config is valid in a project config:
 | `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
 
-`coi trust` approves the entries an untrusted project config gates: out-of-workspace mounts, forwarded sockets, credential and port entries, and `allowed_domains`. A project profile's own gated entries need `coi trust --profile <name>`. `coi trust --list` shows the approvals and their fingerprints; `coi untrust` revokes them, and `coi untrust --profile <name>` revokes a profile's.
+`coi trust` approves the entries an untrusted project config gates: out-of-workspace mounts, forwarded sockets, credential and port entries, and `allowed_domains`. The gated entries of a project profile need `coi trust --profile <name>`. `coi trust --list` shows the approvals of every workspace and their fingerprints; `coi untrust` revokes those of the current workspace, and with `--profile <name>` those granted for one of its project profiles.
 
 ## Full Config Reference
 
