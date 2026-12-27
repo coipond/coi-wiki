@@ -383,7 +383,8 @@ If a project `.coi/config.toml` (or a project-scoped profile under `./.coi/profi
 coi trust                       # approve this workspace's out-of-workspace mounts/sockets
 coi trust --profile <name>      # approve the entries a profile under ./.coi/profiles declares
 coi trust --list                # see what's approved
-coi untrust                     # revoke
+coi untrust                     # revoke this workspace's approvals
+coi untrust --profile <name>    # revoke the approval of one of its profiles
 ```
 
 - Approval is pinned to a fingerprint of the approved mounts/sockets — if they change, you must re-approve.
