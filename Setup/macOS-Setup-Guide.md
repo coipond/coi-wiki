@@ -96,7 +96,7 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
    - Your Mac home is shared into the VM (the default) and the VM's `~/.claude` holds none of Claude's config files (`.credentials.json`, `config.yml`, `settings.json`, `CLAUDE.md`): edit your Mac's `~/.claude/settings.json`. Don't create the file in the VM instead — that makes Coi use the VM's Claude config and stop copying your Mac's other Claude settings and `~/.claude.json`.
    - Otherwise: edit the VM's `~/.claude/settings.json`.
 
-   Add the form Claude Code documents — `CLAUDE_CODE_USE_BEDROCK=1` in the `env` block, plus `AWS_REGION`:
+   Add an `env` block with `CLAUDE_CODE_USE_BEDROCK` and `AWS_REGION`:
 
    ```json
    {
@@ -107,7 +107,7 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
    }
    ```
 
-2. Open a shell in the VM (the commands are in the note above). Install the AWS CLI if it is not there ([install guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)), then create an SSO profile and sign in. Pass `--use-device-code` to both commands (the VM has no browser), and name the profile `default` when the wizard asks, so the credentials work without a `--profile` option:
+2. Open a shell in the VM (the commands are in [One-Command Install](#one-command-install-install-macossh)). Install the AWS CLI if it is not there ([install guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)), then create an SSO profile and sign in. Pass `--use-device-code` to both commands (the VM has no browser), and name the profile `default` when the wizard asks, so the credentials work without a `--profile` option:
 
    ```bash
    aws configure sso --use-device-code
