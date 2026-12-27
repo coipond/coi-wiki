@@ -48,7 +48,7 @@ coi image publish my-container my-custom-image --compression none
 coi image publish coi-abc12345-1 coi-rust --description "Coi with Rust toolchain"
 ```
 
-A running container is stopped first. When Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`), that stop deletes it and nothing is published. A delete-protected container that Incus does not delete on stop is kept, and the command ends with an error, though the image is created.
+A running container is stopped first. When Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`), nothing is published. A delete-protected container that Incus does not delete on stop is kept, and the command ends with an error, though the image is created.
 
 ## Delete Images
 
@@ -431,7 +431,7 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat
 
-4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down, unless Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`): that stop deletes it
+4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down, unless Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`)
 
 5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
 
