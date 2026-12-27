@@ -30,7 +30,7 @@ When it creates the VM, the script does not start with less than 15 GiB free on 
 |---|---|
 | `install` (default) | Set up or update |
 | `status` | Show the VM and the `coi` command |
-| `uninstall` | Delete the VM (with all Coi containers and images in it) and the `coi` command; files in your home folder and Lima stay |
+| `uninstall` | Delete the VM — with all Coi containers, images, and the VM's `~/.coi` (config, profiles, saved sessions) — and the `coi` command; files in your Mac home and Lima itself stay |
 | `-y`, `--yes` | Do not stop to confirm the plan, e.g. `curl -fsSL <url> \| bash -s -- --yes` |
 | `--skip-build` | Do not run `coi build` at the end |
 | `-v`, `--verbose` | Show every command's output instead of spinners |
@@ -46,6 +46,8 @@ When it creates the VM, the script does not start with less than 15 GiB free on 
 | `COI_VM_SHARE` | your home folder |
 
 `COI_VERSION` picks the Coi release installed in the VM (default: the latest), `COI_BIN_DIR` where the Mac's `coi` command goes, and `COI_LOG_FILE` the log file.
+
+> **Coi's own files live in the VM.** The Mac's `coi` command runs Coi inside the VM, so Coi reads its config from `~/.coi/config.toml` **inside the VM** and saves its sessions under `~/.coi/sessions-*` there, not in your Mac home. Open a shell in the VM to edit them: `limactl shell coi` (Lima), `colima ssh` (Colima), or `orb shell -m coi-vm` (OrbStack). Your Mac home is shared into the VM at its own path (`/Users/<you>`), so a `~/.coi/config.toml` on the Mac is not the config Coi reads. This holds for Colima and OrbStack too: Coi always runs in the VM.
 
 To set up the VM by hand instead, see [Setup Instructions](#setup-instructions) (Colima) or [OrbStack](#orbstack).
 
@@ -77,94 +79,73 @@ coi health   # the "Network restriction" check must pass
 If — and only if — that check fails on your image, fall back to open mode. Without working nftables, open mode also needs `[network] block_metadata_endpoint = false`, which lets the container reach the cloud metadata range 169.254.0.0/16 (see [Open Mode](Network-Isolation#open-mode)):
 
 ```toml
-# ~/.coi/config.toml
+# ~/.coi/config.toml (inside the VM)
 [network]
 mode = "open"
 block_metadata_endpoint = false
 ```
 
-## AWS Bedrock on macOS/Colima
+## AWS Bedrock on macOS
 
-If you are using Claude via AWS Bedrock, Coi automatically validates your setup when running in Colima/Lima and prevents startup with helpful error messages if anything is misconfigured.
+Coi runs inside the Linux VM, so Claude Code reaches Amazon Bedrock with the AWS setup that is **inside the VM**: the `aws` command installed there and working credentials in the VM's `~/.aws`. The Mac's `~/.aws` is not what the container reads.
 
-### Common Issues and Fixes
+### Set it up
 
-**Issue 1: Dual .aws Directory Locations**
+1. Turn on Bedrock for Claude Code in `~/.claude/settings.json`, in the form Claude Code documents — `CLAUDE_CODE_USE_BEDROCK=1` in the `env` block, plus `AWS_REGION` and `AWS_PROFILE` as your account needs:
 
-Colima creates two `.aws` locations that can get out of sync:
+   ```json
+   {
+     "env": {
+       "CLAUDE_CODE_USE_BEDROCK": "1",
+       "AWS_REGION": "us-west-2"
+     }
+   }
+   ```
 
-- `/home/lima/.aws/` - Lima's VM home (where `~` expands inside Colima)
-- `/Users/<yourname>/.aws/` - macOS home (mounted via virtiofs)
+2. Open a shell in the VM (`limactl shell coi`; `colima ssh` or `orb shell -m coi-vm` for a hand-built VM). Install the AWS CLI in the VM if it is not there, then sign in with SSO:
 
-**Solution:** Pick one location and be consistent:
+   ```bash
+   aws configure sso
+   aws sso login --use-device-code
+   ```
 
-1. **Recommended:** Use macOS path `/Users/<yourname>/.aws/`
-2. Run `aws sso login` on your Mac (not inside Colima)
-3. Ensure it is mounted to containers (see below)
+   `--use-device-code` prints a URL and code you can open on any device, so the sign-in does not have to happen inside the VM.
 
-**Issue 2: Restrictive Permissions on SSO Cache**
+3. Mount the VM's `~/.aws` into the container. In the VM's `~/.coi/config.toml` (`~` is the VM home):
 
-AWS SSO creates cache files with permissions `-rw-------` (600), which become unreadable inside containers.
+   ```toml
+   [[mounts.default]]
+   host = "~/.aws"
+   container = "/home/code/.aws"
+   ```
 
-**Solution:** After running `aws sso login`, fix permissions:
+4. Start a session:
 
-```bash
-chmod 644 ~/.aws/sso/cache/*.json
-```
+   ```bash
+   coi shell
+   ```
 
-**Issue 3: .aws Not Mounted**
+### Coi's Bedrock check
 
-The container needs access to your AWS credentials.
+Separately from the setup above, Coi runs its own Bedrock check that can stop `coi shell` with an error. It runs only when all of these are true:
 
-**Solution:** Add to your config:
+- you are in a Lima or Colima VM (not OrbStack),
+- you ran `coi shell` (not `coi run`), and
+- the `settings.json` Coi reads has `anthropic.apiProvider = "bedrock"`.
 
-```toml
-# ~/.coi/config.toml
-[[mounts.default]]
-host = "~/.aws"
-container = "/home/code/.aws"
-```
+The `settings.json` Coi reads is the VM's `~/.claude/settings.json` when that folder already holds one of Claude's config files, otherwise the copy in the shared Mac home.
 
-### Complete Bedrock Setup Example
+The documented `CLAUDE_CODE_USE_BEDROCK` switch does not trigger this check on its own — Coi keys on `anthropic.apiProvider`. With the `env`-block setup in step 1, Coi does not run the check; you only need the credentials and the mount to be correct in the VM.
 
-1. Configure Bedrock in `~/.claude/settings.json`:
+When the check does run, it runs inside the VM as the VM user and refuses to start unless:
 
-```json
-{
-  "anthropic": {
-    "apiProvider": "bedrock",
-    "bedrock": {
-      "region": "us-west-2",
-      "profile": "default"
-    }
-  }
-}
-```
+- the `aws` command is installed in the VM,
+- `~/.aws` exists in the VM user's home (the Mac's `/Users/<you>/.aws` does not count),
+- every `.json` file in the VM's `~/.aws/sso/cache` is readable by group or others — if `aws sso login` left them `600`, run `chmod 644 ~/.aws/sso/cache/*.json`,
+- `aws sts get-caller-identity` succeeds in the VM, and
+- some configured mount's host path contains `.aws`.
 
-2. Set up AWS SSO (on macOS, not in Colima):
-
-```bash
-aws configure sso
-aws sso login
-chmod 644 ~/.aws/sso/cache/*.json
-```
-
-3. Configure mount in `~/.coi/config.toml`:
-
-```toml
-[[mounts.default]]
-host = "/Users/<yourname>/.aws"
-container = "/home/code/.aws"
-```
-
-4. Launch Coi:
-
-```bash
-colima ssh
-coi shell
-```
-
-Coi validates your setup and provides clear error messages if anything is missing or misconfigured.
+If `.aws` exists in both the VM home and the Mac home, Coi only warns that the two can drift out of sync, and only when the VM home is under `/home/lima`.
 
 ## Claude Auth on macOS (Keychain)
 
@@ -216,7 +197,7 @@ Make sure the variable is set in the shell that starts coi (inside the VM). When
 If you would rather not touch the Keychain, forward an API key instead — this sidesteps OAuth entirely:
 
 ```toml
-# ~/.coi/config.toml
+# ~/.coi/config.toml (inside the VM)
 [defaults]
 forward_env = ["ANTHROPIC_API_KEY"]
 ```
@@ -329,7 +310,7 @@ Both locations work: a workspace on the guest's own disk (fastest) or on the mac
 Rarely needed: the filesystem check covers the OrbStack/Colima/Lima shares, and even when the check misses, a start failing on idmapped mounts auto-recovers via the `raw.idmap` fallback. Keep it for a source the checks clear but that still cannot do idmapped mounts — symptoms are the start error `idmapping abilities are required but aren't supported on system` without recovery, or a workspace that mounts but is unwritable:
 
 ```toml
-# ~/.coi/config.toml
+# ~/.coi/config.toml (inside the VM)
 [incus]
 disable_shift = true
 ```
