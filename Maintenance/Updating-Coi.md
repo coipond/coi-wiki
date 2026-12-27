@@ -28,12 +28,12 @@ coi update patterns --dry-run  # print the git commands without running them
 1. Queries the GitHub releases API for the latest release.
 2. Compares the current version against the latest semantic version.
 3. Downloads the platform-appropriate binary (e.g. `coi-linux-amd64`).
-4. Verifies the SHA256 checksum against the release's `checksums.txt`.
+4. Verifies the SHA256 checksum against the release's `checksums.txt`; the Checksum verification bullet below says when the check is skipped.
 5. Atomically replaces the current binary (temp file + rename).
 
 - **Checksum verification**: when the release has `checksums.txt`, the downloaded binary is verified against its SHA256 checksum before the current binary is replaced; a failed `checksums.txt` download, a hash mismatch, or a missing line for the binary stops the update. Without the file, coi prints `Warning: No checksums.txt found in release, skipping verification.` and installs the binary unverified.
 - **Symlink-aware**: if `coi` is a symlink, the symlink target is resolved before replacement so existing symlinks keep working.
-- **Unwritable install directory**: once the install is confirmed (prompt or `--force`), if the binary directory is not writable by the current user (e.g. `/usr/local/bin`), Coi stops with an error and prints the exact command to re-run with `sudo` (`sudo coi update core --force --version <tag>`). Under the combined `coi update`, the run stops before the databases. The printed command updates only the binary: run `coi update patterns` afterwards to update them.
+- **Unwritable install directory**: when coi is about to install a release and the binary directory is not writable by the current user (e.g. `/usr/local/bin`), Coi stops with an error and prints the exact command to re-run with `sudo` (`sudo coi update core --force --version <tag>`). Under the combined `coi update`, the run stops before the databases. The printed command updates only the binary: run `coi update patterns` afterwards to update them.
 - **Dev build safety**: development builds (no version tag) cannot be version-compared. `coi update core` refuses to proceed and prints a warning; pass `--force` to install the latest release anyway.
 
 ## Updating the Detection Databases (`coi update patterns`)
