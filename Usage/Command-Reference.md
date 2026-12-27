@@ -1,6 +1,6 @@
 # Command Reference
 
-The commands `coi --help` lists and what each does. Options, examples and advice are on the pages linked from the table; `coi <command> --help` prints a command's own flags.
+The commands `coi --help` lists and their subcommands, and what each does. Options, examples and advice are on the pages linked from the table; `coi <command> --help` prints a command's own flags.
 
 | Command | What it does | Details |
 |---------|--------------|---------|
