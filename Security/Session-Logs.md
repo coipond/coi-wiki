@@ -29,7 +29,7 @@ coi logs coi-abc123-1 -f
 
 ### Auto-Detection
 
-`coi logs` resolves the container the same way `coi monitor` does, in this order: the container name or [alias](Container-Lifecycle-and-Sessions#aliases-and-slots) you pass, then the `COI_CONTAINER` environment variable, then the current workspace (`--workspace`/`-w`, default `.`). An alias resolves only to a running container, so a stopped container is addressed by its name, by the workspace lookup, or through `COI_CONTAINER`. If more than one container belongs to the workspace, the command fails and lists them; pass the container name explicitly. The resolved container has to exist: a name Incus no longer lists fails with `container '<name>' not found`, and no name, no `COI_CONTAINER` and no container for the workspace fails with `no Coi containers found for current workspace - pass container name as argument`.
+`coi logs` resolves the container the same way `coi monitor` does, in this order: the container name or [alias](Container-Lifecycle-and-Sessions#aliases-and-slots) you pass, then the `COI_CONTAINER` environment variable, then the current workspace (`--workspace`/`-w`, default `.`). An alias resolves only to a running container, so a stopped container is addressed by its name, by the workspace lookup, or through `COI_CONTAINER`. If more than one container belongs to the workspace, the command fails and lists them; pass the container name explicitly. The resolved container has to exist: `coi logs <name>` for a name Incus no longer lists fails with `container '<name>' not found`, and no name, no `COI_CONTAINER` and no container for the workspace fails with `no Coi containers found for current workspace - pass container name as argument`.
 
 ### Output Format
 
@@ -64,7 +64,7 @@ All background subsystem output is routed to the session log files:
 | Security monitoring errors (`OnError` callbacks) | `<container>.stderr.log` |
 | Security threat detections (`OnThreat` callbacks) | `<container>.stdout.log` |
 
-> **Note:** The old `~/.coi/logs/network-refresh-<container>.log` file is no longer created. All background goroutine output goes to `<container>.stdout.log` instead.
+> **Note:** coi writes no separate `~/.coi/logs/network-refresh-<container>.log` file; network-refresh messages go to the session logs — info to `<container>.stdout.log`, warnings and errors to `<container>.stderr.log`.
 
 ## See Also
 
