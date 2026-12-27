@@ -97,7 +97,7 @@ When you do not specify a container, Coi resolves it in this order:
 
 - **Restore requires stopped container** - Run `coi container stop <name>` first
 - **Destructive operations require confirmation** - Skip with `--force` flag
-- **Container state capture** - Snapshots include container state and in-container session data; host-mounted paths (the workspace, extra mounts, the session storage of opencode, opencode2 and goose) are not captured
+- **Container state capture** - Snapshots include container state and in-container session data; host-mounted paths (the workspace, extra mounts, the session storage of opencode, opencode2 and goose, and the `[[data_dirs]]` mounts of declared tools) are not captured
 - **Stateful snapshots** - Include process memory for live state preservation
 
 ## Use Cases
@@ -121,6 +121,6 @@ When you do not specify a container, Coi resolves it in this order:
 
 ## See Also
 
-- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How snapshots fit into session persistence
+- [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - Session save, resume, and slot management
 - [Container Operations](Container-Operations) - Related container management commands
-- [Configuration](Configuration) - Persistence mode and snapshot settings
+- [Configuration](Configuration) - Persistence mode
