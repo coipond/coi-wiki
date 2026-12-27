@@ -79,9 +79,7 @@ are given, `--json` wins over `--format text`.
 coi list --json
 coi health --json
 coi image list --json
-coi image info <image> --json
 coi container list --json
-coi container info <ctr> --json
 coi df --json
 coi snapshot list --json
 coi snapshot info <snap> --json

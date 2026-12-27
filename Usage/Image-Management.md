@@ -28,10 +28,6 @@ coi image list --json          # shorthand for --format json
 ```bash
 # Show details of one image
 coi image info coi-default
-
-# JSON output
-coi image info coi-default --format json
-coi image info coi-default --json        # shorthand for --format json
 ```
 
 ## Publish Containers as Images
