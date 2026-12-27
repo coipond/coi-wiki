@@ -11,7 +11,7 @@ The commands `coi --help` lists and their subcommands, and what each does. Optio
 | `coi info` | Show detailed information about a saved session. | [Container Operations](Container-Operations#session-info) |
 | `coi build` | Build the Incus image for AI coding sessions. | [Image Management](Image-Management) |
 | `coi image list` | List images. The default text output reports only `coi-default`; `--all` adds every local image and `--prefix` lists aliases with a prefix. | [Image Management](Image-Management#list-images) |
-| `coi image publish` | Publish a container as an image and delete the container afterwards. A running container is stopped first. An ephemeral container is deleted by that stop, so nothing is published; a delete-protected one is kept and the command ends with an error, though the image is created. | [Image Management](Image-Management#publish-containers-as-images) |
+| `coi image publish` | Publish a container as an image and delete the container afterwards. A running container is stopped first. An ephemeral container is deleted by that stop, so nothing is published; a delete-protected one that is not ephemeral is kept and the command ends with an error, though the image is created. | [Image Management](Image-Management#publish-containers-as-images) |
 | `coi image delete` | Delete an image by alias. | [Image Management](Image-Management#delete-images) |
 | `coi image exists` | Check if an image exists. | [Image Management](Image-Management#check-image-existence) |
 | `coi image info` | Show detailed image information: the `incus image info` output for an alias. | [Image Management](Image-Management#show-image-details) |
