@@ -239,6 +239,7 @@ host = "/Users/<you>/.claude.json"
 container = "/home/code/.claude.json"
 ```
 
+A `coi shell` that creates a container copies these entries in, and so does `coi shell --resume` (which needs a saved Claude session). A plain `coi shell` that reuses a container copies none of them, so a credential you add to the config after the container exists does not reach it on the next plain `coi shell`.
 
 ## Git Identity on macOS
 
@@ -264,7 +265,7 @@ colima start --cpu 4 --memory 8 --disk 50
 colima ssh
 
 # Inside the VM, install Incus from the Zabbly repository
-# (Ubuntu's own repo ships Incus 6.0.x, below Coi's required >= 6.1;
+# (Ubuntu 24.04 LTS and 26.04 LTS ship Incus 6.0.x, below Coi's required >= 6.1;
 #  follow the repo setup at https://github.com/zabbly/incus, then:)
 sudo apt update && sudo apt install -y incus
 sudo incus admin init --auto
