@@ -123,7 +123,7 @@ These are `coi health`'s own codes. Other commands use the codes in [Container O
 | **Networking** | Network bridge, IP forwarding, nft (mode-aware, with masquerade check), bridge forward rules (warns if FORWARD policy is DROP without bridge ACCEPT rules), iptables sudo, ufw conflict (warns if ufw's FORWARD DROP could block container traffic), Docker FORWARD policy (warns if Docker sets FORWARD to DROP), firewalld veth bloat (warns when dead veth registrations accumulate in firewalld zones — the ruleset grows quadratically; see [Troubleshooting](Troubleshooting#firewall-ruleset-grows-huge-firewalld--networkmanager)) |
 | **Storage** | Coi directory, sessions directory, disk space (warns if <5GB; on macOS, run through the `coi` command that [`install-macos.sh`](https://github.com/coipond/coi/blob/master/install-macos.sh) installs on the Mac, the check shows the Mac's free space when that command passes it into the VM (only when `limactl` supports `--preserve-env`) and it is less than the VM's, and then warns below 5GB of it), Incus storage pools (per-pool stats and **driver**; warns if <5GB free or >80% used, fails if <2GB free or >90% used; on macOS that `coi` command passes the Mac's free space into the VM when `limactl` supports `--preserve-env`, and a pool then warns at host free <5GB and fails at <2GB — the VM's disk is sparse, so the Mac's free space is the real limit; **warns on `dir`-driver pools** — every launch re-unpacks the whole image, ~5-6s per unpacked GB — **and on LVM pools without a thin pool**, which do a full logical-volume copy instead of a thin-provisioned clone; for the fix see [Troubleshooting](Troubleshooting#profiling-slow-startup)) |
 | **Configuration** | Config files, network mode, tool, git protected-branch guard |
-| **Status** | Running containers, saved sessions, orphaned resources (veth interfaces that Coi recorded for its containers, nft rules/chains, iptables bridge rules; see [Running Coi Next to Other Incus Containers](Container-Operations#running-coi-next-to-other-incus-containers)) |
+| **Status** | Running containers, saved sessions, orphaned resources (veth interfaces that Coi recorded for its containers — see [Running Coi Next to Other Incus Containers](Container-Operations#running-coi-next-to-other-incus-containers) — and, when `nft` is usable, nft rules/chains; the check does not look for orphaned iptables bridge rules; `coi clean --orphans` and `coi clean --all` find them) |
 | **Monitoring** | nftables availability, systemd journal access, libsystemd-dev (these three when NFT monitoring enabled), monitoring config, audit log directory, cgroup availability |
 | **Container Networking** | Container connectivity (DNS + HTTP to external host; see [Container Connectivity Details](#container-connectivity-details)), network restriction verification (confirms restricted mode blocks private networks), secret masking proof, host-credential isolation proof |
 | **Optional** | DNS resolution, process monitoring capability (with `--verbose`) |
@@ -188,8 +188,8 @@ Returns structured JSON with all check results, suitable for scripting and CI in
     }
   },
   "summary": {
-    "total": 27,
-    "passed": 27,
+    "total": 39,
+    "passed": 39,
     "warnings": 0,
     "failed": 0
   }
@@ -201,6 +201,8 @@ Returns structured JSON with all check results, suitable for scripting and CI in
 **Colima/Lima detection:** When running inside a Colima or Lima VM, the health check automatically detects this and shows `[colima]` (a VM whose hostname starts with `colima`) or `[lima]` in the OS info. If `nft` is not available or passwordless sudo is not configured, the nft check provides Colima-specific guidance (set `[network] mode = "open"` and `block_metadata_endpoint = false`). AppArmor is not available in Lima VMs, so the security posture check reports seccomp-only isolation.
 
 **Privileged profile detection:** If `security.privileged=true` is set on the default Incus profile, both the `privileged_profile` and `security_posture` checks fail. Fix with: `incus profile unset default security.privileged`
+
+**Config does not load:** when the configuration fails to load — including an invalid profile file, because `coi health` reads every profile — `coi health` without `--profile` runs its checks on the default config and does not print the load error; `coi health --profile <name>` exits `1` with `profile '<name>' not found` for any `<name>`, even one that exists and is valid (see [Container Operations - Exit Codes](Container-Operations#exit-codes)). On the run without `--profile`, the `Config loaded` row stays OK: the check only tests which config files exist, so it does not prove that any of them loaded. The row names the highest-priority config file that exists, or reads `Defaults only (no config files)` when none exists.
 
 **Host UID inside a `/etc/subuid` range:** if a `root:` line in `/etc/subuid` with a count above 1 holds your UID (e.g. a Google Cloud OS Login UID inside `root:1000000:1000000000`), Incus can't map the UID into the container. `coi shell` stops with an explanation instead of giving you an unwritable workspace, and `coi health` skips the secret-masking and credential-isolation probes with a warning naming the cause. Fix it by giving Incus a dedicated mapping for your UID, then restarting Incus:
 
