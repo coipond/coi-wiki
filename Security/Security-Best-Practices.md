@@ -14,7 +14,7 @@ Coi automatically mounts security-sensitive paths as read-only by default. This 
 | `.git/config` | Can set `core.hooksPath` to bypass hooks protection | Read-only mount |
 | `.git/config.worktree` | Per-worktree config sink (with `extensions.worktreeConfig`) — can plant filter/diff/textconv drivers or `core.hooksPath` | Read-only mount |
 | `.git/info/attributes` | Can name filter/textconv drivers that run on the host's next git operation | Read-only mount |
-| `.git/commondir` | Names the dir git reads config and hooks from | Read-only mount |
+| `.git/commondir` | Names the dir git reads config and hooks from ([How It Works](#how-it-works)) | Read-only mount |
 | `.husky` | Husky git hooks manager | Read-only mount |
 | `.vscode` | VS Code `tasks.json` can auto-execute, `settings.json` can inject shell args | Read-only mount |
 | `.coi` | Project Coi config — an agent could otherwise weaken the next session's settings | Read-only mount, when present |
@@ -68,7 +68,15 @@ A default run in a git repository that has a `.git/info` dir, none of the other 
 Protected paths (mounted read-only): 10
 ```
 
-The startup output gives only counts, also on the `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)). A protected path that a `secret_paths` mask covers has no device of its own, so it is not in `protected`; its mask is in `masked`. When `devices_unread` is `true`, the lists show the config instead: such a path, if it exists, is also in `protected`.
+The `Protected paths (mounted read-only):`, `Protected git common-dir paths (read-only):` and `Host-side immutable protection applied:` lines give counts only. To see each protected path, use `coi shell --json` (the `protected` list, see [Container Lifecycle and Sessions - JSON Output](Container-Lifecycle-and-Sessions#json-output---json)). A protected path that a `secret_paths` mask covers has no device of its own, so it is not in `protected`; its mask is in `masked`. When `devices_unread` is `true`, the lists show the config instead: such a path, if it exists, is also in `protected`.
+
+If a protected `commondir` file names a dir other than its own git dir, Coi keeps the file as it is and warns about it at launch:
+
+```text
+Warning: unexpected git commondir, kept as it is; check it: .git/commondir -> /home/you/elsewhere/.git
+```
+
+`coi run` prints this line as it is; `coi shell` prefixes it with `[setup] `. Several findings are joined into one line with `, `. The file is shown relative to the workspace, or as an absolute path when it sits in the git common dir of a linked worktree workspace. The dir shown is the resolved target; when it does not resolve (for example it does not exist), it is shown unresolved, a relative one with the git dir's path in front. Coi checks the `commondir` of the root `.git`, of each submodule or nested git dir it finds at launch, and, when the workspace is a linked worktree, of its git common dir and the submodule git dirs under it. A `commondir` that is not in the protected list is not checked — for example one listed in `writable_paths`, or any `commondir` when `disable_protection = true`. It skips `worktrees/<name>/commondir` of a linked worktree: git writes that file there and it normally names another dir. It also skips a file that is absent, empty, Coi's `./` placeholder, one Coi cannot read, or one naming the git dir itself, also through a symlink. The session starts normally; the warning only asks you to check the file.
 
 ### Parent Dirs Are Pinned
 
