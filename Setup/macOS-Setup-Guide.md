@@ -93,8 +93,8 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
 
 1. Turn on Bedrock for Claude Code in its `settings.json`. Coi copies one `settings.json` into the container — pick the right one:
 
-   - Your Mac home is shared into the VM (the default) and the VM's `~/.claude` holds none of Claude's config files (`.credentials.json`, `config.yml`, `settings.json`, `CLAUDE.md`): edit your Mac's `~/.claude/settings.json`.
-   - Otherwise: edit the VM's `~/.claude/settings.json`. Creating it in the VM makes Coi use the VM's Claude config and stop copying your Mac's other Claude settings and `~/.claude.json`.
+   - Your Mac home is shared into the VM (the default) and the VM's `~/.claude` holds none of Claude's config files (`.credentials.json`, `config.yml`, `settings.json`, `CLAUDE.md`): edit your Mac's `~/.claude/settings.json`. Don't create the file in the VM instead — that makes Coi use the VM's Claude config and stop copying your Mac's other Claude settings and `~/.claude.json`.
+   - Otherwise: edit the VM's `~/.claude/settings.json`.
 
    Add the form Claude Code documents — `CLAUDE_CODE_USE_BEDROCK=1` in the `env` block, plus `AWS_REGION`:
 
@@ -131,7 +131,7 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
    coi shell
    ```
 
-   If a persistent container already exists for this workspace, recreate it: a plain `coi shell` reuses it and does not pick up the new mount or config (see [Mounting Additional Files](Configuration#mounting-additional-files)).
+   If a persistent container already exists for this workspace, recreate it: a plain `coi shell` reuses it and does not pick up the new mount (see [Mounting Additional Files](Configuration#mounting-additional-files)).
 
 ### Coi's Bedrock Check
 
