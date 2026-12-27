@@ -23,8 +23,8 @@ Switch to persistent only when you have invested setup time in the container (in
 
 Use `coi snapshot create` when:
 
-- You are about to let the AI make sweeping changes and want a rollback point — for workspace files, commit to git first: snapshots do not capture them
-- You want to branch — try two different approaches from the same starting state; a restore returns only the container state, not the workspace
+- You are about to let the AI make sweeping changes to the container's own state (installed tools, build caches) and want a rollback point
+- You want to branch container state — try two different approaches from the same starting state
 - You have spent significant time building up container state (compiled deps, mise installs) and do not want to lose it
 
 Use `coi shell --resume` when:
@@ -32,7 +32,7 @@ Use `coi shell --resume` when:
 - You want to continue an interrupted conversation
 - The container state does not matter — only the AI context does
 
-Snapshots persist the full container disk state — not the workspace, which is a host mount. `--resume` restores only the AI tool's conversation history in a fresh container.
+Snapshots persist the full container disk state — not the workspace, which is a host directory mounted into the container. `--resume` restores only the AI tool's conversation history in a fresh container.
 
 ## Network Mode Selection
 
