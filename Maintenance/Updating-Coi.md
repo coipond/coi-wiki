@@ -33,7 +33,7 @@ coi update patterns --dry-run  # print the git commands without running them
 
 - **Checksum verification**: when the release has `checksums.txt`, the downloaded binary is verified against its SHA256 checksum before the current binary is replaced; a failed `checksums.txt` download, a hash mismatch, or a missing line for the binary stops the update. Without the file, coi prints `Warning: No checksums.txt found in release, skipping verification.` and installs the binary unverified.
 - **Symlink-aware**: if `coi` is a symlink, the symlink target is resolved before replacement so existing symlinks keep working.
-- **Unwritable install directory**: when coi is about to install a release and the binary directory is not writable by the current user (e.g. `/usr/local/bin`), Coi stops with an error and prints the exact command to re-run with `sudo` (`sudo coi update core --force --version <tag>`). Under the combined `coi update`, the run stops before the databases. The printed command updates only the binary: run `coi update patterns` afterwards to update them.
+- **Unwritable install directory**: when Coi is about to install a release and the binary directory is not writable by the current user (e.g. `/usr/local/bin`), it stops with an error and prints the exact command to re-run with `sudo` (`sudo coi update core --force --version <tag>`). Under the combined `coi update`, the run stops before the databases. The printed command updates only the binary: run `coi update patterns` afterwards to update them.
 - **Dev build safety**: development builds (no version tag) cannot be version-compared. `coi update core` refuses to proceed and prints a warning; pass `--force` to install the latest release anyway.
 
 ## Updating the Detection Databases (`coi update patterns`)
@@ -42,8 +42,6 @@ The combined `coi update` also refreshes the two databases the security monitor 
 
 - **GTFOBins**: the reverse-shell / privilege-escalation binary database.
 - **Sigma**: the `rules/linux/process_creation/` rule subtree (pulled as a sparse, blobless checkout, ~300 KB).
-
-The binary step also ends without an error when you are already on the latest version, when you decline the confirmation prompt, or on a development build without `--force`: the combined run updates the databases in those cases too.
 
 On first run each repository is cloned from its configured source; on later runs coi fetches the latest upstream commit (`git fetch --depth=1 origin HEAD`) and resets the clone to it (`git reset --hard FETCH_HEAD`), so local changes in the clone are discarded. Source URLs and local directories live in `~/.coi/config.toml`:
 
@@ -56,6 +54,8 @@ sigma_dir       = "~/.coi/sigma"
 ```
 
 `gtfobins_dir` and `sigma_dir` are honored from trusted config only (`~/.coi/config.toml` or the file `$COI_CONFIG` points at): a project's `.coi/config.toml` cannot point the monitor's rule databases at a directory of its choice.
+
+The binary step also ends without an error when you are already on the latest version, when you decline the confirmation prompt, or on a development build without `--force`: the combined run updates the databases in those cases too.
 
 > **With the security monitor enabled, containers started after the update use the updated databases.** Running containers, and new sessions that reuse them, keep the previous ones until they stop: to apply the update to a running container, [stop it](Container-Lifecycle-and-Sessions#stopping-containers) and relaunch it. Use `coi update patterns --dry-run` to preview the exact `git` commands without running them.
 
