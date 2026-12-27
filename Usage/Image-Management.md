@@ -32,7 +32,7 @@ coi image info coi-default
 
 ## Publish Containers as Images
 
-Convert a container into a reusable image. After a successful publish, Coi deletes the source container. A delete-protected container is kept and the command ends with an error, though the image is created:
+Convert a container into a reusable image. After a successful publish, Coi deletes the source container. A running container is stopped first, so an ephemeral container is deleted by that stop and nothing is published; a delete-protected container is kept and the command ends with an error, though the image is created:
 
 ```bash
 # Publish container as image
