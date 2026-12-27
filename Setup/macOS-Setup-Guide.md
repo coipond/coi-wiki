@@ -47,7 +47,7 @@ When it creates the VM, the script does not start with less than 15 GiB free on 
 
 `COI_VERSION` picks the Coi release installed in the VM (default: the latest), `COI_BIN_DIR` where the Mac's `coi` command goes, and `COI_LOG_FILE` the log file.
 
-> **Coi's own files live in the VM.** The Mac's `coi` command runs Coi inside the VM, so Coi's **user config** is `~/.coi/config.toml` **inside the VM** and its sessions are saved under `~/.coi/sessions-*` there, not in your Mac home. Open a shell in the VM to edit them: `limactl shell coi` (the default VM name; `COI_VM_NAME` changes it), `colima ssh` (Colima), or `orb shell -m coi-vm` (OrbStack). By default your Mac home is shared into the VM at its own path (`/Users/<you>`) — `COI_VM_SHARE` shares another folder — so a `~/.coi/config.toml` in your Mac home is not Coi's user config. This holds for Colima and OrbStack too: Coi always runs in the VM.
+> **Note: Coi's own files live in the VM.** The Mac's `coi` command runs Coi inside the VM, so Coi's user config is `~/.coi/config.toml` in the VM, not the one in your Mac home, and it saves sessions under `~/.coi/sessions-*` there. To edit the config, open a shell in the VM: `limactl shell coi` (the default VM name; `COI_VM_NAME` changes it), `colima ssh` (Colima), or `orb shell -m coi-vm` (OrbStack).
 
 To set up the VM by hand instead, see [Setup Instructions](#setup-instructions) (Colima) or [OrbStack](#orbstack).
 
@@ -87,11 +87,16 @@ block_metadata_endpoint = false
 
 ## AWS Bedrock on macOS
 
-Coi runs inside the Linux VM. This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside the VM**, which saves credentials in the VM's `~/.aws`, and you mount that folder into the container so Claude Code can use it. (To use a Bedrock API key instead, which needs no `~/.aws`, see [Configuration](Configuration).)
+This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside the VM**, which saves credentials in the VM's `~/.aws`, and you mount that folder into the container so Claude Code can use it. To use a Bedrock API key instead of SSO credentials — `AWS_BEARER_TOKEN_BEDROCK`, which needs no `~/.aws` — see [Configuration](Configuration#full-config-reference).
 
-### Set it up
+### Set It Up
 
-1. Turn on Bedrock for Claude Code in `~/.claude/settings.json`, in the form Claude Code documents — `CLAUDE_CODE_USE_BEDROCK=1` in the `env` block, plus `AWS_REGION` (and `AWS_PROFILE` if your AWS profile is not named `default`):
+1. Turn on Bedrock for Claude Code in its `settings.json`. Coi copies one `settings.json` into the container — pick the right one:
+
+   - Your Mac home is shared into the VM (the default) and the VM's `~/.claude` holds none of Claude's config files (`.credentials.json`, `config.yml`, `settings.json`, `CLAUDE.md`): edit your Mac's `~/.claude/settings.json`.
+   - Otherwise: edit the VM's `~/.claude/settings.json`. Creating it in the VM makes Coi use the VM's Claude config and stop copying your Mac's other Claude settings and `~/.claude.json`.
+
+   Add the form Claude Code documents — `CLAUDE_CODE_USE_BEDROCK=1` in the `env` block, plus `AWS_REGION`:
 
    ```json
    {
@@ -102,20 +107,19 @@ Coi runs inside the Linux VM. This guide uses IAM Identity Center (SSO): you sig
    }
    ```
 
-   Edit the copy Coi seeds the container from: the VM's `~/.claude/settings.json` if the VM's `~/.claude` already holds a Claude config file, otherwise your Mac's — Coi reads your Mac's `~/.claude` only when your Mac home is shared into the VM (the default; with `COI_VM_SHARE` pointing elsewhere, edit the VM's). (A `~/.claude/settings.json` you create in the VM makes Coi use the VM's Claude config and stop copying your Mac's other Claude settings and `~/.claude.json`.)
-
-2. Open a shell in the VM (`limactl shell coi` for the default VM name; `colima ssh` or `orb shell -m coi-vm` for a hand-built VM). Install the AWS CLI in the VM if it is not there, then sign in with SSO. Pass `--use-device-code` to both commands (the VM has no browser), and name the profile `default` when the wizard asks:
+2. Open a shell in the VM (the commands are in the note above). Install the AWS CLI if it is not there ([install guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)), then create an SSO profile and sign in. Pass `--use-device-code` to both commands (the VM has no browser), and name the profile `default` when the wizard asks, so the credentials work without a `--profile` option:
 
    ```bash
    aws configure sso --use-device-code
    aws sso login --use-device-code
    ```
 
-   `--use-device-code` prints a URL and code you can open on any device, so the sign-in does not have to happen inside the VM. Naming the profile `default` means the credentials work without a `--profile` option — how Claude Code and Coi's check below use them.
+   `aws configure sso` creates the profile and signs you in; `aws sso login` refreshes that sign-in when it expires.
 
 3. Mount the VM's `~/.aws` into the container. In the VM's `~/.coi/config.toml` (`~` is the VM home):
 
    ```toml
+   # ~/.coi/config.toml (inside the VM)
    [[mounts.default]]
    host = "~/.aws"
    container = "/home/code/.aws"
@@ -127,24 +131,18 @@ Coi runs inside the Linux VM. This guide uses IAM Identity Center (SSO): you sig
    coi shell
    ```
 
-### Coi's Bedrock check
+   If a persistent container already exists for this workspace, recreate it: a plain `coi shell` reuses it and does not pick up the new mount or config (see [Mounting Additional Files](Configuration#mounting-additional-files)).
 
-Separately from the setup above, Coi runs its own Bedrock check that can stop `coi shell` with an error. It runs only when all of these are true:
+### Coi's Bedrock Check
 
-- you are in a Lima or Colima VM (not OrbStack),
-- you ran `coi shell` (not `coi run`), and
-- the `settings.json` Coi reads has `anthropic.apiProvider = "bedrock"`.
+Separately from the setup above, Coi runs its own Bedrock check that can stop `coi shell` with an error. The setup above does not by itself trigger it: the check needs `anthropic.apiProvider = "bedrock"` in the `settings.json` Coi reads (the same file step 1 edits), and the `env` block does not set that key. It also runs only in a Lima or Colima VM (not OrbStack) and only on `coi shell` (not `coi run`).
 
-The `settings.json` Coi reads is the same file step 1 edits.
-
-The documented `CLAUDE_CODE_USE_BEDROCK` switch does not trigger this check on its own — Coi keys only on `anthropic.apiProvider`. So the `env`-block setup in step 1 runs the check only if the same `settings.json` also has `anthropic.apiProvider = "bedrock"`; without that key Coi does not inspect the credentials, and Claude Code uses them through the mount.
-
-When the check does run, it runs inside the VM as the VM user and refuses to start unless:
+When it runs, it runs inside the VM as the VM user and refuses to start unless:
 
 - the `aws` command is installed in the VM,
 - `~/.aws` exists in the VM user's home (the Mac's `/Users/<you>/.aws` does not count),
 - every `.json` file in the VM's `~/.aws/sso/cache` is readable by group or others — if `aws sso login` left them `600`, run `chmod 644 ~/.aws/sso/cache/*.json`,
-- `aws sts get-caller-identity` succeeds in the VM with no `--profile` option (the credentials resolve there: the `default` profile, an `AWS_PROFILE`, or credentials in the environment Coi starts with), and
+- `aws sts get-caller-identity` succeeds in the VM with no `--profile` option (the `default` profile, an `AWS_PROFILE`, or credentials in the environment Coi starts with), and
 - some configured mount's host path contains `.aws`.
 
 If `.aws` exists in both the VM home and the Mac home, Coi only warns that the two can drift out of sync, and only when the VM home is under `/home/lima`.
