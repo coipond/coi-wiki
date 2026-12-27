@@ -1,20 +1,20 @@
 # Command Reference
 
-Every `coi` command and what it does. Options, examples and advice are on the linked pages. `coi <command> --help` prints a command's own flags.
+The commands `coi --help` lists and what each does. Options, examples and advice are on the pages linked from the table; `coi <command> --help` prints a command's own flags.
 
 | Command | What it does | Details |
 |---------|--------------|---------|
 | `coi shell` | Start an interactive AI coding session. Running `coi` with no arguments does the same. | [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) |
 | `coi run` | Run a command, the workspace run script, or a headless agent prompt in a sandboxed container. | [Container Operations](Container-Operations#running-sessions-non-interactively-coi-run); prompt mode: [Headless Orchestration](Headless-Orchestration) |
 | `coi attach` | Attach to a running AI coding session. | [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) |
-| `coi list` | List active containers and saved sessions. | [Container Operations](Container-Operations#list-containers) |
+| `coi list` | List active Coi containers. `--all` also shows saved sessions. | [Container Operations](Container-Operations#list-containers) |
 | `coi info` | Show detailed information about a saved session. | [Container Operations](Container-Operations#session-info) |
 | `coi build` | Build the Incus image for AI coding sessions. | [Image Management](Image-Management) |
-| `coi image list` | List available images. | [Image Management](Image-Management#list-images) |
-| `coi image publish` | Publish a container as an image. A running container is stopped first, and the container is deleted after a successful publish. | [Image Management](Image-Management#publish-containers-as-images) |
+| `coi image list` | List images. The default text output reports only `coi-default`; `--all` adds every local image and `--prefix` lists aliases with a prefix. | [Image Management](Image-Management#list-images) |
+| `coi image publish` | Publish a container as an image. A running container is stopped first and the container is deleted after the publish; a delete-protected one is kept and the command ends with an error. | [Image Management](Image-Management#publish-containers-as-images) |
 | `coi image delete` | Delete an image by alias. | [Image Management](Image-Management#delete-images) |
 | `coi image exists` | Check if an image exists. | [Image Management](Image-Management#check-image-existence) |
-| `coi image info` | Show detailed image information. | [Image Management](Image-Management) |
+| `coi image info` | Show detailed image information: the `incus image info` output for an alias. | [Image Management](Image-Management#show-image-details) |
 | `coi image cleanup` | Delete old image versions, keeping only the N most recent. | [Image Management](Image-Management#clean-up-old-versions) |
 | `coi container launch` | Launch a new container from an image. | [Container Operations](Container-Operations#launch-containers) |
 | `coi container start` | Start a stopped container. | [Container Operations](Container-Operations#startstopdelete) |

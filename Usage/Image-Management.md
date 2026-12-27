@@ -21,9 +21,22 @@ coi image list --json          # shorthand for --format json
 
 `--format json` (or `--json`) prints an indented JSON array of objects with `fingerprint` (string), `aliases` (array of alias names), `size` (bytes) and `created_at` (RFC 3339 string). JSON mode lists every local image that has at least one alias, not only Coi images; `--prefix` keeps only the aliases starting with it and drops images left with no matching alias. With no matching image the output is `null`. `--all` has no effect in JSON mode.
 
+## Show Image Details
+
+`coi image info <alias>` prints what `incus image info` reports for that image alias:
+
+```bash
+# Show details of one image
+coi image info coi-default
+
+# JSON output
+coi image info coi-default --format json
+coi image info coi-default --json        # shorthand for --format json
+```
+
 ## Publish Containers as Images
 
-Convert a container into a reusable image. After a successful publish, Coi deletes the source container:
+Convert a container into a reusable image. After a successful publish, Coi deletes the source container. A delete-protected container is kept and the command ends with an error, though the image is created:
 
 ```bash
 # Publish container as image
