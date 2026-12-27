@@ -239,6 +239,7 @@ host = "/Users/<you>/.claude.json"
 container = "/home/code/.claude.json"
 ```
 
+A new container gets these entries at creation, and `coi shell --resume` copies them in (it needs a saved Claude session). A plain `coi shell` that reuses a container copies none of them, so a credential you add to the config after the container exists does not reach it on the next plain `coi shell`.
 
 ## Git Identity on macOS
 
