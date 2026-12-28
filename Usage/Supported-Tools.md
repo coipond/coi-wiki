@@ -22,6 +22,8 @@ name = "claude"
 **Configuration:**
 
 - Config directory: `~/.claude/`
+- Host files seeded into the container: `.credentials.json`, `config.yml`, `settings.json`, `CLAUDE.md`, each one copied when the host has it. Coi merges its own sandbox settings into the container's `settings.json`, so the `hooks` entries of the host file arrive with it. When the host `settings.json` is not valid JSON, Coi writes the sandbox settings alone.
+- Coi does not copy `~/.claude/hooks/`, so a hook command that names a script under it has no script to run in the container. Claude Code treats a hook that fails to start as a non-blocking error: the action goes ahead, and a `PreToolUse` hook leaves a `<hook name> hook failed` notice in the transcript. Claude Code blocks the action instead when the hook sets `onFailure` to `"block"`, or when the command exits 2 on an event that can block it, such as `PreToolUse` (a missing script run through `python3` exits 2). Coi prints no warning for a missing hook script. To share the host's scripts or keep hooks in the repo, see [Configuration - Mounting Additional Files](Configuration#mounting-additional-files).
 - Session storage: `~/.coi/sessions-claude/`
 - Resume: `coi shell --resume` (auto-continues last conversation)
 

@@ -611,9 +611,9 @@ container = "/home/code/.config/opencode/agents"
 readonly = true
 ```
 
-**Mounting Claude Code commands and plugins:**
+**Mounting Claude Code commands, plugins and hooks:**
 
-Coi copies essential Claude config files (credentials, settings) automatically (a plain `coi shell` that reuses a container copies them only while the container has none of Claude's config files yet), but custom subdirectories like `commands` and `plugins` are not included by default. Mount them individually as read-only for security:
+Coi copies essential Claude config files (credentials, settings) automatically (a plain `coi shell` that reuses a container copies them only while the container has none of Claude's config files yet), but custom subdirectories like `commands`, `plugins` and `hooks` are not included by default. Mount them individually as read-only for security:
 
 ```toml
 [[mounts.default]]
@@ -625,9 +625,18 @@ readonly = true
 host = "~/.claude/plugins"
 container = "/home/code/.claude/plugins"
 readonly = true
+
+[[mounts.default]]
+host = "~/.claude/hooks"
+container = "/home/code/.claude/hooks"
+readonly = true
 ```
 
 **Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/coipond/coi/issues/260) for background on this pattern.
+
+The host `~/.claude/settings.json` is copied, so its `hooks` entries reach the container, but the scripts they name do not, so a hook that points into `~/.claude/hooks/` fails to start in the container (see [Supported Tools - Claude Code](Supported-Tools#claude-code-default)). Mount the directory as above to share the host's scripts. The hook command must resolve in the container: `~/.claude/hooks/check.sh` does after the mount, `/home/alice/.claude/hooks/check.sh` does not, and every program the script calls must be installed in the container too. When the host directory does not exist, Coi warns and skips a read-only mount.
+
+Keep hooks in the repo instead: put the entries in the workspace `.claude/settings.json` and the scripts in the repo, and point the hook commands at them with `${CLAUDE_PROJECT_DIR}`. By default `.claude/settings.json` is a [protected path](Security-Best-Practices#default-protected-paths), read-only in the container, so edit it on the host. A repo `.claude/hooks/` is not protected, so the agent can edit those scripts. Add `.claude/hooks` to `[security] additional_protected_paths` to protect it; the directory must already exist, or Coi skips the entry.
 
 > **Note:** To give a tool skills, use [`[tool] skills`](#installing-skills-skills), not a mount. Do not combine the two: a mount at the tool's skills directory (`~/.claude/skills` for claude), at one of its parents below home (`~/.claude`), or at a path inside it skips the `[tool] skills` install with a warning.
 
