@@ -435,7 +435,7 @@ Under heavy network traffic, the event channel may fill up. The NFT monitor trac
 
 If containers are killed without proper cleanup (e.g., force-kill, crash), nftables rules can accumulate. Coi handles this automatically:
 
-- `coi clean --orphans` detects and removes orphaned nftables rules and chains
+- `coi clean --orphans` detects and removes orphaned nftables rules
 - Chain existence is verified before rule operations to prevent errors
 - Rules are cleaned up on all termination paths: normal exit, `coi shutdown`, `coi kill`, and security responder auto-kill
 
