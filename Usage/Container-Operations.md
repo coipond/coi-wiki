@@ -79,9 +79,7 @@ are given, `--json` wins over `--format text`.
 coi list --json
 coi health --json
 coi image list --json
-coi image info <image> --json
 coi container list --json
-coi container info <ctr> --json
 coi df --json
 coi snapshot list --json
 coi snapshot info <snap> --json
@@ -535,6 +533,15 @@ coi container running my-container
 ```
 
 `coi container exists` and `coi container running` exit `0` for yes, `1` for no and `3` when the check itself fails (see [Exit Codes](#exit-codes)).
+
+### Container Info
+
+```bash
+# Show detailed information about a container
+coi container info my-container
+```
+
+`coi container info <name>` prints what `incus info` reports for that container. For a saved session rather than a container, use [`coi info`](#session-info).
 
 ### Mount Directories
 

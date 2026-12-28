@@ -5,7 +5,7 @@ Advanced image operations for creating and managing custom Coi images.
 ## List Images
 
 ```bash
-# List Coi images
+# List Coi images (the text output reports only coi-default)
 coi image list
 
 # List all local images
@@ -21,9 +21,18 @@ coi image list --json          # shorthand for --format json
 
 `--format json` (or `--json`) prints an indented JSON array of objects with `fingerprint` (string), `aliases` (array of alias names), `size` (bytes) and `created_at` (RFC 3339 string). JSON mode lists every local image that has at least one alias, not only Coi images; `--prefix` keeps only the aliases starting with it and drops images left with no matching alias. With no matching image the output is `null`. `--all` has no effect in JSON mode.
 
+## Show Image Details
+
+`coi image info <alias>` prints what `incus image info` reports for that image alias:
+
+```bash
+# Show details of one image
+coi image info coi-default
+```
+
 ## Publish Containers as Images
 
-Convert a container into a reusable image. After a successful publish, Coi deletes the source container:
+Convert a container into a reusable image. After a successful publish, Coi deletes the source container.
 
 ```bash
 # Publish container as image
@@ -38,6 +47,8 @@ coi image publish my-container my-custom-image --compression none
 # Create image from container with installed tools
 coi image publish coi-abc12345-1 coi-rust --description "Coi with Rust toolchain"
 ```
+
+A running container is stopped first. When Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`), nothing is published. A delete-protected container that Incus does not delete on stop is kept, and the command ends with an error, though the image is created.
 
 ## Delete Images
 
@@ -391,7 +402,7 @@ coi shell
 coi health
 
 # Verify the custom image exists
-coi image list
+coi image list --all
 
 # Re-build if needed
 coi build --profile your-profile
@@ -420,7 +431,7 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat
 
-4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down
+4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down, unless Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`)
 
 5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
 
