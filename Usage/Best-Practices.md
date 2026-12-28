@@ -69,7 +69,7 @@ max_duration = "8h"
 
 ## Team and Shared Environments
 
-- **Check in profile configs** — `.coi/profiles/` belongs in your repo alongside your code. New team members get a working environment without manual setup.
+- **Check in profile configs** — `.coi/profiles/` belongs in your repo alongside your code. New team members get a working environment without manual setup, apart from a custom image: a profile that sets one needs its own `[container.build]` `script` or `commands`, and each member builds that image locally (see [Image Management - Team Images](Image-Management#team-images)).
 - **Use pinned image versions** — Reference `coi-myproject-v1.2` not `coi-myproject` in shared profiles. Mutable image names cause drift between team members' environments.
 - **Document profiles in the README** — List available profiles and their intended use (e.g., "use `--profile research` for untrusted dependencies"). Contributors should not have to read `config.toml` to understand the workflow.
 - **Set resource limits in shared profiles** — Prevent runaway AI sessions from monopolising memory or I/O bandwidth on shared machines:

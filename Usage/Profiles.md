@@ -619,7 +619,7 @@ skills = ["~/skills/coi-profile"]
 
 2. **Use inheritance to avoid duplication** - If you have a `rust-dev` profile and a `rust-dev-nightly` variant, use `inherits = "rust-dev"` and override only what differs. This keeps profiles maintainable when you need to change a shared setting.
 
-3. **Check profiles into the project repo** - Project-level profiles (`.coi/profiles/NAME/`) should be committed to the repo. This makes the development environment reproducible for all contributors without per-machine setup.
+3. **Check profiles into the project repo** - Project-level profiles (`.coi/profiles/NAME/`) should be committed to the repo. This makes the development environment reproducible for all contributors without per-machine setup, apart from a custom image: a profile that sets one needs its own `[container.build]` `script` or `commands`, and each contributor builds that image on their own machine (see [Image Management - Team Images](Image-Management#team-images)).
 
 4. **Name context files clearly** - `CONTEXT.md` is conventional but `AI_GUIDELINES.md` or `AGENT_CONTEXT.md` are more self-explanatory for contributors who do not know Coi. The filename does not affect behavior.
 

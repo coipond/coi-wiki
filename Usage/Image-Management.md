@@ -19,6 +19,8 @@ coi image list --format json
 coi image list --json          # shorthand for --format json
 ```
 
+In text mode, `coi image list` without `--all` or `--prefix` lists only `coi-default`: custom images appear only with `--all` or a matching `--prefix`.
+
 `--format json` (or `--json`) prints an indented JSON array of objects with `fingerprint` (string), `aliases` (array of alias names), `size` (bytes) and `created_at` (RFC 3339 string). JSON mode lists every local image that has at least one alias, not only Coi images; `--prefix` keeps only the aliases starting with it and drops images left with no matching alias. With no matching image the output is `null`. `--all` has no effect in JSON mode.
 
 ## Show Image Details
@@ -49,6 +51,8 @@ coi image publish coi-abc12345-1 coi-rust --description "Coi with Rust toolchain
 ```
 
 A running container is stopped first. When Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`), nothing is published. A delete-protected container that Incus does not delete on stop is kept, and the command ends with an error, though the image is created.
+
+> **Warning:** A published image is the container's whole filesystem as it is, so it carries every login the container holds: tool credential files and `[[credentials]]` files Coi copied into it (when that happens: [Architecture and Security Model - Credential Handling](Architecture-and-Security-Model#credential-handling)), and any login made inside it. Everyone who can use the image can read them. A `[container.build]` build copies no host credentials or logins, so prefer a build script for images you share (see [Team Images](#team-images)). A `base` image that itself holds logins still passes them on.
 
 ## Delete Images
 
@@ -161,23 +165,43 @@ To build the images of all profiles at once, run `coi build --all` (`-a`). It ig
 
 ### Team Images
 
-Create standardized images for your team:
-
-```bash
-# Create team image with specific tools (persistent session via config)
-coi shell
-# Install team tools...
-exit
-coi image publish coi-abc12345-1 team-nodejs-2024
-```
-
-Team members select it via the shared project config:
+An image lives in the Incus store of the machine that built it, so committing only `image = "team-dev-2024"` does not hand the image to your teammates. Commit the build instead: the config that names the image and a build script that creates it.
 
 ```toml
 # ./.coi/config.toml (committed to the repo)
 [container]
-image = "team-nodejs-2024"
+image = "team-dev-2024"
+
+[container.build]
+base = "coi-default"   # set here, so a member's own [container.build] base does not apply
+script = "build.sh"    # resolved to ./.coi/build.sh, relative to the config file
 ```
+
+Commit the script the config names, `./.coi/build.sh`:
+
+```bash
+#!/bin/bash
+apt-get update
+apt-get install -y redis-server
+```
+
+Each teammate builds the image on their own machine. On a fresh machine, build the base image first: the team build starts from `coi-default` and does not build it for you. Run it from your home directory, or any directory without its own `.coi/config.toml`:
+
+```bash
+coi build
+```
+
+That builds `coi-default` unless your user config (`~/.coi/config.toml`) sets another image. If it does, comment out its `image` line and any `[container.build] base` meant for that custom image, run this build, then restore them. A file named by `$COI_CONFIG` overrides the project config, so if you use one, unset the variable for this project (see [Configuration Hierarchy](Configuration#configuration-hierarchy)). Then build the team image from the project directory:
+
+```bash
+coi build
+```
+
+In the project directory, a bare `coi build` builds the image named by the project config, from its `[container.build]` (the full rules and the build-script limits: [Workflow 2: Profile with Build Script](#workflow-2-profile-with-build-script)).
+
+A teammate who runs `coi shell` or `coi run` before building gets the build from the prompt: an interactive terminal asks `Image 'team-dev-2024' not found. Build it now?` and answering `y` builds the committed image when no profile is selected (with a selected profile, the build comes from the profile's own `[container.build]`: [Build Configuration in Project Config](#build-configuration-in-project-config)). Without a terminal the command fails and names the `coi build` command to run.
+
+A build skips an image that already exists. After you change `build.sh`, teammates rebuild with `coi build --force`; or commit a new image name (`team-dev-2025`) so everyone builds the new one. A persistent container keeps the image it was created from until you recreate it; the recreate steps, including a delete-protected container, are under [No snapd in the Image](#no-snapd-in-the-image).
 
 ### Project-Specific Images
 
@@ -356,15 +380,20 @@ Create a `.mise.toml` in your project root to pin runtime versions per-project. 
 **Fix:**
 
 ```bash
-# Build the default image
+# Build the default image (from a directory without its own .coi/config.toml)
 coi build
 
-# Build a custom image for a project
+# Build a custom image set in a project config: run it in that project's directory
+coi build
+
+# Build a custom image set by a profile
 coi build --profile my-profile
 
-# Verify the image now exists
+# Verify the image now exists (for a custom image, check its own name)
 coi image exists coi-default
 ```
+
+The first command builds `coi-default` only when your user config sets no custom image. If your user config sets one, see [Team Images](#team-images).
 
 If running in a terminal, Coi prompts interactively and builds on confirmation. In non-interactive environments (CI, piped scripts), the error is returned immediately.
 
@@ -401,10 +430,15 @@ coi shell
 # Verify which image is configured
 coi health
 
-# Verify the custom image exists
-coi image list --all
+# Verify the custom image exists (exit 0 = exists, 1 = does not exist,
+# 3 = the check failed)
+coi image exists your-custom-image
 
-# Re-build if needed
+# Re-build it: bare `coi build` in the project directory whose config
+# sets the image; add --force if the image already exists
+coi build
+
+# When a profile sets the image, build through the profile
 coi build --profile your-profile
 ```
 
@@ -433,7 +467,7 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down, unless Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`)
 
-5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
+5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory or next to the project's `.coi/config.toml`) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
 
 ## See Also
 
