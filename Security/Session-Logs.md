@@ -1,6 +1,6 @@
 # Session Logs
 
-Coi records operational messages from each shell session to log files on the host. The `coi logs` command reads those files, making it easy to review what happened in a session after it ends or to tail output in real time.
+Coi records operational messages from each shell session to log files on the host. The `coi logs` command reads those files, making it easy to review what happened in a session or to tail output in real time. `coi logs` needs the container to exist; once it is deleted, read the files directly (see [Log File Locations](#log-file-locations)). For whether a container is kept after its session ends, see [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions).
 
 > **Note:** Session logs contain Coi's own setup and housekeeping messages — things like "Setting up claude config…" or network-refresh notices. They are distinct from the audit log of policy decisions and security events, which is written to `~/.coi/audit/<container>.<YYYY-MM-DD>.jsonl` (one file per UTC day) and accessed via [`coi audit`](Audit-Log).
 
@@ -29,7 +29,9 @@ coi logs coi-abc123-1 -f
 
 ### Auto-Detection
 
-`coi logs` resolves the container the same way `coi monitor` does, in this order: the container name or [alias](Container-Lifecycle-and-Sessions#aliases-and-slots) you pass, then the `COI_CONTAINER` environment variable, then the current workspace (`--workspace`/`-w`, default `.`). If more than one container belongs to the workspace, the command fails and lists them; pass the container name explicitly.
+`coi logs` resolves the container the same way `coi monitor` does, in this order: the container name or [alias](Container-Lifecycle-and-Sessions#aliases-and-slots) you pass, then the `COI_CONTAINER` environment variable, then the current workspace (`--workspace`/`-w`, default `.`). An alias resolves only to a running container, so a stopped container is addressed by its name, by the workspace lookup, or through `COI_CONTAINER`. If more than one container belongs to the workspace, the command fails and lists them; pass the container name explicitly.
+
+If the name you pass is a `coi-...` container name Incus no longer lists (for example a deleted container), `coi logs` fails with `container '<name>' not found`; read its logs from the files directly (see [Log File Locations](#log-file-locations)). A name that is not a `coi-...` container name and does not resolve to a running container fails with `container or alias "<alias>" not found` (`<alias>` is the name without a slot suffix). With no name, no `COI_CONTAINER` and no container for the workspace, it fails with `no Coi containers found for current workspace - pass container name as argument`.
 
 ### Output Format
 
@@ -63,8 +65,6 @@ All background subsystem output is routed to the session log files:
 | Resource/time limit notifications | `<container>.stdout.log` |
 | Security monitoring errors (`OnError` callbacks) | `<container>.stderr.log` |
 | Security threat detections (`OnThreat` callbacks) | `<container>.stdout.log` |
-
-> **Note:** The old `~/.coi/logs/network-refresh-<container>.log` file is no longer created. All background goroutine output goes to `<container>.stdout.log` instead.
 
 ## See Also
 

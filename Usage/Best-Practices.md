@@ -23,8 +23,8 @@ Switch to persistent only when you have invested setup time in the container (in
 
 Use `coi snapshot create` when:
 
-- You are about to let the AI make sweeping changes and want a rollback point
-- You want to branch — try two different approaches from the same starting state
+- You are about to let the AI make sweeping changes to the container's own state (installed tools, build caches) and want a rollback point
+- You want to branch container state — try two different approaches from the same starting state
 - You have spent significant time building up container state (compiled deps, mise installs) and do not want to lose it
 
 Use `coi shell --resume` when:
@@ -32,7 +32,7 @@ Use `coi shell --resume` when:
 - You want to continue an interrupted conversation
 - The container state does not matter — only the AI context does
 
-Snapshots persist the full container disk state. `--resume` restores only the AI tool's conversation history in a fresh container.
+Snapshots persist the full container disk state — not the workspace, which is a host directory mounted into the container. `--resume` restores only the AI tool's conversation history in a fresh container.
 
 ## Network Mode Selection
 
@@ -43,7 +43,7 @@ Match the network mode to your threat model:
 | Your own trusted project | `restricted` (default) | Internet for packages; no internal network access |
 | Third-party or unfamiliar repo | `allowlist` | Constrain egress to only the services the project needs |
 | Internal tooling that needs local services | `restricted` + `allow_local_network_access = true` | Only if you genuinely need cross-machine access |
-| Fully offline work or testing | `open` with monitoring | No egress filtering except the cloud metadata endpoint (the block needs nftables plus passwordless sudo for `nft`; without them, set `[network] block_metadata_endpoint = false`, see [Open Mode](Network-Isolation#open-mode)); rely on monitoring instead |
+| Fully offline work or testing | `none` | No outbound network beyond the gateway's DHCP and ping, and DNS is blocked (needs nftables plus passwordless sudo for `nft`, see [None Mode](Network-Isolation#none-mode)). `allowed_domains` and `[[network.hosts]]` are ignored, so an AI tool cannot reach its provider's API over the network: for such a session use `allowlist` instead |
 
 When in doubt, start with `restricted`. If package managers fail, add the required registries to an allowlist config rather than switching to open.
 

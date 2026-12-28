@@ -140,6 +140,8 @@ Any section from the full config is valid in a project config:
 | `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
 
+A project config is untrusted, so coi holds back the entries it declares until you approve them with `coi trust`: out-of-workspace mounts, forwarded sockets, ad-hoc credential entries, port entries, and `allowed_domains`. The gated entries of a project profile need `coi trust --profile <name>`. An approval is stored per config file and pinned to a fingerprint of the entries it covers, so changing one of them needs approval again. `coi trust --list` prints every approval of every workspace as its fingerprint and the config file it covers; `coi untrust` revokes those of the current workspace, and with `--profile <name>` those granted for one of its project profiles.
+
 ## Full Config Reference
 
 ```toml
@@ -374,6 +376,9 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # tools that read credentials from disk rather than an env var
 # or a socket. Files are pushed (not mounted), chowned to the container user,
 # and optionally chmod'd; a missing host file is skipped with a log line.
+# Coi copies these files when `coi shell` creates a container, on every
+# `coi run`, and on `coi shell --resume` (which needs a saved session of the
+# tool). A plain `coi shell` that reuses a container copies none of them.
 # Reference a named bundle from Coi's built-in catalog (the same catalog
 # claude/opencode/pi use for their own credentials):
 # [[credentials]]

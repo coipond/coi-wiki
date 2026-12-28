@@ -143,5 +143,5 @@ The setting comes with the image: it takes effect after the next `coi build`. A 
 ## See Also
 
 - [Headless Orchestration](Headless-Orchestration) - `coi tool spec`: drive any tool from an external orchestrator
-- [Container Operations](Container-Operations) - Full container management command reference
+- [Container Operations](Container-Operations) - Full container management commands
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - How sessions and tmux windows relate

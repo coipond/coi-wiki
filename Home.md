@@ -1,4 +1,4 @@
-Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI coding tools (Claude Code, opencode, opencode2, Codex, pi, omp, goose, and more) inside isolated Incus system containers — with network controls built in and opt-in real-time security monitoring. Your SSH keys and host environment variables (except `TERM`) stay out unless you pass them in.
+Coi (Code on Incus) is a session manager that runs AI coding tools (Claude Code, opencode, opencode2, Codex, pi, omp, goose, and more) inside isolated Incus system containers — with network controls built in and opt-in real-time security monitoring. Your SSH keys and host environment variables (except `TERM`) stay out unless you pass them in.
 
 > **New to Coi?** Start with [Getting Started](Getting-Started) for a step-by-step walkthrough, then read [Architecture and Security Model](Architecture-and-Security-Model) to understand what Coi protects against and how.
 
@@ -15,6 +15,7 @@ Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI c
 ### Configuration and Usage
 - **[Best Practices](Best-Practices)** - Session modes, network selection, team workflows, and storage management
 - **[Configuration](Configuration)** - Config files, hierarchy, per-repo `.coi/config.toml`, full reference, and environment variables
+- **[Command Reference](Command-Reference)** - One table of the commands `coi --help` lists, with their subcommands, and what each does
 - **[Profiles](Profiles)** - Self-contained profile directories with build scripts, context files, and full config bundling
 - **[Supported Tools](Supported-Tools)** - Claude Code, opencode, opencode2, Codex, pi, omp, goose, and tool selection
   - **[Sandbox Context](Sandbox-Context)** - The `~/SANDBOX_CONTEXT.md` / `.json` environment description and auto-context injection
@@ -45,7 +46,7 @@ Welcome to the Coi (Code on Incus) wiki. Coi is a session manager that runs AI c
 ### Maintenance
 - **[Updating Coi](Updating-Coi)** - Keep Coi current with `coi update` (binary + detection databases)
 - **[System Health Check](System-Health-Check)** - Diagnose setup issues and verify configuration
-- **[Migration Guide](Migration-Guide)** - Breaking changes and upgrade steps between versions ([Upgrading to 0.15](Migration-Guide#upgrading-to-015), [Upgrading from 0.11 to 0.12](Migration-Guide#upgrading-from-011-to-012), [Upgrading from 0.10.1 to 0.11.0](Migration-Guide#upgrading-from-0101-to-0110), [Upgrading from 0.9 to 0.10](Migration-Guide#upgrading-from-09-to-010), [Upgrading from 0.8 to 0.9](Migration-Guide#upgrading-from-08-to-09))
+- **[Migration Guide](Migration-Guide)** - Breaking changes and upgrade steps between versions ([Upgrading from 0.20](Migration-Guide#upgrading-from-020), [Upgrading to 0.20](Migration-Guide#upgrading-to-020), [Upgrading to 0.19](Migration-Guide#upgrading-to-019), [Upgrading to 0.18](Migration-Guide#upgrading-to-018), [Upgrading to 0.17](Migration-Guide#upgrading-to-017), [Upgrading to 0.16](Migration-Guide#upgrading-to-016), [Upgrading to 0.15](Migration-Guide#upgrading-to-015), [Upgrading from 0.11 to 0.12](Migration-Guide#upgrading-from-011-to-012), [Upgrading from 0.10.1 to 0.11.0](Migration-Guide#upgrading-from-0101-to-0110), [Upgrading from 0.9 to 0.10](Migration-Guide#upgrading-from-09-to-010), [Upgrading from 0.8 to 0.9](Migration-Guide#upgrading-from-08-to-09))
 
 ### Help and Reference
 - **[FAQ](FAQ)** - Frequently Asked Questions about Coi

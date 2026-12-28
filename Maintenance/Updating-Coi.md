@@ -1,6 +1,6 @@
 # Updating Coi
 
-`coi update` keeps two things current: the `coi` binary and the threat-detection databases (GTFOBins + Sigma) that the security monitor loads. Running it with no subcommand does both, in sequence.
+`coi update` keeps two things current: the `coi` binary and the threat-detection databases (GTFOBins + Sigma) that the security monitor loads. Running it with no subcommand does both, in sequence: the databases are updated only when the binary step ends without an error.
 
 ```bash
 coi update            # update the binary AND the detection databases
@@ -28,12 +28,12 @@ coi update patterns --dry-run  # print the git commands without running them
 1. Queries the GitHub releases API for the latest release.
 2. Compares the current version against the latest semantic version.
 3. Downloads the platform-appropriate binary (e.g. `coi-linux-amd64`).
-4. Verifies the SHA256 checksum against the published `checksums.txt`.
+4. Verifies the SHA256 checksum against the release's `checksums.txt`; the Checksum verification bullet below says when the check is skipped.
 5. Atomically replaces the current binary (temp file + rename).
 
-- **Checksum verification**: the downloaded binary is verified against its SHA256 checksum before the current binary is replaced.
+- **Checksum verification**: when the release has `checksums.txt`, the downloaded binary is verified against its SHA256 checksum before the current binary is replaced; a failed `checksums.txt` download, a hash mismatch, or a missing line for the binary stops the update. Without the file, coi prints `Warning: No checksums.txt found in release, skipping verification.` and installs the binary unverified.
 - **Symlink-aware**: if `coi` is a symlink, the symlink target is resolved before replacement so existing symlinks keep working.
-- **Unwritable install directory**: when the binary directory is not writable by the current user (e.g. `/usr/local/bin`), Coi stops and prints the exact command to re-run with `sudo` (`sudo coi update core --force --version <tag>`).
+- **Unwritable install directory**: when Coi is about to install a release and the binary directory is not writable by the current user (e.g. `/usr/local/bin`), it stops with an error and prints the exact command to re-run with `sudo` (`sudo coi update core --force --version <tag>`). Under the combined `coi update`, the run stops before the databases. The printed command updates only the binary: run `coi update patterns` afterwards to update them.
 - **Dev build safety**: development builds (no version tag) cannot be version-compared. `coi update core` refuses to proceed and prints a warning; pass `--force` to install the latest release anyway.
 
 ## Updating the Detection Databases (`coi update patterns`)
@@ -54,6 +54,8 @@ sigma_dir       = "~/.coi/sigma"
 ```
 
 `gtfobins_dir` and `sigma_dir` are honored from trusted config only (`~/.coi/config.toml` or the file `$COI_CONFIG` points at): a project's `.coi/config.toml` cannot point the monitor's rule databases at a directory of its choice.
+
+The binary step also ends without an error when you are already on the latest version, when you decline the confirmation prompt, or on a development build without `--force`: the combined run updates the databases in those cases too.
 
 > **With the security monitor enabled, containers started after the update use the updated databases.** Running containers, and new sessions that reuse them, keep the previous ones until they stop: to apply the update to a running container, [stop it](Container-Lifecycle-and-Sessions#stopping-containers) and relaunch it. Use `coi update patterns --dry-run` to preview the exact `git` commands without running them.
 
