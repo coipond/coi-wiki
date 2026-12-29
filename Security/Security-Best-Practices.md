@@ -310,7 +310,9 @@ In addition to path protection, Coi provides [network isolation](Network-Isolati
 
 - **Restricted mode** (default): Blocks access to private networks (RFC1918, 100.64.0.0/10) and the cloud metadata range (169.254.0.0/16) by default; settings change this (see [Restricted Mode](Network-Isolation#restricted-mode-default))
 - **Allowlist mode**: Only allows access to specific domains
+- **None mode**: Allowlist mode that opens nothing, so the container has no outbound network at all (see [None Mode](Network-Isolation#none-mode))
 - **Open mode**: No egress filtering except the cloud metadata endpoint, blocked by default. The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `[network] block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for trusted projects
+- **Learn mode**: Runs as open mode and, when the session ends, suggests an `allowed_domains` list for allowlist mode from the destinations the container reached (see [Learn Mode](Network-Isolation#learn-mode))
 
 ## Real-Time Security Monitoring
 
