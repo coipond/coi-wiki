@@ -31,7 +31,7 @@ coi tmux send coi-abc12345-1 "run tests"
 coi tmux send coi-abc12345-1 "fix any failures"
 ```
 
-The text is typed exactly as given: no shell in the container expands `$VAR` or backticks in it, a text equal to a tmux key name (`Enter`, `C-c`) is not read as that key, and a newline in the text arrives as a line feed. The Enter that submits the text is appended after it. A text that starts with `-` needs `--` before it:
+The text is typed exactly as given: coi and tmux pass it on unexpanded, so no shell between them expands `$VAR` or backticks in it, a text equal to a tmux key name (`Enter`, `C-c`) is not read as that key, and a newline in the text arrives as a line feed. A shell prompt in the pane still runs the text it receives: after the tool exits, the pane runs a shell, and text sent to that prompt is executed and expanded by it. The Enter that submits the text is appended after it. A text that starts with `-` needs `--` before it:
 
 ```bash
 coi tmux send coi-abc12345-1 -- "--flag-like text"
