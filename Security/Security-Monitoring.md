@@ -88,7 +88,7 @@ The monitoring system detects multiple threat categories:
 | Data exfiltration (write) | Writing (tar, dd, etc.) past the same two thresholds; there is no separate write setting | HIGH | Pause |
 | /tmp exhaustion | /tmp usage exceeds 80% | WARNING | Alert |
 
-**Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices. When all block I/O of the container counts, I/O through a stack of loop, dm or md devices counts once, not once per layer. The total can be too low: separate I/O on two layers of one stack, such as a loop device and the disk below it, can count as one. It can also be too high: a device whose stack sysfs does not describe counts on its own, as do writes to a RAID1 mirror (once per disk), writes to an LVM raid0, raid10 or mirror volume with three or more images, and writes through dm-crypt with `no_write_workqueue`.
+**Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices. When all block I/O of the container counts, I/O through a stack of loop, dm or md devices counts once, not once per layer. The total can be too low: separate I/O on two layers of one stack, such as a loop device and the disk below it, can count as one. It can also be too high. For example, a device whose stack sysfs does not describe counts on its own, as do writes to a RAID1 mirror (once per disk), writes to an md RAID10 array (once per mirror copy), writes to an LVM raid0, raid10 or mirror volume with three or more images, and writes through dm-crypt with `no_write_workqueue`.
 
 **Note:** `file_read_rate_mb_per_sec = 0` does not turn the read and write rate check off: coi treats 0 as unset and keeps the value from a lower-priority config file, or the default of 10 MB/s if none sets one. A negative value in `~/.coi/config.toml` turns the rate check off; from a project's `.coi/config.toml` it is ignored with a warning, because it would switch the check off. A profile's `config.toml` rejects a negative value (the schema accepts only 0 or more).
 
@@ -255,15 +255,18 @@ command line the monitor matches:
 - the applet command of `busybox <applet> ...`;
 - the whole command of any program whose first two non-option arguments are a
   socat network address (such as `tcp:host:port`) and an `EXEC:` or `SYSTEM:`
-  address, in either order: a copied or renamed `socat`. socat strips a matched
-  pair of quotes and a backslash escape from the address keyword, the host or
-  the port, so none of them hides the address: `tcp:127."0.0".1:4444`,
-  `"tcp":host:port`, `'exec':sh`, `t\cp:host:port` and `e\xec:sh` all match. The
-  keyword left after the stripping must still be a socat address keyword:
-  `"tcpSocket":host:port` and `t\cpSocket:host:port` are not socat addresses. A
-  mismatched quote pair is not stripped, so such an address matches nothing. The
-  same stripping applies to the whole command of `socat` itself and to the
-  socat-address test below;
+  address, in either order: a copied or renamed `socat`. The monitor strips a
+  matched pair of quotes and drops every backslash in the address keyword, the
+  host or the port, so none of them hides the address: `tcp:127."0.0".1:4444`,
+  `"tcp":host:port`, `'exec':sh`, `t\cp:host:port` and `e\xec:sh` all match. It
+  drops every backslash, so a spelling socat itself refuses, such as `\tcp:`,
+  alerts too. The keyword left after the stripping must still be a socat
+  address keyword: `"tcpSocket":host:port` and `t\cpSocket:host:port` are not
+  socat addresses. A mismatched quote pair is not stripped, so a renamed `socat`
+  whose address keyword, host, port or `EXEC:` word sits between a mismatched
+  pair (`"tcp':host:4444`, `"exec':sh`) matches nothing. The same stripping
+  applies to the whole command of `socat` itself and to the socat-address test
+  below;
 - each command of a shell's `-c` payload, also behind `eval` and wrappers such
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
   4 levels deep is matched as a whole. Comments (from a `#` that starts a word
