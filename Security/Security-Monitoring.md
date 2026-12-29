@@ -105,7 +105,7 @@ The monitoring system detects multiple threat categories:
 
 **Note:** Reads of `/etc/shadow` by `sudo`, `su` and PAM's `unix_chkpwd` are not flagged, so `sudo` in the container does not pause it; `sudoedit` (`sudo -e`) reads are flagged.
 
-**Note:** The watched tool credential files are those of every tool in coi's credential catalog, whichever tool runs: `~/.claude/.credentials.json`, `~/.pi/agent/auth.json`, `~/.codex/auth.json`, `~/.ollama/id_ed25519` and goose's credential files under `~/.config/goose`, such as `secrets.yaml`. omp's `~/.omp/agent/agent.db` is not watched. The same files are watched in `/root` (e.g. `/root/.claude/.credentials.json`): on an image without the `code` user, the session runs as root and coi copies the credential files of the tool it runs there at session start (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet). coi copying the credential files into the container at session start and `coi file push` are not flagged, and reads of these files are not flagged. A tool that refreshes its token in its credential file, a `sudo <tool> login` in a `code` user session, or an installer that adds a line to `~/.bashrc` also pauses the session.
+**Note:** The watched tool credential files are those of every tool in coi's credential catalog, whichever tool runs: `~/.claude/.credentials.json`, `~/.pi/agent/auth.json`, `~/.codex/auth.json`, `~/.ollama/id_ed25519` and goose's credential files under `~/.config/goose`, such as `secrets.yaml`. omp's `~/.omp/agent/agent.db` is not watched. The same files are watched in `/root` (e.g. `/root/.claude/.credentials.json`): on an image without the `code` user, the session runs as root and coi copies the credential files of the tool it runs there at session start (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet). coi copying the credential files into the container at session start and `coi file push` are not flagged, and reads of these files are not flagged. A tool that refreshes its token in its credential file, a `sudo <tool> login` in a `code` user session, or an installer that adds a line to `~/.bashrc` also pauses the session (if `auto_pause_on_high` is enabled).
 
 **Note:** These checks need coi to run as root or with `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH`. For the system files: without `CAP_SYS_ADMIN` the session log says sensitive file monitoring is disabled; with it but without the other two, the log says no sensitive file could be marked. For the `code` user's files and the tool credential files in `/root`: without `CAP_SYS_ADMIN` (or on a kernel before 5.9) the session log says user persistence and credential file monitoring is disabled; without `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH` the files are not watched and nothing is logged.
 
@@ -140,7 +140,7 @@ The monitoring system detects multiple threat categories:
 | INFO | Normal activity, logged for audit | Log only |
 | WARNING | Suspicious but not necessarily malicious | Alert user |
 | HIGH | Likely malicious, requires attention | Pause container (if `auto_pause_on_high` enabled) |
-| CRITICAL | Confirmed malicious activity | Kill container (if `auto_kill_on_critical` enabled); pause a container the check sees as persistent (see [Automated Response](#automated-response)) |
+| CRITICAL | Confirmed malicious activity | Kill container if `auto_kill_on_critical` is enabled (pause a container the check sees as persistent; see [Automated Response](#automated-response)) |
 
 ## Automated Response
 
@@ -439,6 +439,8 @@ If containers are killed without proper cleanup (e.g., force-kill, crash), nftab
 - Chain existence is verified before rule operations to prevent errors
 - Rules are cleaned up on all termination paths: normal exit, `coi shutdown`, `coi kill`, and security responder auto-kill
 
+Only when `coi clean --orphans` finds stopped containers that are neither persistent nor delete-protected does it first ask to delete them. Answering `N` ends the command before the cleanup, so the orphaned rules stay (see [Container Operations → Clean Up](Container-Operations#clean-up)).
+
 ### Configuration
 
 ```toml
@@ -560,6 +562,8 @@ If rules persist after container deletion, run:
 ```bash
 coi clean --orphans
 ```
+
+Only when `coi clean --orphans` finds stopped containers that are neither persistent nor delete-protected does it first ask to delete them. Answering `N` ends the command before the cleanup, so the orphaned rules stay (see [Container Operations → Clean Up](Container-Operations#clean-up)).
 
 ## See Also
 
