@@ -185,11 +185,11 @@ An auto-pause records the reason `monitor:<threat title>` on the container. `coi
 `coi unfreeze` resumes a container only under its network policy. A frozen container may hold no firewall rules (a session whose save failed keeps the container and removes its rules), and starting it then would run it unfiltered:
 
 - An intact policy is left exactly as it is (its mode, its `coi hosts add` entries, its learned addresses) and the container simply resumes.
-- A torn-down policy is rebuilt around the resume: coi blocks egress while the container is frozen, resumes it, and applies the policy the container's session saved. A `coi shell` / `coi run` session records that policy (a failed write only warns and the container keeps running); `coi container start` / `launch` record it for a container whose name starts with the container prefix. If the rebuild or the post-resume setup fails, the container stays frozen and coi reports the error.
+- A torn-down policy is rebuilt around the resume: coi blocks egress while the container is frozen, resumes it, and applies the policy the container's session saved. A `coi shell` / `coi run` session records that policy (a failed write only warns and the container keeps running); `coi container start` / `launch` record it for a container whose name starts with the container prefix. If the rebuild before the resume fails, the container stays frozen and coi reports the error; if the post-resume setup fails, coi freezes the container again and reports the error - if that pause fails too, the error says so and the container keeps running.
 - With no saved policy (a container started with plain `incus` commands, or a session whose policy write failed), the container resumes only when a complete coi policy is verifiably in place; otherwise it stays frozen whatever the mode.
 - With a saved policy nft cannot enforce (nft not installed, no passwordless sudo, `use_sudo = false` in the saved policy), the container is never started: it stays frozen and coi exits with an error naming the way out. Only here the mode matters: in `open` or `learn` mode with `block_metadata_endpoint = false` there is nothing to enforce without nft, so the container simply resumes.
 
-In the unfreeze-all form (`coi unfreeze` with no name), a failed container stays frozen and is reported, the others are still tried, and the command still exits with an error.
+In the unfreeze-all form (`coi unfreeze` with no name), a failed container stays frozen and is reported, the others are still tried, and the command still exits with an error - only a failed post-resume setup whose refreeze also failed leaves the failed container running.
 
 With `auto_pause_on_high` enabled:
 
