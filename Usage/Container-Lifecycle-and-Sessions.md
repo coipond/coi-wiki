@@ -247,7 +247,7 @@ There is no warning for a container entered with `--container`, for a session wi
 
 ## Slot System
 
-A slot is a numbered container instance tied to the same workspace. Slots let you run multiple independent AI sessions against the same project directory in parallel, each with its own isolated home directory, installed packages, and conversation history.
+A slot is a numbered container instance within one session identity — a workspace, or a named session ([Named Sessions](#named-sessions-session_name)). Slots let you run multiple independent AI sessions in parallel, each with its own isolated home directory, installed packages, and conversation history.
 
 ### Container Naming
 
@@ -286,7 +286,7 @@ Each slot gets its own:
 - Running processes
 - AI tool conversation history
 
-All slots share the same workspace mount — they read and write the same project files.
+Slots launched from the same workspace share the same workspace mount — they read and write the same project files.
 
 ### Aliases and Slots
 
@@ -479,7 +479,7 @@ Limitations (by design):
 
 - Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
 - `[[mount]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
-- With `[paths] preserve_workspace_path` the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
+- With `[paths] preserve_workspace_path`, or in a linked git worktree Coi can resolve, the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
 
 ## See Also
 

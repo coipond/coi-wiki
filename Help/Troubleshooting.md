@@ -46,11 +46,11 @@ tmpfs_size = "8GiB"   # default is "" (disk-backed, no size cap)
 
 ```bash
 # Add to your project's .claude.json or run at the start of the session
-export TMPDIR=/workspace/.tmp
+export TMPDIR=/workspace/.tmp   # or your workspace's own path if it is mounted at its host path
 mkdir -p "$TMPDIR"
 ```
 
-Note: `/workspace/.tmp` is on your host filesystem, so files persist after the session - add it to `.gitignore` and clean it up periodically.
+Note: the temp dir is inside your workspace, so it is on your host filesystem and files persist after the session - add it to `.gitignore` and clean it up periodically.
 
 **Coi's built-in protection:**
 

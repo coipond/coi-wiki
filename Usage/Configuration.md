@@ -692,7 +692,7 @@ binary = "/workspace/scripts/claude-wrapper.sh"
 exec claude "$@"
 ```
 
-The value must be a plain command name or path (letters, digits and `._:/@+-`; no spaces, quotes or shell syntax) — it is placed directly on the launch command line. An invalid value stops the launch with an error rather than being ignored. The executable must exist inside the container: in the workspace (`/workspace/...`), a [mounted directory](#mounting-additional-files), or the image.
+The value must be a plain command name or path (letters, digits and `._:/@+-`; no spaces, quotes or shell syntax) — it is placed directly on the launch command line. An invalid value stops the launch with an error rather than being ignored. The executable must exist inside the container: in the workspace (at `/workspace` by default), a [mounted directory](#mounting-additional-files), or the image.
 
 ## Running Commands Before the Agent (`pre_launch`)
 
