@@ -675,7 +675,7 @@ shift = true      # force an idmapped mount → host files show up owned by `cod
 - **`shift = false`** — opt this mount out of shifting.
 - **unset** (default) — inherit the session-wide decision the workspace uses. Leave it unset unless you have a specific reason; the default is correct for the vast majority of mounts.
 
-**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When Coi maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, a Colima/Lima guest that maps UIDs itself, `disable_shift = true`, or a source filesystem that cannot do idmapped mounts (FUSE-family, 9p) — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is ignored, with a warning. In those environments the mount is already writable by `code` without any override.
+**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When Coi maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, or, with matching UIDs, `disable_shift = true` or a source filesystem that cannot do idmapped mounts (FUSE-family, 9p) on a guest that does not map UIDs itself — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is ignored, with a warning. In those environments the mount is already writable by `code` without any override. On a detected Colima/Lima guest with matching UIDs the VM maps UIDs itself: there is no `raw.idmap`, so a per-mount `shift = true` is not ignored there.
 
 ## Replacing the Tool's Executable (`binary`)
 
