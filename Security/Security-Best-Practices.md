@@ -21,6 +21,7 @@ Coi automatically mounts security-sensitive paths as read-only by default. This 
 | `.claude/settings.json` | Claude Code project settings carry `hooks` the host auto-executes | Read-only mount |
 | `.claude/settings.local.json` | Same auto-executed `hooks` risk as `settings.json` | Read-only mount |
 | `.codex/config.toml` | Codex project config can define commands/hooks that a later session auto-executes | Read-only mount |
+| `.claude/hooks` | Claude Code hook scripts the host auto-executes | Read-only mount, when present |
 | `.pre-commit-config.yaml`, `lefthook.yml`, `.lefthook.yml`, `lefthook-local.yml`, `.lefthook-local.yml`, `.lefthook`, `.lefthook-local` | pre-commit and lefthook run them on `git commit` | Read-only mount, when present |
 | `.mcp.json`, `.gemini/settings.json`, `.cursor/hooks.json` | MCP and agent configs that host tools load without a prompt | Read-only mount, when present |
 | `.idea` | JetBrains startup tasks | Read-only mount, when present |
@@ -31,7 +32,7 @@ Coi automatically mounts security-sensitive paths as read-only by default. This 
 
 A path marked "when present" is protected only when it exists at session start. Coi does not create an absent one, so the container can create it. For the other rows, [How It Works](#how-it-works) says which absent paths Coi creates.
 
-The host tool configs (the rows from `.pre-commit-config.yaml` on) are run or loaded by host tools without a prompt. In the container, `git checkout` and `git pull` cannot update a tracked one. Change it on the host after the session stops (with `host_immutable`, the default, it is [immutable on the host](#host-side-immutable-protection) while a session runs), or remove it from the protected list with `writable_paths` in `~/.coi/config.toml` or `$COI_CONFIG`.
+The host tool configs (the rows from `.claude/hooks` on) are run or loaded by host tools without a prompt. In the container, `git checkout` and `git pull` cannot update a tracked one. Change it on the host after the session stops (with `host_immutable`, the default, it is [immutable on the host](#host-side-immutable-protection) while a session runs), or remove it from the protected list with `writable_paths` in `~/.coi/config.toml` or `$COI_CONFIG`.
 
 In addition to this static list, Coi dynamically discovers and protects the per-worktree git config file (`.git/worktrees/<name>/config.worktree`) of each linked worktree at session setup, since those are config sinks too when `extensions.worktreeConfig` is enabled. An absent one is created empty, so it is protected too. `writable_paths` and `disable_protection` apply to these files as to the static list, but a file listed in `writable_paths` is still created empty when absent. It also protects each existing `.git/worktrees/<name>/commondir`, which names the dir git reads config and hooks from in that worktree.
 

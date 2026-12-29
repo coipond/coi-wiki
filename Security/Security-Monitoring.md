@@ -53,6 +53,16 @@ enabled = true
 
 You can run process/filesystem monitoring without network monitoring, but network monitoring requires `[monitoring] enabled = true` as well — `[monitoring.nft] enabled = true` on its own starts nothing.
 
+## Decoy Credential Files (`canary_files`)
+
+With `canary_files = true` and `[monitoring] enabled = true`, `coi shell` and `coi run` write decoy credential files with random fake content into the home of the container's `code` user. The built-in set is `~/password.txt`, `~/.aws/credentials.bak` and `~/.ssh/id_rsa_prod`; `canary_paths` replaces it (paths relative to the home; `[]` plants none). An absolute path, `~`, `.` or `..` in an entry, or a path that lands in the workspace, is a config error (exit `5`). The files are only planted for now: reading one raises no threat.
+
+- An existing file is never overwritten, and nothing is written on or below a mount or through a symlink. Planted and skipped paths are named in the session log (`coi run`: on stderr).
+- A restarted container keeps its decoys; a deleted one is planted again if the list still names it.
+- Nothing is planted, with a warning, when monitoring is off, or in a reused container that has the Incus guest API on (`security.guestapi` is not `false`: one coi did not create, or an old one).
+- A repo's `.coi/config.toml` or project profile can turn `canary_files` on, but not off, and cannot set `canary_paths` (it is ignored with a warning).
+- The built-in `hardened` profile sets `canary_files = true`. To turn it off there, use a profile of your own under `~/.coi/profiles` with `inherits = "hardened"` and `canary_files = false`.
+
 ## Threat Detection
 
 The monitoring system detects multiple threat categories:
@@ -104,6 +114,8 @@ The monitoring system detects multiple threat categories:
 | User persistence and credential file writes | A process creates, writes or replaces (renames over) the `~/.ssh/authorized_keys`, `~/.bashrc`, `~/.profile` or user crontab of the container's `code` user (`code` by default, set by `[incus] code_user`), or a tool credential file in the `code` user's home or in `/root` (see the note below) | HIGH | Pause |
 
 **Note:** Reads of `/etc/shadow` by `sudo`, `su` and PAM's `unix_chkpwd` are not flagged, so `sudo` in the container does not pause it; `sudoedit` (`sudo -e`) reads are flagged.
+
+**Note:** A file access from the host raises no threat here: `coi file pull` or `incus file pull` of a watched file such as `/etc/shadow`, or a push onto a watched path, opens or writes it from outside the container's cgroup, and the watcher drops events whose opener is positively on the host. Accesses inside the container are flagged as before.
 
 **Note:** The watched tool credential files are those of every tool in coi's credential catalog, whichever tool runs: `~/.claude/.credentials.json`, `~/.pi/agent/auth.json`, `~/.codex/auth.json`, `~/.ollama/id_ed25519` and goose's credential files under `~/.config/goose`, such as `secrets.yaml`. omp's `~/.omp/agent/agent.db` is not watched. The same files are watched in `/root` (e.g. `/root/.claude/.credentials.json`): on an image without the `code` user, the session runs as root and coi copies the credential files of the tool it runs there at session start (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet). coi copying the credential files into the container at session start and `coi file push` are not flagged, and reads of these files are not flagged. A tool that refreshes its token in its credential file, a `sudo <tool> login` in a `code` user session, or an installer that adds a line to `~/.bashrc` also pauses the session (if `auto_pause_on_high` is enabled).
 
@@ -169,6 +181,15 @@ coi unfreeze
 An auto-pause records the reason `monitor:<threat title>` on the container. `coi list` shows it on a `Reason:` line, and `coi list --json` in `state_reason` (see [Container Operations - Stop and Freeze Reason](Container-Operations#stop-and-freeze-reason)). `coi unfreeze` clears it.
 
 `coi unfreeze` also takes an [alias](Container-Lifecycle-and-Sessions#aliases-and-slots): `coi unfreeze <alias>` unfreezes the frozen container of that alias, and `<alias>-<N>` names its slot `N`.
+
+`coi unfreeze` resumes a container only under its network policy. A frozen container may hold no firewall rules (a session whose save failed keeps the container and removes its rules), and starting it then would run it unfiltered:
+
+- An intact policy is left exactly as it is (its mode, its `coi hosts add` entries, its learned addresses) and the container simply resumes.
+- A torn-down policy is rebuilt around the resume: coi blocks egress while the container is frozen, resumes it, and applies the policy the container's session saved. Every `coi shell` / `coi run` session and `coi container start` / `launch` records that policy.
+- With no saved policy (a container started by an older coi or outside a session), the container resumes only when a complete coi policy is verifiably in place.
+- With no policy to apply, or a policy nft cannot enforce (nft not installed, no passwordless sudo, `use_sudo = false`), the container is never started: it stays frozen and coi exits with an error naming the way out.
+
+In the unfreeze-all form (`coi unfreeze` with no name), a failed container stays frozen and is reported, the others are still tried, and the command still exits with an error.
 
 With `auto_pause_on_high` enabled:
 
@@ -356,6 +377,10 @@ audit_log_retention_days = 30     # Days to keep audit log day files; a day file
 # Firewall-rejected connection attempts (restricted, allowlist and none mode)
 rejected_burst_threshold = 10     # Distinct rejected destinations that make a HIGH (one alone: WARNING)
 rejected_burst_window_sec = 60    # Window for rejected_burst_threshold (seconds)
+
+# Decoy credential files planted in the code user's home (needs enabled = true)
+canary_files = false              # Plant decoy credential files (true in the hardened profile)
+canary_paths = ["password.txt", ".aws/credentials.bak", ".ssh/id_rsa_prod"]  # Decoys to plant, relative to the home; replaces the built-in set ([] = plant none). Trusted scope only
 
 [monitoring.nft]
 enabled = true                    # Enable nftables network monitoring
