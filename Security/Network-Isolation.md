@@ -41,7 +41,7 @@ mode = "allowlist"
 
 ### None Mode
 
-No outbound network at all — allowlist mode that opens nothing:
+No outbound network beyond the gateway's DHCP and ping — allowlist mode that opens nothing:
 
 ```toml
 [network]

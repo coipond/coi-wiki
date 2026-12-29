@@ -71,7 +71,7 @@ Network access is controlled by host-side nftables rules in Coi's own tables. Th
 
 **`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
 
-**`none`** - No outbound network at all: allowlist mode that opens nothing. `allowed_domains`, `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are ignored, and DNS is blocked. Use for a container that needs no network. See [None Mode](Network-Isolation#none-mode).
+**`none`** - No outbound network beyond the gateway's DHCP and ping: allowlist mode that opens nothing. `allowed_domains`, `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are ignored, and DNS is blocked. Use for a container that needs no network. See [None Mode](Network-Isolation#none-mode).
 
 **`open`** - No egress filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`[network] block_metadata_endpoint`). The metadata block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `[network] block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Coi also drops IPv4 packets that a container sends through the gateway to another container on the same bridge, except in the setups listed in [nftables Setup](nftables-Setup#key-points). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `[network] use_sudo = false` is set).
 
