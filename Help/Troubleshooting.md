@@ -23,8 +23,8 @@ Common sources of large `/tmp` usage:
 # Check how full /tmp is
 incus exec <container-name> -- df -h /tmp
 
-# Find the largest files/directories
-incus exec <container-name> -- du -sh /tmp/* 2>/dev/null | sort -rh | head -20
+# Find the largest files/directories (sh -c: the host shell must not expand /tmp/*)
+incus exec <container-name> -- sh -c 'du -sh /tmp/* 2>/dev/null' | sort -rh | head -20
 ```
 
 **Immediate fix (without restarting):** Clear known large cache directories:
@@ -281,6 +281,8 @@ coi clean --orphans --dry-run
 # Clean orphaned veths that Coi recorded and stale nft rules
 coi clean --orphans
 ```
+
+`coi clean --orphans` first asks to delete stopped containers; answering `N` ends the command before the orphan step (see [Container Operations → Clean Up](Container-Operations#clean-up)).
 
 **Prevention:** Always stop containers via `coi shutdown` or `coi kill` rather than directly via `incus stop/delete`.
 
@@ -557,7 +559,8 @@ unmanaged-devices+=interface-name:veth*
 EOF2
 sudo systemctl reload NetworkManager
 
-# 4. Sweep Coi's own orphaned rules while you're at it:
+# 4. Sweep Coi's own orphaned rules while you're at it
+#    (asks about stopped containers first; answer y, or add --force):
 coi clean --orphans
 ```
 

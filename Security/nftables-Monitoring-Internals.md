@@ -352,6 +352,8 @@ coi clean --orphans --dry-run   # show what would be removed
 coi clean --orphans
 ```
 
+`coi clean --orphans` first asks to delete stopped containers; answering `N` ends the command before the orphan step (see [Container Operations → Clean Up](Container-Operations#clean-up)).
+
 Or inspect and remove them by hand:
 
 ```bash

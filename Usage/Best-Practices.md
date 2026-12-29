@@ -100,7 +100,7 @@ git -c core.hooksPath=/dev/null commit --no-verify -m "ai: your message"
 
 - Run `coi df` to see how much disk space Coi containers, images and saved sessions use, and how much of it `coi clean` can reclaim
 - Run `coi clean` periodically to remove stopped containers that were not cleanly deleted
-- Run `coi clean --orphans` if you notice nftables rule accumulation (especially if Docker is also running on the host)
+- Run `coi clean --orphans` if you notice nftables rule accumulation (especially if Docker is also running on the host). It first asks to delete stopped containers; answering `N` ends the command before the orphan step (see [Clean Up](Container-Operations#clean-up))
 - Run `coi image cleanup myproject- --keep 3` to prune old custom image versions
 - Check storage pool health with `coi health` — it reports each pool's free space and driver (when known); [System Health Check](System-Health-Check) lists the warning and failure thresholds. A `dir` pool is flagged because every launch re-unpacks the full image (~5-6s per unpacked GB); an LVM pool without a thin pool pays the same per-launch cost with a full logical-volume copy. Recreate a `dir` pool with a copy-on-write driver (zfs/btrfs; re-running `install.sh` sets one up when it can); for an LVM pool, recreate it with a copy-on-write driver or, for the `lvm` driver, with the Incus pool option `lvm.use_thinpool` enabled. On such pools image size is a per-session cost, so lean images pay off twice
 

@@ -24,7 +24,7 @@ Browse by category or use the troubleshooting quick links below.
 
 **DNS fails during `coi build`** - systemd-resolved issue on Ubuntu. Coi auto-fixes this; see [DNS Issues During Build](Troubleshooting#dns-issues-during-build) for permanent fix.
 
-**Many orphaned firewall (nftables) rules** - Usually caused by Docker running on the host. Run `coi clean --orphans`. See [Firewall Rules Accumulating](Troubleshooting#firewall-rules-accumulating-thousands-of-rules).
+**Many orphaned firewall (nftables) rules** - Usually caused by Docker running on the host. Run `coi clean --orphans`; it first asks to delete stopped containers before cleaning orphans. See [Firewall Rules Accumulating](Troubleshooting#firewall-rules-accumulating-thousands-of-rules).
 
 ## More Questions?
 
