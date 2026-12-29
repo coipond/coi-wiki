@@ -46,7 +46,7 @@ coi snapshot list --format json
 coi snapshot list --json         # shorthand for --format json
 ```
 
-`coi snapshot list --all` tries every Coi container even when one fails: each failure is named on stderr (also in JSON mode) and the command exits `3` when any Incus call failed. `list --all --format json` stdout stays valid JSON: it holds only the containers that answered.
+`coi snapshot list --all` tries every Coi container even when one fails: each failure is named on stderr (also in JSON mode) and the command exits `3` when any Incus call failed. When the container listing itself succeeds, `list --all --format json` stdout stays valid JSON: it holds only the containers whose snapshots were listed.
 
 ### Restore From Snapshot
 
