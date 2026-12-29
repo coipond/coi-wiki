@@ -246,8 +246,9 @@ colima start --cpu 4 --memory 8 --disk 50
 colima ssh
 
 # Inside the VM, install Incus from the Zabbly repository
-# (Ubuntu 24.04 LTS and 26.04 LTS ship Incus 6.0.x, below Coi's required >= 6.1;
-#  follow the repo setup at https://github.com/zabbly/incus, then:)
+# (Ubuntu 24.04 LTS and 26.04 LTS ship Incus 6.0.x: Coi accepts 6.0, but
+#  7.6+ is recommended for security fixes; follow the repo setup at
+#  https://github.com/zabbly/incus, then:)
 sudo apt update && sudo apt install -y incus
 sudo incus admin init --auto
 sudo usermod -aG incus-admin $USER
