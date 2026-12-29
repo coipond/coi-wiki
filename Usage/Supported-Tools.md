@@ -289,7 +289,7 @@ Tool selection is config-only: coi has no `--tool` flag. For per-invocation swit
 name = "opencode"
 ```
 
-> **Note:** A `.coi.toml` in the project root makes Coi stop with an error that gives the move command. See [Configuration](Configuration#per-repository-configuration) for details.
+> **Note:** A `.coi.toml` in the project root makes Coi stop with an error that gives the move command; one owned by neither the current user nor root is skipped with a warning instead. See [Configuration](Configuration#per-repository-configuration) for details.
 
 ### Global Default (~/.coi/config.toml)
 
