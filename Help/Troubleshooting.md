@@ -46,7 +46,7 @@ tmpfs_size = "8GiB"   # default is "" (disk-backed, no size cap)
 
 ```bash
 # Add to your project's .claude.json or run at the start of the session
-export TMPDIR=/workspace/.tmp   # or your workspace's own path if it is mounted at its host path
+export TMPDIR=/workspace/.tmp   # if the workspace is mounted at its host path, use that path/.tmp
 mkdir -p "$TMPDIR"
 ```
 

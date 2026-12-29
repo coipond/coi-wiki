@@ -150,7 +150,7 @@ Host machine
     └── bridge coi: bridge isolation and hairpin chains on the container's bridge
 ```
 
-The workspace shows at `/workspace`; a linked git worktree Coi can resolve, or `preserve_workspace_path`, mounts it at its host path instead (see [Preserve the Workspace Path](FAQ-Setup-and-Operation#can-i-preserve-the-workspace-path-inside-the-container)).
+The workspace shows at `/workspace`; a linked git worktree Coi can resolve, or `preserve_workspace_path`, mounts it at its host path instead, unless the workspace is under a system directory (see [Preserve the Workspace Path](FAQ-Setup-and-Operation#can-i-preserve-the-workspace-path-inside-the-container)).
 
 ## What Coi Does Not Protect Against
 
