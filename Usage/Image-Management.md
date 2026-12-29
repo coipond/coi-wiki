@@ -50,7 +50,7 @@ coi image publish my-container my-custom-image --compression none
 coi image publish coi-abc12345-1 coi-rust --description "Coi with Rust toolchain"
 ```
 
-A running container is stopped first. When Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`), nothing is published. A delete-protected container that Incus does not delete on stop is kept, and the command ends with an error, though the image is created.
+A running container is stopped first. A container that Incus deletes on stop (`coi run` without persistent, or `coi container launch --ephemeral`) is kept through the stop, published, and then deleted as any other published container; a `coi run` still using it ends without deleting it first. If the publish fails, the container stays, no longer ephemeral and marked persistent, and the error names it. If only the delete fails, the image exists and the error says the container was not deleted. A container that a new session has started again by then is not deleted. A delete-protected container that Incus does not delete on stop is kept, and the command ends with an error, though the image is created.
 
 > **Warning:** A published image is the container's whole filesystem as it is, so it carries every login the container holds: tool credential files and `[[credentials]]` files Coi copied into it (when that happens: [Architecture and Security Model - Credential Handling](Architecture-and-Security-Model#credential-handling)), and any login made inside it. Everyone who can use the image can read them. A `[container.build]` build copies no host credentials or logins, so prefer a build script for images you share (see [Team Images](#team-images)). A `base` image that itself holds logins still passes them on.
 
@@ -465,7 +465,7 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat
 
-4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down, unless Incus deletes the container on stop (`coi run` without persistent, or `coi container launch --ephemeral`)
+4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing, also one that Incus would delete on stop. Stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down
 
 5. **Use build scripts for team images** - Checked-in build scripts (`build.sh` in a profile directory or next to the project's `.coi/config.toml`) are reproducible and auditable. Avoid publishing ad-hoc containers as shared team images
 
