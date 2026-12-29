@@ -150,7 +150,7 @@ out-of-band after launch (e.g. `tmux load-buffer <path>` + `paste-buffer`, or
 | `--container <ctr>` | **Required.** Existing container to build the launch spec for. |
 | `--session-id <id>` | **Required.** Session id for the launch. Validated as a safe token (letters, digits, `.`, `_`, `-`; starts alphanumeric; max 64) since it becomes a filename component and is joined into the shell-run command. |
 | `--prompt-file <host>` | Host file whose contents are staged as the tool's initial prompt. |
-| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt-file`; codex, opencode, opencode2, pi, omp, goose and declared tools reject it). |
+| `--system-prompt-file <host>` | Host file staged as the tool's system prompt (only Claude supports one, via `--append-system-prompt-file`; codex, opencode, opencode2, pi, omp, goose and declared tools reject it). On a resume, see [System Prompt on a Resume](#system-prompt-on-a-resume). |
 | `--json` | Print the spec as JSON (the machine-readable form orchestrators consume). |
 
 ### Resume Strategies (at Most One)
@@ -175,6 +175,18 @@ its `continue_args`. goose has no resume without an id:
 > not read by this command. To avoid silently swallowing it, `coi tool spec
 > --resume` is rejected with an error pointing at `--resume-latest` (no id) or
 > `--resume-id <id>` (a specific id).
+
+### System Prompt on a Resume
+
+`--system-prompt-file` renders on a resume as it does on a new launch, but
+Claude Code keeps the system prompt it recorded on that conversation's first
+request. By default every later request reuses that recorded prompt, including
+a launch that resumes the conversation
+([System prompt flags in resumed conversations](https://code.claude.com/docs/en/cli-reference#system-prompt-flags-in-resumed-conversations)),
+so a resume that changes the staged text — or drops it — has no effect until
+that conversation is compacted or a new one starts. A resume with the same
+text is not affected. coi does not pass `--system-prompt-snapshot`, Claude
+Code's flag for rebuilding the prompt on every request.
 
 ## Example: Orchestrator-Owned Resume
 
