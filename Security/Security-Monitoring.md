@@ -251,8 +251,10 @@ command line the monitor matches:
   `socat`;
 - the applet command of `busybox <applet> ...`;
 - the whole command of any program whose first two non-option arguments are a
-  socat network address (such as `tcp:host:port`) and an `EXEC:` or `SYSTEM:`
-  address, in either order: a copied or renamed `socat`;
+  socat network address (such as `tcp:host:port`; a matched pair of quotes
+  anywhere in the host or the port, as in `tcp:127."0.0".1:4444`, does not
+  hide it) and an `EXEC:` or `SYSTEM:` address, in either order: a copied or
+  renamed `socat`;
 - each command of a shell's `-c` payload, also behind `eval` and wrappers such
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
   4 levels deep is matched as a whole. Comments (from a `#` that starts a word
