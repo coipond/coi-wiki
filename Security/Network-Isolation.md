@@ -25,7 +25,7 @@ coi shell  # Default behavior
 
 ### Allowlist Mode
 
-Only specific domains, IP or CIDR entries, and `[[network.hosts]]` hosts allowed:
+By default, only specific domains, IP or CIDR entries, `[[network.hosts]]` hosts, and the gateway's DHCP and ping are allowed:
 
 ```toml
 [network]

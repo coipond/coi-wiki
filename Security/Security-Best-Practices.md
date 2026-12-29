@@ -309,7 +309,7 @@ Coi provides opt-in mechanisms to selectively share host resources with containe
 In addition to path protection, Coi provides [network isolation](Network-Isolation) to prevent data exfiltration:
 
 - **Restricted mode** (default): Blocks access to private networks (RFC1918, 100.64.0.0/10) and the cloud metadata range (169.254.0.0/16) by default; settings change this (see [Restricted Mode](Network-Isolation#restricted-mode-default))
-- **Allowlist mode**: Only allows access to specific domains, IP or CIDR entries, and `[[network.hosts]]` hosts by default; settings change this (see [Allowlist Mode](Network-Isolation#allowlist-mode))
+- **Allowlist mode**: Allows only specific domains, IP or CIDR entries, `[[network.hosts]]` hosts, and the gateway's DHCP and ping by default; settings change this (see [Allowlist Mode](Network-Isolation#allowlist-mode))
 - **None mode**: Allowlist mode that opens nothing: no outbound network beyond the gateway's DHCP and ping (see [None Mode](Network-Isolation#none-mode))
 - **Open mode**: No egress filtering except the cloud metadata endpoint, blocked by default. The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `[network] block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for trusted projects
 - **Learn mode**: Runs as open mode and needs nftables plus passwordless sudo for `nft`. When `coi shell` returns or `coi run` finishes, it suggests an `allowed_domains` list for allowlist mode from the public destinations reached; review it before use (see [Learn Mode](Network-Isolation#learn-mode))
