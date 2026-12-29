@@ -368,7 +368,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # [[ports.map]]
 # name = "web"                   # unique; exported as COI_PORT_WEB
 # container = 3000               # TCP port inside the container
-# host = 13000                   # optional exact host pin (omit = auto per workspace/slot)
+# host = 13000                   # optional exact host pin (omit = auto per session identity/slot)
 # listen = "127.0.0.1"           # optional host listen address (default loopback;
 #                                # "0.0.0.0" opts into LAN exposure)
 

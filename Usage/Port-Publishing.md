@@ -52,9 +52,10 @@ host port = 20000 + (identity-hash % 400) * 100 + (slot - 1) * 10 + index
 # identity-hash = workspace-path hash, or the session_name hash when set
 ```
 
-- Each workspace gets a stable 100-port neighborhood (derived from the same hash container names use).
-- Each slot gets a 10-port block inside it — parallel sessions of one workspace never collide.
-- Different workspaces sharing a profile get distinct ports by construction.
+- Each session identity gets a stable 100-port neighborhood (derived from the same hash container names use): `[container] session_name` when it is set, else the workspace's absolute path ([Named Sessions](Container-Lifecycle-and-Sessions#named-sessions-session_name)).
+- Each slot gets a 10-port block inside it — parallel slots of one session identity never collide.
+- Workspaces that set the same `session_name` share one neighborhood: only their slots separate their ports.
+- Without a `session_name`, different workspaces normally land in different neighborhoods, but there are only 400 of them, so a rare hash collision can put two in one — the preflight then skips the busy port forward.
 
 At most 10 auto-allocated ports per slot (pool + unpinned map entries); pin `host =` explicitly if you need more. Port publishing requires the slot to be within 1–10 (auto-allocated slots always are).
 
@@ -102,7 +103,7 @@ Port devices are re-resolved and re-published on every session, including reuse 
 
 ## Profiles
 
-`[ports]` works in profiles like every other section — and because allocation is per workspace and slot, several instances launched from the SAME profile (or several parallel slots of one workspace) get distinct, non-conflicting ports automatically:
+`[ports]` works in profiles like every other section. Because allocation is keyed on the session identity and the slot, several instances launched from the SAME profile (or several parallel slots of one workspace) get distinct, non-conflicting ports automatically — even when that profile sets `[container] session_name` and all its instances share one neighborhood:
 
 ```toml
 # ~/.coi/profiles/webdev/config.toml
