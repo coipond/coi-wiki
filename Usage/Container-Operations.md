@@ -259,7 +259,7 @@ coi df --json
 ### Session Info
 
 ```bash
-# Show details of the most recently saved session, from any workspace
+# Show details of the most recently saved session of the configured tool, from any workspace
 coi info
 
 # Show details of a specific saved session
