@@ -69,7 +69,7 @@ Network access is controlled by host-side nftables rules in Coi's own tables. Th
 
 **`restricted` (default)** - Internet access is allowed, but by default all RFC1918 private network ranges and 100.64.0.0/10 (CGNAT, tailnets) are blocked. With these defaults, the container can reach public services but not your internal network, databases, CI systems, or other machines on your subnet. Cloud metadata endpoints (169.254.0.0/16) are also blocked by default. `[network] allow_local_network_access = true`, `block_private_networks = false` and `block_metadata_endpoint = false` change these blocks; a project config or project profile cannot weaken them (see [Restricted Mode](Network-Isolation#restricted-mode-default)). Connections to known C2/backdoor ports are flagged by security monitoring when it is enabled.
 
-**`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
+**`allowlist`** - Only explicitly listed domains, IP or CIDR entries, and `[[network.hosts]]` hosts are reachable by default; settings change this (see [Allowlist Mode](Network-Isolation#allowlist-mode)). Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
 
 **`none`** - No outbound network beyond the gateway's DHCP and ping: allowlist mode that opens nothing. `allowed_domains`, `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are ignored, and DNS is blocked. Use for a container that needs no network. See [None Mode](Network-Isolation#none-mode).
 
