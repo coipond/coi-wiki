@@ -142,6 +142,8 @@ coi unfreeze
 
 If you are unsure, review the audit log first. Look at the `title`, `category`, and `evidence` fields to understand what was detected.
 
+`coi unfreeze` starts a container only under its network policy. When the container has no saved policy and no complete coi policy is verifiably in place, or nft cannot enforce the saved policy (nft not installed, no passwordless sudo, `use_sudo = false`), the container stays frozen and coi exits with an error. The error names the way out: `coi container stop --force <container-name>` and then `coi container start <container-name>` start it again under your configured policy (Incus deletes an ephemeral container when it stops: run `coi persist <container-name>` before the stop to keep it); `coi kill <container-name>` removes it. See [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers).
+
 **Prevention:**
 
 For projects that legitimately need large file operations, increase the thresholds. The start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not a reason to do it: the monitor does not check it until the window closes, at most 30 seconds.
@@ -433,7 +435,7 @@ coi health
 WARNING: Incus <version> is older than the recommended 7.6, which includes security fixes. Coi still runs on it. Please upgrade Incus to 7.6 or newer, for example from the Zabbly repository: https://github.com/zabbly/incus
 ```
 
-**Cause:** The Incus server meets the required minimum 6.1 but is older than the recommended 7.6, so it lacks security fixes. Below 6.1 these commands stop with an error instead.
+**Cause:** The Incus server meets the required minimum 6.0 but is older than the recommended 7.6, so it lacks security fixes. Below 6.0 these commands stop with an error instead.
 
 **What to do:** Upgrade Incus to 7.6 or newer: see the [Linux Setup Guide](Linux-Setup-Guide) or the [macOS Setup Guide](macOS-Setup-Guide).
 
