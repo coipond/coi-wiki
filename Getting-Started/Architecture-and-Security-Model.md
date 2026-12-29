@@ -108,7 +108,7 @@ Detected threats are classified by severity and trigger automatic responses:
 |----------|----------|
 | INFO | Log to audit file |
 | WARNING | Log and alert |
-| HIGH | Log, alert, and pause the container |
+| HIGH | Log, alert, and pause the container if `auto_pause_on_high` is enabled |
 | CRITICAL | Log, alert, and kill the container if `auto_kill_on_critical` is enabled (pause a container the check sees as persistent; see [Automated Response](Security-Monitoring#automated-response)) |
 
 Detected threats are written to `~/.coi/audit/<container-name>.<YYYY-MM-DD>.jsonl`, one file per UTC day, for forensic review after a session; threats from the nftables monitor go to `<container-name>-nft.<YYYY-MM-DD>.jsonl` (see [Audit Log](Audit-Log)).
@@ -172,7 +172,7 @@ For a full picture of what Coi protects and does not protect, see [Does Coi prev
 
 Coi is well-suited when:
 
-- You are running an AI tool with broad shell access (Claude Code, opencode, Aider)
+- You are running an AI tool with broad shell access (Claude Code, opencode, Codex)
 - You are working in a codebase you did not write and have not fully audited
 - You want AI help on a project without exposing your host credentials
 - You run multiple AI sessions in parallel across different projects

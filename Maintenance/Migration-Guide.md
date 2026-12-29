@@ -103,7 +103,7 @@ coi version         # confirm 0.19.0
 ## Breaking: Security Monitor
 
 - **`[monitoring] auto_kill_on_critical` pauses a container the check sees as persistent instead of deleting it** - `coi list` shows `Reason: monitor:<threat>`; then `coi unfreeze` or `coi kill` it. Non-persistent containers are still deleted. See [Security Monitoring - Automated Response](Security-Monitoring#automated-response).
-- **The monitor flags writes to tool credential files in root's home** - a HIGH threat that pauses the session, as in the `code` user's home; a `sudo <tool> login` now pauses too. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
+- **The monitor flags writes to tool credential files in root's home** - a HIGH threat that pauses the session (if `auto_pause_on_high` is enabled), as in the `code` user's home; a `sudo <tool> login` now pauses too. See [Security Monitoring - Sensitive File Access](Security-Monitoring#sensitive-file-access).
 - **`coi monitor` checks connections with the session's `[network]` and `[monitoring]` settings** - not the current directory's, so it flags and permits what the session monitor does. See [Security Monitoring - Network-Level Threats](Security-Monitoring#network-level-threats-nftables).
 
 ## Breaking: Containers and Protected Paths
