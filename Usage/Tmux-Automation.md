@@ -31,13 +31,13 @@ coi tmux send coi-abc12345-1 "run tests"
 coi tmux send coi-abc12345-1 "fix any failures"
 ```
 
-The text is typed exactly as given: coi and tmux pass it on unexpanded, so no shell between them expands `$VAR` or backticks in it, a text equal to a tmux key name (`Enter`, `C-c`) is not read as that key, and a newline in the text arrives as a line feed. A shell prompt in the pane still runs the text it receives: after the tool exits, the pane runs a shell, and text sent to that prompt is executed and expanded by it. The Enter that submits the text is appended after it. A text that starts with `-` needs `--` before it:
+The text is typed exactly as given. coi and tmux pass it on unexpanded, so no shell between them expands `$VAR` or backticks in it. A text equal to a tmux key name (`Enter`, `C-c`) is not read as that key. A newline in the text arrives as a line feed: a shell prompt in the pane runs each line and expands `$VAR` in it, while an agent that reads Ctrl+J as a new line keeps the text as one prompt. The Enter that submits the text is appended after it. A text that starts with `-` needs `--` before it:
 
 ```bash
 coi tmux send coi-abc12345-1 -- "--flag-like text"
 ```
 
-The host shell still expands `$VAR` inside a double-quoted argument before coi sees the text. To run a command in the container instead of typing it, use `coi container exec`.
+The host shell still expands `$VAR` inside a double-quoted argument before coi sees the text.
 
 ## Capture Output
 
