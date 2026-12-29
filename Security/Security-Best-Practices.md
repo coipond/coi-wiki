@@ -317,7 +317,7 @@ In addition to path protection, Coi provides [network isolation](Network-Isolati
 In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring). It is off by default; once enabled, it:
 
 - **Detects threats in real-time**: Reverse shells, credential scanning, data exfiltration
-- **Responds automatically**: Pause or kill containers based on threat severity
+- **Responds automatically**: Pause or kill containers based on threat severity (with `auto_pause_on_high` and `auto_kill_on_critical` enabled, both on by default)
 - **Keeps an audit log**: Threat events and periodic snapshots in JSON Lines format for post-session review; the nftables monitor records only the connections it flags (see [Audit Log](Audit-Log))
 
 Enable monitoring in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at):
