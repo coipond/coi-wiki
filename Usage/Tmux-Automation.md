@@ -31,6 +31,14 @@ coi tmux send coi-abc12345-1 "run tests"
 coi tmux send coi-abc12345-1 "fix any failures"
 ```
 
+The text is typed exactly as given: no shell in the container expands `$VAR` or backticks in it, a text equal to a tmux key name (`Enter`, `C-c`) is not read as that key, and a newline in the text arrives as a line feed. The Enter that submits the text is appended after it. A text that starts with `-` needs `--` before it:
+
+```bash
+coi tmux send coi-abc12345-1 -- "--flag-like text"
+```
+
+The host shell still expands `$VAR` inside a double-quoted argument before coi sees the text. To run a command in the container instead of typing it, use `coi container exec`.
+
 ## Capture Output
 
 Capture the current visible output from a session:
@@ -137,7 +145,7 @@ The setting comes with the image: it takes effect after the next `coi build`. A 
 - Sessions use tmux internally
 - Standard tmux commands work after attaching with `coi attach`
 - Use container name (from `coi list`) to target specific sessions
-- Commands are sent as-is to the AI tool's input
+- Commands are sent as-is to the AI tool's input (see [Send Commands](#send-commands))
 - Capture shows the current terminal buffer (visible output only)
 
 ## See Also
