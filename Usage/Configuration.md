@@ -135,7 +135,7 @@ Any section from the full config is valid in a project config:
 | `[ssh]` | SSH agent forwarding (`forward_agent = true` is **trusted-scope config only** — ignored with a warning from a project config or a project profile; `forward_agent = false` is honored) |
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
 | `[security]` | Add-only protections (`additional_protected_paths`, `secret_paths`) — everything that removes or replaces protection (`protected_paths`, `writable_paths`, `disable_protection`, `host_immutable`) and `reduce_kernel_surface`/`reduce_kernel_surface_strict`/`passwordless_sudo` are **trusted-scope config only** (ignored from project config) |
-| `[monitoring]` | Security monitoring settings — a project config or project profile may only tighten them: a weakening value is ignored with a warning; `poll_interval_sec` and `canary_paths` are set by trusted-scope config only (any value different from the one in force is ignored, a stricter `poll_interval_sec` too), and `canary_files` can be turned on, not off (see `[monitoring]` in the full config reference below) |
+| `[monitoring]` | Security monitoring settings — a project config or project profile may only tighten them: a weakening value is ignored with a warning; `poll_interval_sec` is set by trusted-scope config only (any value different from the one in force is ignored, a stricter one too), `canary_paths` is ignored there whatever it holds, and `canary_files` can be turned on, not off (see `[monitoring]` in the full config reference below) |
 | `[detection]` | Detection rule databases for `coi update patterns` — `gtfobins_dir` and `sigma_dir` are **trusted-scope config only** (ignored from project config; see [Updating Coi](Updating-Coi#updating-the-detection-databases-coi-update-patterns)) |
 | `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
@@ -484,10 +484,10 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # shrinks rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second,
 # sets one of those negative, disables process_spawn_rate_threshold, picks a
 # milder reverse_shell_one_liners mode, prunes the audit log sooner, or sets
-# [monitoring.nft] lima_host. poll_interval_sec and canary_paths are set by
-# trusted-scope config only: any value different from the one in force is
-# ignored with a warning (for poll_interval_sec, a stricter value too);
-# canary_files can be switched on, not off.
+# [monitoring.nft] lima_host. poll_interval_sec is set by trusted-scope config
+# only: any value different from the one in force is ignored with a warning, a
+# stricter value too. canary_paths from untrusted scope is ignored whatever it
+# holds. canary_files can be switched on, not off.
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
 # auto_kill_on_critical = true     # Kill container on critical threats (pause a container the check sees as persistent)
