@@ -247,7 +247,7 @@ There is no warning for a container entered with `--container`, for a session wi
 
 ## Slot System
 
-A slot is a numbered container instance tied to the same workspace. Slots let you run multiple independent AI sessions against the same project directory in parallel, each with its own isolated home directory, installed packages, and conversation history.
+A slot is a numbered container instance within one session identity — a workspace, or a named session ([Named Sessions](#named-sessions-session_name)). Slots let you run multiple independent AI sessions in parallel, each with its own isolated home directory, installed packages, and conversation history.
 
 ### Container Naming
 
@@ -269,7 +269,7 @@ Slots are allocated automatically when you run `coi shell`:
   - `persistent = true`: the stopped container on the lowest slot
   - `persistent` not set: the stopped container on the lowest slot that is marked persistent (by [`coi persist`](#coi-persist) or a persistent launch)
   - `persistent = false`: no container is restarted
-- Otherwise coi creates the lowest slot that has no container (running or stopped): slot 1 when the workspace has no container, slot 2 when slot 1 has one, slot 3 when slots 1 and 2 have one
+- Otherwise coi creates the lowest slot with no container (running or stopped) for the session identity: slot 1 when the session identity has no container, slot 2 when slot 1 has one, slot 3 when slots 1 and 2 have one
 
 By default slots are allocated automatically — each `coi shell` in a new terminal picks the next available number. You can also pin a specific slot with `--slot N` (`0` means auto-allocate). coi uses slot N unless its container is running, also when N is above 10. If it is running, coi takes the next slot up to 10 that has no container (running or stopped), else the lowest such slot from 1, and prints `Slot N is occupied, using slot M instead`. It fails only when all 10 slots have a container (`all 10 slots are in use`). Automatic allocation also stays within slots 1–10. [Port publishing](Port-Publishing#how-allocation-works) works only on slots 1–10.
 
@@ -286,7 +286,7 @@ Each slot gets its own:
 - Running processes
 - AI tool conversation history
 
-All slots share the same `/workspace` mount — they read and write the same project files.
+Slots launched from the same workspace share the same workspace mount — they read and write the same project files.
 
 ### Aliases and Slots
 
@@ -479,7 +479,7 @@ Limitations (by design):
 
 - Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
 - `[[mount]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
-- With `[paths] preserve_workspace_path` the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
+- With `[paths] preserve_workspace_path`, or in a linked git worktree Coi can resolve, the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
 
 ## See Also
 

@@ -150,6 +150,8 @@ Host machine
     └── bridge coi: bridge isolation and hairpin chains on the container's bridge
 ```
 
+By default, the workspace is mounted at `/workspace`; Coi mounts it at its host path instead for a linked git worktree Coi can resolve, or with `preserve_workspace_path`, unless the workspace is under a system directory (see [Preserve the Workspace Path](FAQ-Setup-and-Operation#can-i-preserve-the-workspace-path-inside-the-container)).
+
 ## What Coi Does Not Protect Against
 
 Coi contains the blast radius of AI tool compromise. It does not prevent the AI from being tricked in the first place.
