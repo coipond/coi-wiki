@@ -19,7 +19,7 @@ A Docker container with a volume mount gives you filesystem isolation - but that
 | **Automated threat response** | No | Optional (pause on HIGH if `auto_pause_on_high`, kill on CRITICAL if `auto_kill_on_critical` (pause a container the check sees as persistent, see [Automated Response](Security-Monitoring#automated-response)); both settings default to on; monitoring is off by default, needs `[monitoring] enabled`) |
 | **Audit logging** | No | Optional (JSONL forensic logs written by the monitors; off by default, needs `[monitoring] enabled`) |
 | **Session resume** | No | Yes (conversation history + credentials restored) |
-| **File permission handling** | Manual UID mapping | Automatic UID mapping (idmapped mounts or raw.idmap, auto-selected) |
+| **File permission handling** | Manual UID mapping | Automatic UID mapping (idmapped mounts, raw.idmap, or the VM's own mapping on Colima/Lima, auto-selected) |
 | **Docker-in-Docker** | Requires `--privileged` | Works unprivileged (systemd + nesting) |
 
 Docker gives you a box. Coi gives you a box with [security monitoring](Security-Monitoring) - real-time kernel-level threat detection, automated response, and forensic audit logging. It is off by default (`[monitoring] enabled`).
