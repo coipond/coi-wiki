@@ -462,7 +462,7 @@ coi health
 
 **Symptom:** `coi shell`, `coi run`, `coi container start` or `coi container launch` cannot start a container and prints one warning per attempt:
 
-```
+```text
 Warning: container coi-abc12345-1 could not get a network address (attempt 1/5): exit status 1: Error: Failed to start device "eth0": No available IP could not be found
 ```
 
@@ -475,7 +475,7 @@ Warning: container coi-abc12345-1 could not get a network address (attempt 1/5):
 - `coi kill <name>` stops and deletes one container; a delete-protected one is stopped and kept, so it keeps holding its address (see [Kill Containers](Container-Operations#kill-containers)).
 - `coi clean` lists the stopped Coi containers and asks before it deletes them. It deletes the ones that are not persistent — also ones with no persistent mark, for example from `coi container launch` — and always keeps delete-protected ones; `--include-persistent` adds the persistent ones, and [`[clean] stopped_older_than`](Container-Operations#clean-up) limits the list to containers last started longer ago than that (see [Clean Up](Container-Operations#clean-up)).
 
-Deleting containers frees addresses only when the pool is full; for another network-device cause it changes nothing. Neither `coi kill` nor `coi clean` saves a session before it deletes. A stopped container that the retry sweep kept because its session save failed (its warning ends with `keeping it so its conversation is not lost`) can hold the only copy of a recent conversation: read the sweep's warnings before you let either command delete it.
+Deleting containers frees addresses only when the pool is full; for another network-device cause it changes nothing. Neither `coi kill` nor `coi clean` saves a session before it deletes. A start retry keeps a stopped container when saving its session fails, and prints a warning ending with `keeping it so its conversation is not lost`: that container can hold the only copy of a recent conversation, so check the output of the failed start for that warning before you delete the container with either command.
 
 ## Leftover Container After a Failed or Interrupted Launch
 
