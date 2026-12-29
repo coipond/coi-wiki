@@ -46,6 +46,8 @@ coi snapshot list --format json
 coi snapshot list --json         # shorthand for --format json
 ```
 
+`coi snapshot list --all` tries every Coi container even when one fails: each failure is named on stderr (also in JSON mode) and the command exits `3` when any Incus call failed. `list --all --format json` stdout stays valid JSON: it holds only the containers that answered.
+
 ### Restore From Snapshot
 
 **Note:** Requires container to be stopped first (`coi container stop <name>`)
@@ -73,6 +75,8 @@ coi snapshot delete --all
 # Delete all without confirmation
 coi snapshot delete --all -f
 ```
+
+`coi snapshot delete --all` deletes all snapshots of one container (the current workspace's, or the one named with `-c`). A failed delete does not stop the others: each failure is named on stderr and the command exits `3` when any snapshot delete failed.
 
 ### Show Snapshot Details
 
