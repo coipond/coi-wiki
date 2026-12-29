@@ -352,6 +352,8 @@ coi clean --orphans --dry-run   # show what would be removed
 coi clean --orphans
 ```
 
+Only when `coi clean --orphans` finds stopped containers that are neither persistent nor delete-protected does it first ask to delete them. Answering `N` ends the command before the cleanup, so the orphaned rules stay (see [Container Operations → Clean Up](Container-Operations#clean-up)).
+
 Or inspect and remove them by hand:
 
 ```bash

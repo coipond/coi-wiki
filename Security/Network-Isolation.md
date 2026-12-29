@@ -166,10 +166,10 @@ refresh_interval_minutes = 30  # Maximum IP refresh interval; actual interval us
 
 A project `./.coi/config.toml` or a profile under `.coi/profiles/` is untrusted (a cloned repo can supply it), so its `[network]` settings cannot weaken your setup:
 
-- `allowed_domains` is not applied until you approve it with `coi trust`. Until then it is held, and in allowlist mode ignored with a warning naming the file and the entry count (`Warning: ignoring 3 allowed_domains entries from /repo/.coi/config.toml (not approved; run 'coi trust' or set COI_TRUST_ALL=1)`).
+- `allowed_domains` is not applied until you approve it with `coi trust` (`coi trust --profile <name>` for a profile under `.coi/profiles/`). Until then it is held, and in allowlist mode ignored with a warning naming the file and the entry count (`Warning: ignoring 3 allowed_domains entries from /repo/.coi/config.toml (not approved; run 'coi trust' or set COI_TRUST_ALL=1)`).
   - An approved list is ADDED to your own `allowed_domains`, never replacing it, and only in allowlist mode.
   - `coi trust` prints every entry and marks the literal ones that are an address of this host, in a private or link-local range, or a range wider than a /16; hostnames are not marked, because where a name points is not known from its text.
-  - Adding, removing or changing an entry needs approval again; reordering does not. `coi untrust` revokes the approval, `coi trust --list` shows it, and `COI_TRUST_ALL=1` approves every project's list without showing it.
+  - Adding, removing or changing an entry needs approval again; reordering does not. `coi untrust` revokes the approval (`coi untrust --profile <name>` for a profile's), `coi trust --list` shows it, and `COI_TRUST_ALL=1` approves every project's list without showing it.
   - The project's list is dropped, and not offered for approval, when a trusted source read after the project config sets `allowed_domains` itself: the file `$COI_CONFIG` points at, or one of your own profiles (such as `hardened`).
 - `mode` may only match or strengthen the mode in force: `none` applies over any mode, but a project's `allowlist` or `restricted` over `none`, or its `restricted` when the mode in force is `allowlist`, is ignored with a warning. `open` and `learn` are never accepted from a project config.
 - `refresh_interval_minutes` and `use_sudo` are trusted-scope only, as `allowed_ports`, `dns_servers` and `[[network.hosts]]` are: a project value is ignored with a warning.
@@ -369,7 +369,7 @@ Restricted, allowlist and none modes, learn mode and open mode's cloud metadata 
 
 5. **Combine with security monitoring** - Network isolation is a preventive control; [Security Monitoring](Security-Monitoring) is a detective control. Use both together. Monitoring logs network events even in open mode.
 
-6. **Clean up orphaned rules periodically** - If containers exit abnormally, nftables rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy.
+6. **Clean up orphaned rules periodically** - If containers exit abnormally, nftables rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy. The command asks before deleting: first about stopped containers when it finds any to delete, then about the orphaned rules when it finds any. Cron cannot answer, so a cron job removes no rules and no containers without `--force` — which deletes those stopped containers without asking (see [Container Operations → Clean Up](Container-Operations#clean-up)).
 
 ## See Also
 
