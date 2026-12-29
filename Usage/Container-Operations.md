@@ -202,13 +202,20 @@ coi clean --orphans
 coi clean --orphans --dry-run
 ```
 
-Every `coi clean` except `coi clean --sessions` without `--all` starts with a stopped-container step: it lists the stopped Coi containers it will delete — neither persistent nor delete-protected, and with `[clean] stopped_older_than` only those last used longer ago than that — asks `Delete these containers? [y/N]`, and deletes them; `--include-persistent` adds the persistent ones. The ask comes only when it finds such a container, and `--force` skips it and deletes them without asking. Any answer but `y` or `Y` — or no input, as in cron — ends the command there with exit code `0`, before the sessions, orphan and pools steps: `coi clean --orphans` then never reaches the orphan step. The orphan step asks its own question, `Clean up orphaned resources? [y/N]`, only when it finds orphans. So a cron job deletes containers or orphans only with `--force`, which deletes the listed stopped containers without asking. With `--dry-run` neither prompt comes and nothing is deleted: `coi clean --orphans --dry-run` lists the stopped containers and the orphans a real run would remove. No flag cleans only orphans: `coi clean --sessions --orphans` skips the container step but deletes the configured tool's saved sessions, after asking `Delete all session data? [y/N]` unless `--force`.
+Every `coi clean` except `coi clean --sessions` without `--all` starts with a stopped-container step:
+
+- It lists the stopped Coi containers it will delete and asks `Delete these containers? [y/N]`. Persistent containers are kept unless `--include-persistent` is given, delete-protected ones always, and with `[clean] stopped_older_than` only containers last used longer ago than the setting are deleted.
+- The question comes only when there is something to delete; `--force` skips it.
+- Any answer but `y` or `Y` — or no input, as in cron — ends the command there with exit code `0`, before the sessions, orphan and pools steps.
+- The orphan step then asks its own question, `Clean up orphaned resources? [y/N]`, only when it finds orphans. A cron job therefore deletes containers or orphans only with `--force`, which deletes the listed stopped containers without asking.
+- With `--dry-run` no question comes and nothing is deleted: `coi clean --orphans --dry-run` lists the stopped containers and the orphans a real run would remove.
+- No flag cleans only orphans: `coi clean --sessions --orphans` skips the container step but deletes the configured tool's saved sessions, after asking `Delete all session data? [y/N]` unless `--force`.
 
 `coi clean`, `--pools` and `--all` keep persistent containers (stopped is their normal idle state) and print how many they kept, for example `Kept 2 stopped persistent container(s); add --include-persistent to delete them.` Add `--include-persistent` to delete them too; the lists of containers to delete mark them `(persistent)`. A container that only its saved session marks as persistent gets the `user.coi.persistent` key from `coi clean` (not with `--dry-run`), so it stays persistent after `coi clean --sessions` deletes that session.
 
 A delete-protected container is never deleted by `coi clean`, `--pools` or `--all`, not even with `--include-persistent`: no clean flag overrides protection. coi prints `Kept <n> delete-protected container(s); to delete them: coi container unprotect <name>, then run coi clean again.` (see [Start/Stop/Delete](#startstopdelete)).
 
-`coi clean --pools` runs the stopped-container step first too. Its own step deletes only stopped containers in unreferenced pools: a running or frozen one there is kept and counted (`Kept <n> running or frozen container(s) in unreferenced pools; coi clean never deletes them.`), a container in any other state gets its own line (`Kept <n> container(s) in another state (<states>) in unreferenced pools; coi clean deletes only stopped containers.`).
+The pools step deletes only stopped containers in unreferenced pools. A running or frozen container there is kept and counted (`Kept <n> running or frozen container(s) in unreferenced pools; coi clean never deletes them.`); one in any other state gets its own line (`Kept <n> container(s) in another state (<states>) in unreferenced pools; coi clean deletes only stopped containers.`).
 
 `coi clean` also prunes the monitoring audit logs in `~/.coi/audit`: day files whose whole day is older than `[monitoring] audit_log_retention_days` (default 30, `0` keeps everything) are deleted, and aged entries are pruned out of a legacy single-file log; when any are, `coi clean` prints `Pruned <n> audit log entries older than <d> day(s)`. The pruning runs with every invocation except `--sessions` without `--all`, and it is skipped when you answer `N` at the `Delete these containers? [y/N]` prompt. It skips a log whose monitor daemon is still running (its lock is held), a log whose container's session supervisor lock (`~/.coi/run/<container>.supervisor.lock`) is held, the log of any listed container that is not stopped, and a legacy log written in the last 10 minutes (a `-nft` log: the last 7 days). A temp file left by a killed legacy prune (`.<log>.prune-*`) is swept once it is older than 1 hour — while pruning is on, not in a dry run. With `--dry-run` the pruning only counts what would go and prints `Would prune <n> audit log entries older than <d> day(s)` when the count is above zero: no log is rewritten, no prune temp is swept, and no lock file is created. See [Audit Log](Audit-Log#retention-and-pruning).
 
@@ -252,7 +259,7 @@ coi df --json
 ### Session Info
 
 ```bash
-# Show details of the most recently saved session (auto-detected)
+# Show details of the most recently saved session, from any workspace
 coi info
 
 # Show details of a specific saved session

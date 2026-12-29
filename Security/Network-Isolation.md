@@ -369,7 +369,7 @@ Restricted, allowlist and none modes, learn mode and open mode's cloud metadata 
 
 5. **Combine with security monitoring** - Network isolation is a preventive control; [Security Monitoring](Security-Monitoring) is a detective control. Use both together. Monitoring logs network events even in open mode.
 
-6. **Clean up orphaned rules periodically** - If containers exit abnormally, nftables rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy. It asks to delete stopped containers only when it finds any that are neither persistent nor delete-protected, and answering `N` ends the command before the orphan step, so a cron job needs `--force` — which deletes those stopped containers without asking (see [Container Operations → Clean Up](Container-Operations#clean-up)).
+6. **Clean up orphaned rules periodically** - If containers exit abnormally, nftables rules can accumulate. Run `coi clean --orphans` or add a cron job to keep rules tidy. The command asks before deleting: first about stopped containers when it finds any to delete, then about the orphaned rules when it finds any. Cron cannot answer, so a cron job removes no rules and no containers without `--force` — which deletes those stopped containers without asking (see [Container Operations → Clean Up](Container-Operations#clean-up)).
 
 ## See Also
 
