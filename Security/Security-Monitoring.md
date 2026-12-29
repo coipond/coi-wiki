@@ -256,17 +256,19 @@ command line the monitor matches:
 - the whole command of any program whose first two non-option arguments are a
   socat network address (such as `tcp:host:port`) and an `EXEC:` or `SYSTEM:`
   address, in either order: a copied or renamed `socat`. The monitor strips a
-  matched pair of quotes and drops every backslash in the address keyword, the
-  host or the port, so none of them hides the address: `tcp:127."0.0".1:4444`,
-  `"tcp":host:port`, `'exec':sh`, `t\cp:host:port` and `e\xec:sh` all match. It
-  drops every backslash, so a spelling socat itself refuses, such as `\tcp:`,
-  alerts too. The keyword left after the stripping must still be a socat
-  address keyword: `"tcpSocket":host:port` and `t\cpSocket:host:port` are not
-  socat addresses. A mismatched quote pair is not stripped, so a renamed `socat`
-  whose address keyword, host, port or `EXEC:` word sits between a mismatched
-  pair (`"tcp':host:4444`, `"exec':sh`) matches nothing. The same stripping
-  applies to the whole command of `socat` itself and to the socat-address test
-  below;
+  matched pair of quotes from the address keyword, the host or the port, and
+  drops a backslash and keeps the character after it, so all of these match:
+  `tcp:127."0.0".1:4444`, `"tcp":host:port`, `'exec':sh`, `t\cp:host:port` and
+  `e\xec:sh`. It drops the backslash even in a spelling socat itself refuses,
+  such as `\tcp:`, so that alerts too. The keyword left after the stripping must
+  still be a socat address keyword:
+  `"tcpSocket":host:port` and `t\cpSocket:host:port` are not socat addresses. A
+  mismatched quote pair is not stripped, so it hides the address when it
+  encloses one part of it - the keyword, the host, the whole port or the
+  `EXEC:` word (`"tcp':host:4444`, `tcp:"host':4444`, `tcp:host:"4444'`,
+  `"exec':sh`); around the whole address it does not, and `"tcp:host:4444'`
+  matches. The same stripping applies to the whole command of `socat` itself and
+  to the socat-address test below;
 - each command of a shell's `-c` payload, also behind `eval` and wrappers such
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
   4 levels deep is matched as a whole. Comments (from a `#` that starts a word
