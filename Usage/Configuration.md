@@ -251,10 +251,12 @@ permission_mode = "bypass"   # "bypass" (default) or "interactive"; any other va
 # or a project profile. See "Running commands before the agent" below.
 # pre_launch = ["npm install"]
 # Host skill folders (each holding a SKILL.md), copied read-only into the
-# selected tool's skills directory at every launch. TRUSTED-SCOPE ONLY.
+# selected tool's skills directory every time `coi shell` or `coi run` in
+# prompt mode starts. TRUSTED-SCOPE ONLY.
 # See "Installing Skills" below.
 # skills = ["~/skills/release"]
-# Path to a custom context file injected as ~/SANDBOX_CONTEXT.md in every container.
+# Path to a custom context file injected as ~/SANDBOX_CONTEXT.md by `coi shell`
+# and by `coi run` in prompt mode.
 # Supports ~ expansion. If empty, the built-in template is used.
 # context_file = "~/my-sandbox-context.md"
 # Also emit a structured, versioned ~/SANDBOX_CONTEXT.json companion for
@@ -584,7 +586,7 @@ coi shell --json           # Print the effective grants as one JSON line on stde
 
 ## Sandbox Context File
 
-Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container describing the sandbox environment, and by default injects it into each built-in tool's native context-loading mechanism, and into a declared tool's `auto_context_file` (`auto_context = true`).
+Coi automatically injects a `~/SANDBOX_CONTEXT.md` file describing the sandbox environment into the container of every `coi shell` session and every `coi run` in prompt mode (`--prompt`, `--prompt-file`, `--prompt-name`), and by default injects it into each built-in tool's native context-loading mechanism, and into a declared tool's `auto_context_file` (`auto_context = true`).
 
 See the [Sandbox Context](Sandbox-Context) wiki page for full details on auto-context injection, per-tool behavior, disabling it, and using a custom (or JSON) context file.
 

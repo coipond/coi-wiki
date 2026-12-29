@@ -456,7 +456,26 @@ coi health
 
 **Symptom:** `coi shell` / `coi run` stops with a start error, or a container that briefly looked up stops again during startup.
 
-**What to do:** Coi stops waiting as soon as the container is no longer running and quotes the first errors from its start log (`lxc.log`) — read those first. See the full log with `incus info --show-log <container>`. After a failed `coi shell` start, coi removes a container the launch created unless it is delete-protected (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)), so this log stays only for a delete-protected container, one the launch restarted, or one coi could not check or delete (see [Leftover Container After a Failed or Interrupted Launch](#leftover-container-after-a-failed-or-interrupted-launch)). Common causes are a missing mount source (a path in `[[mounts]]` or a protected path that was deleted) and an idmap/shift problem on the mounted filesystem (`coi health` checks both).
+**What to do:** Coi stops waiting as soon as the container is no longer running and quotes the first errors from its start log (`lxc.log`) — read those first. See the full log with `incus info --show-log <container>`. After a failed `coi shell` start, coi removes a container the launch created unless it is delete-protected (see [Container Lifecycle and Sessions - How It Works Internally](Container-Lifecycle-and-Sessions#how-it-works-internally)), so this log stays only for a delete-protected container, one the launch restarted, or one coi could not check or delete (see [Leftover Container After a Failed or Interrupted Launch](#leftover-container-after-a-failed-or-interrupted-launch)). Common causes are a missing mount source (a path in `[[mounts]]` or a protected path that was deleted) and an idmap/shift problem on the mounted filesystem (`coi health` checks both). A start that keeps failing on the container's network device (`Failed to start device "eth0"`) is retried and has its own entry: [Start Fails on the Container's Network Device](#start-fails-on-the-containers-network-device).
+
+## Start Fails on the Container's Network Device
+
+**Symptom:** `coi shell`, `coi run`, `coi container start` or `coi container launch` cannot start a container and prints one warning per attempt:
+
+```
+Warning: container coi-abc12345-1 could not get a network address (attempt 1/5): Failed to start device "eth0": No available IP could not be found
+```
+
+`coi shell` prints these warnings with a `[setup] ` prefix. A network-device failure with another cause prints `failed to start on its network device` in place of `could not get a network address`. When all 5 attempts fail on the network device and the last one finds no free address, the command logs the network's DHCP leases and ends with `incus network address pool exhausted after 5 start attempts: ...`, exiting `6` (see [Container Operations - Exit Codes](Container-Operations#exit-codes)); another network-device failure ends with Incus's own error and exits `1`.
+
+**Cause:** Incus could not bring up the container's `eth0`. The usual cause is a full address pool on the Incus bridge: a stopped container holds its address until it is deleted, and stale leases expire only with time. coi retries the start up to 5 times over about two minutes; when no address is free, each wait is preceded by saving and deleting stopped session containers that provably hold no live session, because deleting them is what frees their addresses (see [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation)).
+
+**What to do:** delete stopped containers you no longer need, then start again:
+
+- `coi kill <name>` stops and deletes one container (see [Kill Containers](Container-Operations#kill-containers)).
+- `coi clean` lists the stopped Coi containers and asks before it deletes them. It deletes the ones that are not persistent — also ones with no persistent mark, for example from `coi container launch` — and always keeps delete-protected ones; `--include-persistent` adds the persistent ones, and [`[clean] stopped_older_than`](Container-Operations#clean-up) limits the list to containers last started longer ago than that (see [Clean Up](Container-Operations#clean-up)).
+
+`coi clean` deletes a container without saving its session first. A stopped container that the retry sweep kept because its session save failed (its warning ends with `keeping it so its conversation is not lost`) can hold the only copy of a recent conversation: read the sweep's warnings before you let `coi clean` delete it.
 
 ## Leftover Container After a Failed or Interrupted Launch
 
