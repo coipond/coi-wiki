@@ -53,7 +53,7 @@ To set up the VM by hand instead, see [Setup Instructions](#setup-instructions) 
 
 ## How It Works
 
-Coi makes workspace ownership come out right on a Mac VM automatically. Three checks decide the UID mapping — before a container's first start, and again whenever a persistent container is reused — in the order below; the first one that matches wins. If none matches, Coi uses Incus's idmapped (`shift=true`) mounts, or a `raw.idmap` mapping when `[incus] disable_shift = true` is set (see [Manual Override](#manual-override)). A reactive fallback underneath recovers a start that still fails on idmapped mounts:
+Coi makes workspace ownership come out right on a Mac VM automatically. Three checks decide the UID mapping — before a container's first start, and again when a stopped persistent container is started again (a `raw.idmap` the container already carries wins over the checks) — in the order below; the first one that matches wins. If none matches, Coi uses Incus's idmapped (`shift=true`) mounts, or a `raw.idmap` mapping when `[incus] disable_shift = true` is set (see [Manual Override](#manual-override)). A reactive fallback underneath recovers a start that still fails on idmapped mounts:
 
 1. **Mismatched UIDs are remapped automatically** - When the VM-side user's UID differs from the container's `code` user (e.g. your Mac's primary user is UID 501), Coi applies a `raw.idmap` mapping at container creation, before first boot — so workspace files stay writable on both sides with no config. This wins on every VM, Colima/Lima included.
 2. **VM detection (Colima/Lima)** - When the UIDs match and Coi detects a Colima/Lima guest (virtiofs mounts in `/proc/mounts`, the `lima` user), that VM maps UIDs at the VM level itself, so Coi disables shifting and lets the VM's own mapping stand — no `raw.idmap`.
@@ -295,7 +295,7 @@ Unlike Colima/Lima, OrbStack's VM does not map UIDs at the VM level, and its mac
 - The container start fails outright.
 - The share accepts the shift mount but maps ownership wrongly — the container starts clean and every write into `/workspace` fails with `Permission denied`, with nothing explaining why (upstream report: [orbstack/orbstack#2530 (comment)](https://github.com/orbstack/orbstack/issues/2530#issuecomment-5185864125)).
 
-Coi handles either case automatically: it detects the FUSE-backed source before start and uses a `raw.idmap` UID mapping instead of shift — for the workspace, any `[[mounts]]` entries from the share, and a git worktree whose main repository lives on the share. No `disable_shift` configuration is needed (it is available as a manual override). A reused persistent container is re-checked: the mapping is re-decided, and when the new decision is `raw.idmap`, creation-time shift devices are converted.
+Coi handles either case automatically: it detects the FUSE-backed source before start and uses a `raw.idmap` UID mapping instead of shift — for the workspace, any `[[mounts]]` entries from the share, and a git worktree whose main repository lives on the share. No `disable_shift` configuration is needed (it is available as a manual override). A persistent container started again after a stop is re-checked: the mapping is re-decided, and when the new decision is `raw.idmap`, creation-time shift devices are converted.
 
 ### Storage on OrbStack
 

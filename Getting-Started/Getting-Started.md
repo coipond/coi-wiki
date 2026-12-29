@@ -5,7 +5,7 @@ Coi wraps your AI coding tool in an Incus system container with network controls
 ## Prerequisites
 
 - **Linux** (Ubuntu, Fedora, Arch, and others) — native Incus support
-- **macOS** — requires [Colima](https://github.com/abiosoft/colima) or [Lima](https://github.com/lima-vm/lima) to provide a Linux VM; Coi manages this transparently
+- **macOS** — requires [Colima](https://github.com/abiosoft/colima), [Lima](https://github.com/lima-vm/lima), or [OrbStack](https://orbstack.dev) to provide a Linux VM; Coi handles each VM's UID mapping automatically
 - **Windows** — not natively supported; use WSL2 with a Linux distribution inside
 
 Platform-specific setup (Incus installation, nftables/passwordless sudo, group membership) is covered in the setup guides:
