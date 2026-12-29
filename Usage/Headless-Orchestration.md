@@ -183,10 +183,11 @@ Claude Code keeps the system prompt it recorded on that conversation's first
 request. By default every later request reuses that recorded prompt, including
 a launch that resumes the conversation
 ([System prompt flags in resumed conversations](https://code.claude.com/docs/en/cli-reference#system-prompt-flags-in-resumed-conversations)),
-so a resume that changes the staged text — or drops it — has no effect until
-that conversation is compacted or a new one starts. A resume with the same
-text is not affected. coi does not pass `--system-prompt-snapshot`, Claude
-Code's flag for rebuilding the prompt on every request.
+so a resume that adds, changes or drops the staged text does not change the
+conversation's system prompt until that conversation is compacted or a new one
+starts. A resume with the same text is not affected. coi does not pass
+`--system-prompt-snapshot off`, the value that rebuilds the prompt on every
+request instead of reusing the recorded one.
 
 ## Example: Orchestrator-Owned Resume
 
