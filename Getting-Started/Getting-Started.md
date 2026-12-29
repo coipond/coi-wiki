@@ -165,6 +165,6 @@ Once you have a session working, the most useful next steps are:
 ## See Also
 
 - [Linux Setup Guide](Linux-Setup-Guide) - Platform prerequisites for Linux
-- [macOS Setup Guide](macOS-Setup-Guide) - Platform prerequisites for macOS via Colima/Lima
+- [macOS Setup Guide](macOS-Setup-Guide) - Platform prerequisites for macOS via Colima/Lima/OrbStack
 - [Configuration](Configuration) - Full configuration reference
 - [Troubleshooting](Troubleshooting) - If something does not work as expected

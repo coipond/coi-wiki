@@ -10,7 +10,7 @@ Coi (Code on Incus) is a session manager that runs AI coding tools (Claude Code,
 
 ### Setup and Installation
 - **[Linux Setup Guide](Linux-Setup-Guide)** - Distro-specific setup (Arch, Fedora, openSUSE, Ubuntu)
-- **[macOS Setup Guide](macOS-Setup-Guide)** - Running Coi on macOS with Colima/Lima
+- **[macOS Setup Guide](macOS-Setup-Guide)** - Running Coi on macOS with Colima/Lima/OrbStack
 
 ### Configuration and Usage
 - **[Best Practices](Best-Practices)** - Session modes, network selection, team workflows, and storage management
