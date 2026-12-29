@@ -99,7 +99,7 @@ coi clean --orphans
 coi clean --orphans --dry-run
 ```
 
-`coi clean --orphans` first asks to delete stopped containers; answering `N` ends the command before the orphan step (see [Container Operations → Clean Up](Container-Operations#clean-up)).
+`coi clean --orphans` asks to delete stopped containers only when it finds any that are neither persistent nor delete-protected; answering `N` ends the command before the orphan step (see [Container Operations → Clean Up](Container-Operations#clean-up)).
 
 ## See Also
 

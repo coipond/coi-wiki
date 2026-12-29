@@ -282,7 +282,7 @@ coi clean --orphans --dry-run
 coi clean --orphans
 ```
 
-`coi clean --orphans` first asks to delete stopped containers; answering `N` ends the command before the orphan step (see [Container Operations → Clean Up](Container-Operations#clean-up)).
+`coi clean --orphans` asks to delete stopped containers only when it finds any that are neither persistent nor delete-protected; answering `N` ends the command before the orphan step (see [Container Operations → Clean Up](Container-Operations#clean-up)).
 
 **Prevention:** Always stop containers via `coi shutdown` or `coi kill` rather than directly via `incus stop/delete`.
 
@@ -560,7 +560,9 @@ EOF2
 sudo systemctl reload NetworkManager
 
 # 4. Sweep Coi's own orphaned rules while you're at it
-#    (asks about stopped containers first; answer y, or add --force):
+#    (asks to delete stopped containers first when it finds any that are
+#     neither persistent nor delete-protected; y or --force deletes them,
+#     N ends the command before the orphan step):
 coi clean --orphans
 ```
 
