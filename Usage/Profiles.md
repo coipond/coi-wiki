@@ -150,7 +150,7 @@ The built-in `default` profile can be used as a parent via `inherits = "default"
 
 ## Context Files
 
-Profiles can include a context file - a markdown file with AI-agent-specific instructions that gets automatically added to the sandbox context when the profile is used.
+Profiles can include a context file - a markdown file with AI-agent-specific instructions that gets automatically added to the sandbox context when the profile is used in `coi shell` or a prompt-mode `coi run` (a plain `coi run` writes no sandbox context).
 
 Only a profile in a trusted location (`~/.coi/profiles/` or `$(dirname $COI_CONFIG)/profiles/`) can set `context`. In a project profile (`./.coi/profiles/`) coi ignores it, loads no context file and prints a `WARNING` on stderr:
 

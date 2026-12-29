@@ -463,19 +463,19 @@ coi health
 **Symptom:** `coi shell`, `coi run`, `coi container start` or `coi container launch` cannot start a container and prints one warning per attempt:
 
 ```
-Warning: container coi-abc12345-1 could not get a network address (attempt 1/5): Failed to start device "eth0": No available IP could not be found
+Warning: container coi-abc12345-1 could not get a network address (attempt 1/5): exit status 1: Error: Failed to start device "eth0": No available IP could not be found
 ```
 
-`coi shell` prints these warnings with a `[setup] ` prefix. A network-device failure with another cause prints `failed to start on its network device` in place of `could not get a network address`. When all 5 attempts fail on the network device and the last one finds no free address, the command logs the network's DHCP leases and ends with `incus network address pool exhausted after 5 start attempts: ...`, exiting `6` (see [Container Operations - Exit Codes](Container-Operations#exit-codes)); another network-device failure ends with Incus's own error and exits `1`.
+`coi shell` prints these warnings with a `[setup] ` prefix. A network-device failure with another cause prints `failed to start on its network device` in place of `could not get a network address`. When all 5 attempts fail on the network device and the last one finds no free address, the command tries to log the network's DHCP leases and ends with `incus network address pool exhausted after 5 start attempts: ...`, exiting `6` (see [Container Operations - Exit Codes](Container-Operations#exit-codes)); another network-device failure ends with Incus's own error and exits `1`.
 
-**Cause:** Incus could not bring up the container's `eth0`. The usual cause is a full address pool on the Incus bridge: a stopped container holds its address until it is deleted, and stale leases expire only with time. coi retries the start up to 5 times over about two minutes; when no address is free, each wait is preceded by saving and deleting stopped session containers that provably hold no live session, because deleting them is what frees their addresses (see [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation)).
+**Cause:** Incus could not bring up the container's `eth0`. When the warnings say `could not get a network address`, the Incus bridge has no free address for the container: a stopped container holds its address until it is deleted, and stale leases expire only with time. coi makes up to 5 start attempts over about two minutes; when no address is free, each wait is preceded by saving and deleting stopped non-persistent session containers that provably hold no live session, because deleting them is what frees their addresses (see [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation)). A warning that says `failed to start on its network device` names another `eth0` cause: the Incus error at the end of the warning states it.
 
-**What to do:** delete stopped containers you no longer need, then start again:
+**What to do when no address is free:** delete stopped containers you no longer need, then start again:
 
-- `coi kill <name>` stops and deletes one container (see [Kill Containers](Container-Operations#kill-containers)).
+- `coi kill <name>` stops and deletes one container; a delete-protected one is stopped and kept, so it keeps holding its address (see [Kill Containers](Container-Operations#kill-containers)).
 - `coi clean` lists the stopped Coi containers and asks before it deletes them. It deletes the ones that are not persistent — also ones with no persistent mark, for example from `coi container launch` — and always keeps delete-protected ones; `--include-persistent` adds the persistent ones, and [`[clean] stopped_older_than`](Container-Operations#clean-up) limits the list to containers last started longer ago than that (see [Clean Up](Container-Operations#clean-up)).
 
-`coi clean` deletes a container without saving its session first. A stopped container that the retry sweep kept because its session save failed (its warning ends with `keeping it so its conversation is not lost`) can hold the only copy of a recent conversation: read the sweep's warnings before you let `coi clean` delete it.
+Deleting containers frees addresses only when the pool is full; for another network-device cause it changes nothing. Neither `coi kill` nor `coi clean` saves a session before it deletes. A stopped container that the retry sweep kept because its session save failed (its warning ends with `keeping it so its conversation is not lost`) can hold the only copy of a recent conversation: read the sweep's warnings before you let either command delete it.
 
 ## Leftover Container After a Failed or Interrupted Launch
 
