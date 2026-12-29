@@ -41,7 +41,7 @@ Coi (Code on Incus) is a session manager that runs AI coding tools (Claude Code,
 - **[Security Best Practices](Security-Best-Practices)** - Git hooks protection, path security, and safe commit practices
 - **[Network Isolation](Network-Isolation)** - Network security modes and egress hardening
   - **[Static Host Entries](Static-Host-Entries)** - Custom `/etc/hosts` name→IP mappings with mode-aware firewall reachability
-  - **[nftables Setup](nftables-Setup)** - Installing nftables + the sudoers rule for restricted/allowlist/none modes
+  - **[nftables Setup](nftables-Setup)** - Installing nftables + the sudoers rule for restricted, allowlist and none modes, learn mode and open mode's cloud metadata block
 
 ### Maintenance
 - **[Updating Coi](Updating-Coi)** - Keep Coi current with `coi update` (binary + detection databases)
