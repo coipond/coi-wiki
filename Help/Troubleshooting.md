@@ -560,9 +560,9 @@ EOF2
 sudo systemctl reload NetworkManager
 
 # 4. Sweep Coi's own orphaned rules while you're at it
-#    (asks to delete stopped containers first when it finds any that are
-#     neither persistent nor delete-protected; y or --force deletes them,
-#     N ends the command before the orphan step):
+#    (first asks to delete stopped containers only when it finds any that
+#     are neither persistent nor delete-protected; y or --force deletes
+#     them, N ends the command before the orphan step):
 coi clean --orphans
 ```
 

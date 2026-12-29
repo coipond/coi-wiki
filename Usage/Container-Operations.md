@@ -194,8 +194,8 @@ coi clean --force
 # The pools themselves are kept
 coi clean --pools
 
-# First offers to delete stopped containers, then cleans orphaned veths that
-# Coi recorded and stale nft/iptables rules
+# First asks to delete stopped containers when it finds any to delete, then
+# cleans orphaned veths that Coi recorded and stale nft/iptables rules
 coi clean --orphans
 
 # Dry run to see what would be cleaned
@@ -222,7 +222,7 @@ stopped_older_than = "7d"    # a Go duration ("36h") or whole days ("7d")
 ```
 
 - `coi clean` then deletes only the stopped containers whose Incus `last_used_at` is older than the value. Incus sets `last_used_at` when a container starts, not when it stops, so the age counts from the last start, or from the creation of a container that never started.
-- The pools step of `--pools` and `--all` ignores the setting: it deletes a stopped container in an unreferenced pool however recently used; persistent and delete-protected ones are still kept.
+- The pools step of `--pools` and `--all` ignores the setting: it deletes a stopped container in an unreferenced pool however recently used; persistent ones are kept unless `--include-persistent` is given, delete-protected ones always.
 - A profile's value applies with `--profile`, else from the [`[defaults] profile`](Profiles#selecting-the-profile-a-bare-coi-uses-defaults-profile), of which `coi clean` takes only the `[clean]` section.
 - The setting is trusted-scope only: in a project's `.coi/config.toml` or `.coi/profiles` coi ignores it and prints a `WARNING`.
 - An invalid value makes `coi clean` fail, except `coi clean --sessions`, which does not read it. From the config or the `[defaults] profile` it is a config error, exit code `5`; from a profile given with `--profile`, exit code `1`.
@@ -592,7 +592,7 @@ For entries that should be present on every launch, declare them in `[[network.h
 - **Container names:** `coi list`, `coi df`, `coi kill --all`, `coi shutdown --all`, `coi clean`, `coi clean --pools`, `coi attach`, `coi tmux list`, `coi snapshot list`, `coi freeze` and `coi unfreeze` act only on containers whose name starts with the container prefix: `coi-` by default, or the value of `COI_CONTAINER_PREFIX` (see [Environment Variables](Configuration#environment-variables)). The prefix must be at the start of the name, so `web-coi-db` is not a Coi container. Do not start the names of your other containers with the prefix: `coi kill --all`, for example, would delete them.
 - **Profiles, networks and storage pools:** The `coi` commands do not change them. `install.sh` does: on a host with no managed network and no storage pool it runs `incus admin init --auto`, and when it creates its `zfs-pool` (or `btrfs-pool`) it sets the root disk of the `default` profile to that pool.
 - **Firewall:** Coi's network-isolation rules are in its own `ip coi`, `netdev coi` and `bridge coi` nftables tables and match only Coi containers, by their IP or by their host-side veth (see [nftables Setup](nftables-Setup#key-points)). The `coi-bridge-forward` ACCEPT rules that Coi can add to the host's FORWARD chain apply to all traffic of the network they are added for (the default Incus profile's bridge, or the network a Coi container's `eth0` is attached to), including your other containers on it (see [Bridge Forwarding Rules at Launch](nftables-Setup#bridge-forwarding-rules-at-launch)).
-- **`coi clean --orphans`:** Its orphan step removes a host-side veth only when Coi recorded it in `~/.coi/veths`, it has no master bridge and no Incus instance uses it (the command first offers to delete stopped containers — see [Clean Up](#clean-up)). Coi records a container's host veth when it starts the container and sets up its network. The host-side veth of every Incus instance in every project is kept, including the veths of routed and p2p NICs, which have no bridge. `coi health` counts the same veths as orphaned.
+- **`coi clean --orphans`:** Its orphan step removes a host-side veth only when Coi recorded it in `~/.coi/veths`, it has no master bridge and no Incus instance uses it (the command first offers to delete stopped containers when it finds any to delete — see [Clean Up](#clean-up)). Coi records a container's host veth when it starts the container and sets up its network. The host-side veth of every Incus instance in every project is kept, including the veths of routed and p2p NICs, which have no bridge. `coi health` counts the same veths as orphaned.
 - **Veths Coi did not record:** `coi clean --orphans` keeps them. These include veths of other tools (CNI plugins, manual `ip link` pairs), veths recorded in another user's `~/.coi`, and veths of `open` mode containers on a host without nft. To remove a leftover one, see [Troubleshooting → Leftover Veth Interfaces Not Removed](Troubleshooting#leftover-veth-interfaces-not-removed).
 
 ## Exit Codes
