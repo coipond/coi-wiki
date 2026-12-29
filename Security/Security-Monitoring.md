@@ -264,11 +264,11 @@ command line the monitor matches:
   still be a socat address keyword:
   `"tcpSocket":host:port` and `t\cpSocket:host:port` are not socat addresses. A
   mismatched quote pair is not stripped, so it hides the address when it
-  encloses one part of it - the keyword, the host, the whole port or the
-  `EXEC:` word (`"tcp':host:4444`, `tcp:"host':4444`, `tcp:host:"4444'`,
-  `"exec':sh`); around the whole address it does not, and `"tcp:host:4444'`
-  matches. The same stripping applies to the whole command of `socat` itself and
-  to the socat-address test below;
+  encloses the keyword, the host, the whole port, or the whole `EXEC:` or
+  `SYSTEM:` word (`"tcp':host:4444`, `tcp:"host':4444`, `tcp:host:"4444'`,
+  `"exec':sh`, `"system':sh`); around the whole network address it does not,
+  and `"tcp:host:4444'` matches. The same stripping applies to the whole
+  command of `socat` itself and to the socat-address test below;
 - each command of a shell's `-c` payload, also behind `eval` and wrappers such
   as `env`, `nohup` or `exec`, matched the same way. A payload nested more than
   4 levels deep is matched as a whole. Comments (from a `#` that starts a word
