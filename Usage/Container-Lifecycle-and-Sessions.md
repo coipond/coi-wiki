@@ -286,7 +286,7 @@ Each slot gets its own:
 - Running processes
 - AI tool conversation history
 
-All slots share the same `/workspace` mount — they read and write the same project files.
+All slots share the same workspace mount — they read and write the same project files.
 
 ### Aliases and Slots
 

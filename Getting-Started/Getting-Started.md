@@ -76,7 +76,7 @@ cd ~/your-project
 coi shell
 ```
 
-Coi creates an isolated container, mounts your project at `/workspace` inside it, starts tmux, and launches your AI tool. You are now inside the container with your AI assistant ready to use.
+Coi creates an isolated container, mounts your project at `/workspace` inside it (a linked git worktree keeps its host path), starts tmux, and launches your AI tool. You are now inside the container with your AI assistant ready to use.
 
 Coi runs Claude Code by default. If your Claude Code login is stored in files on the host, Coi copies it into a new container; otherwise Claude Code shows its login screen on first run. On macOS the login lives in the Keychain, which the VM cannot read, so expect that login screen there (see [Claude Auth on macOS](macOS-Setup-Guide#claude-auth-on-macos-keychain)). To use another tool, set `[tool] name` in your config; Codex CLI, omp, goose, and opencode (v1) must also be in the image (Step 2). See [Supported Tools](Supported-Tools) for the list and each tool's login.
 
