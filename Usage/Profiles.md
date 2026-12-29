@@ -113,7 +113,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[git]` | section | Git settings (`writable_hooks`, `protected_branches`, …). `writable_hooks`, `name`/`email`, `seed_host_identity`, `readonly`, `strip_attribution`, `strip_attribution_patterns` and `protected_branches` are **trusted-scope only** — ignored from a project profile |
 | `[ssh]` | section | SSH settings (`forward_agent`). `forward_agent = true` is **trusted-scope only** — ignored from a project profile; `forward_agent = false` is honored |
 | `[security]` | section | Security settings (`host_immutable`, `protected_paths`, `additional_protected_paths`, `writable_paths`, `secret_paths`, …). From a project profile only the add-only `additional_protected_paths` and `secret_paths` are honored; the rest are **trusted-scope only** |
-| `[monitoring]` | section | Security monitoring settings. From a project profile, a value that weakens monitoring is ignored with a warning, and `nft.lima_host` is always ignored (see `[monitoring]` in [Configuration](Configuration#full-config-reference)) |
+| `[monitoring]` | section | Security monitoring settings. From a project profile, a value that weakens monitoring is ignored with a warning, `nft.lima_host` is always ignored, `poll_interval_sec` and `canary_paths` are ignored whenever they differ from the value in force, and `canary_files` can be turned on, not off (see `[monitoring]` in [Configuration](Configuration#full-config-reference)) |
 | `[timezone]` | section | Timezone settings (`mode`, `name`) |
 | `[shell.tmux]` | section | tmux settings (`enabled`, default `true`; `right_click_menu`, default `false`) |
 | `[[sockets]]` | array | Forward host Unix sockets into the container (`host`, `container`, `env`); gated behind `coi trust --profile <name>` from a project profile |
@@ -141,7 +141,7 @@ RUST_CHANNEL = "nightly"
 
 - Environment maps deep-merge (child keys win; set to `""` to clear a parent key)
 - Arrays (`mounts`, `forward_env`) fully replace if the child defines them
-- Scalars override if set by the child, except the on-only flags `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection`: once a parent profile or a config file sets one to `true`, a `false` in a child profile, a selected profile or a later config file does not turn it off (see [Configuration](Configuration#configuration-hierarchy)). In a project profile, a `[monitoring]` or `[limits.runtime]` scalar that weakens the value it lands on is also ignored, with a warning (see `[monitoring]` in [Configuration](Configuration#full-config-reference) and [Precedence](Resource-and-Time-Limits#precedence))
+- Scalars override if set by the child, except the on-only flags `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection`: once a parent profile or a config file sets one to `true`, a `false` in a child profile, a selected profile or a later config file does not turn it off (see [Configuration](Configuration#configuration-hierarchy)). In a project profile, a `[monitoring]` or `[limits.runtime]` scalar that weakens the value it lands on is also ignored, with a warning (see `[monitoring]` in [Configuration](Configuration#full-config-reference) and [Precedence](Resource-and-Time-Limits#precedence)); `[monitoring] poll_interval_sec` is ignored whenever it differs from the value in force, a stricter value too
 - Struct sections (`limits`, `tool`, `build`, `network`) deep-merge field by field
 
 Inheritance works across config levels (a project profile can inherit from a
@@ -379,7 +379,7 @@ coi profile info hardened           # summary of its settings (full list below)
 | `security.host_immutable` | `true` | lock host-side protection of protected paths |
 | `container.persistent` | `false` | ephemeral — nothing from the session persists |
 | `ssh.forward_agent` | `false` | never hand an untrusted repo your SSH agent |
-| `monitoring` (+ nft) | enabled, auto-pause/kill | catch in-container exfil / reverse shells; a repo's own `.coi/config.toml` cannot switch monitoring off, and neither can a project profile inheriting `hardened` (see [Use a Profile](#use-a-profile)) |
+| `monitoring` (+ nft) | enabled, auto-pause/kill, `canary_files` | catch in-container exfil / reverse shells, and plant decoy credential files in the container's home ([Security Monitoring - Decoy Credential Files](Security-Monitoring#decoy-credential-files-canary_files)); a repo's own `.coi/config.toml` cannot switch monitoring off, and neither can a project profile inheriting `hardened` (see [Use a Profile](#use-a-profile)) |
 | `security.reduce_kernel_surface` | `true` | no Docker/nesting, and the syscall families behind most recent kernel escape chains denied (io_uring, bpf, userfaultfd, keyring) — shrink the shared-kernel escape surface |
 | `security.passwordless_sudo` | `false` | no sudo: the agent cannot become root or install system packages, and Docker stays off |
 | `limits.runtime.max_duration` | `"4h"` | bound autonomous persistence — the [Trail of Bits escapes](https://blog.trailofbits.com/2026/08/26/vms-wont-contain-cyber-capable-agents/) took 12+ hours of uninterrupted autonomy; a repo's own `.coi/config.toml` cannot lengthen it, and neither can a project profile inheriting `hardened` |
