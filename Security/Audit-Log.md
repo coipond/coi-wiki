@@ -82,7 +82,7 @@ Evidence sub-objects (typed per threat kind or policy record, serialized with `o
 | `evidence.process_count` | Fork-bomb / spawn-rate spikes | `count`, `threshold`, `delta` |
 | `evidence.auth_log` | auth.log / syslog pattern matches | `log_file`, `line`, `pattern` |
 | `evidence.proc_event` | Netlink PROC_EVENTS detections | `pid`, `command`, `pattern` |
-| `evidence.disk_space` | the filesystem that holds `/tmp` over 80% full (WARNING) | `tmp_used_mb`, `tmp_total_mb`, `tmp_used_percent` |
+| `evidence.disk_space` | The filesystem that holds `/tmp` over 80% full (WARNING) | `tmp_used_mb`, `tmp_total_mb`, `tmp_used_percent` |
 | `evidence.policy` | Policy decision records | `point`, `resource`, `source`, `network` (see [Policy Decision Records](#policy-decision-records)) |
 
 NFT network events (written to `<container-name>-nft.<YYYY-MM-DD>.jsonl`) use the same threat-event schema as above, with `evidence.network` populated: `connection.protocol`, `connection.local_addr` (container source IP:port), `connection.remote_addr` (destination IP:port), `reason` (e.g. `TCP connection to 1.2.3.4:4444`), and `remote_host`.
