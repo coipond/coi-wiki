@@ -15,9 +15,9 @@ Coi does not try to:
 
 ### Writes to the Workspace Are Real
 
-The workspace is mounted read-write. Only the paths in `protected_paths` (and `additional_protected_paths`) are read-only. The agent can change or delete every other file, and the change lands on your host.
+The workspace is mounted read-write. Coi mounts read-only the `protected_paths` and `additional_protected_paths` entries, the git paths it discovers at launch, and the `secret_paths` matches it can mask; [Automatic Path Protection](Security-Best-Practices#automatic-path-protection-default) lists the default paths, the discovered git paths and the entries Coi creates when absent. Any other file stays writable, and so does anything Coi skips: an absent path it does not create, a symlinked protected path, and a `secret_paths` match that is missing or resolves outside the workspace. The agent can create, change or delete any of these, and the change lands on your host.
 
-Files that host tools run on their own are not protected unless they are in `protected_paths` or `additional_protected_paths`. Example: `.envrc`. The host tool configs in the default `protected_paths`, such as `.pre-commit-config.yaml`, are protected only when they exist at session start: the agent can create an absent one. To protect more paths, see [Configuring Protected Paths](Security-Best-Practices#configuring-protected-paths).
+Files that host tools run on their own are not protected unless `protected_paths`, `additional_protected_paths`, a `secret_paths` mask or the git paths Coi discovers at launch cover them. Example: `.envrc`. The host tool configs in the default `protected_paths`, such as `.pre-commit-config.yaml`, are protected only when they exist at session start: the agent can create an absent one. To protect more paths, see [Configuring Protected Paths](Security-Best-Practices#configuring-protected-paths).
 
 ### An Allowed Destination Can Receive Anything the Agent Can Read
 
