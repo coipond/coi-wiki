@@ -6,7 +6,10 @@ workspace) so you can tell which container, or which process inside one, is
 loading your machine without mapping PIDs by hand.
 
 It reuses the same cgroup/`/proc` collectors as the security monitor, so the
-numbers match what `coi monitor` and the auto-response thresholds see.
+numbers match what `coi monitor` and the auto-response thresholds see. Disk I/O
+is the exception where the workspace is on its own disk: the thresholds then
+count only that disk, while `coi top` counts the whole container (see
+[Security Monitoring - Filesystem Threats](Security-Monitoring#filesystem-threats)).
 
 ## Usage
 
@@ -106,6 +109,10 @@ sudo kill <PID>          # kill it on the host
   payload cgroups, the collectors probe the payload cgroup (the container's
   process tree) before the monitor cgroup (the host-side forkstart), so stats and
   init-PID resolution target the right one there too.
+- Disk I/O is read from the container's `io.stat` per device, and a stack of
+  loop, dm or md devices counts once, not once per layer. The total can be too
+  low or too high on such a pool (see [Security Monitoring - Filesystem
+  Threats](Security-Monitoring#filesystem-threats)).
 
 ## `coi top` vs `coi monitor`
 
