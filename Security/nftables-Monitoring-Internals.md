@@ -296,13 +296,6 @@ if cfg.LimaHost != "" {
 }
 ```
 
-**Configuration:**
-
-```toml
-[monitoring.nft]
-lima_host = ""  # Leave empty for coi running inside the VM
-```
-
 ## Troubleshooting
 
 ### NFT Monitoring Not Starting

@@ -495,7 +495,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #                                  # while a session's monitor starts up (at most 30 s)
 # file_read_rate_mb_per_sec = 10.0 # Alert on sustained read rate. Not checked while a
 #                                  # session's monitor starts up (at most 30 s)
-# process_count_threshold = 0      # Max processes before a fork-bomb alert (off by default; 0 = unset, not off)
+# process_count_threshold = 0      # Max processes before a fork-bomb alert (off by default; 0 does not cancel a value from a lower-priority config)
 # process_spawn_rate_threshold = 0 # Max processes spawned per poll interval before an alert (0 = disabled)
 # audit_log_retention_days = 30    # Days to keep audit log day files: a day file
 #                                  # is deleted once its whole day is older
