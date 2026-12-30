@@ -532,7 +532,7 @@ Both patterns are detected and can automatically pause the container before the 
 
 - **Process monitoring requires cgroups v2** - Most modern Linux distributions use cgroupsv2 by default
 - **nftables monitoring requires root (via sudo)** - Passwordless sudo is configured for specific nft commands only
-- **macOS/Colima** - Coi runs inside a Linux VM, where it is a Linux build and both monitors work as on any Linux host. A macOS build of coi cannot run nftables monitoring (see [nftables Monitoring Internals - macOS / Lima Support](nftables-Monitoring-Internals#macos--lima-support))
+- **macOS/Colima** - Coi runs inside a Linux VM, where it is a Linux build and both monitors can run with the same requirements as on Linux. A macOS build of coi cannot run nftables monitoring (see [nftables Monitoring Internals - macOS / Lima Support](nftables-Monitoring-Internals#macos--lima-support))
 - **Disk space monitoring** - Measures the filesystem that holds `/tmp`. By default `/tmp` is on the container's root filesystem, so the percentage is that filesystem's, not the space `/tmp` uses (see [Resource and Time Limits - `/tmp` Sizing](Resource-and-Time-Limits#tmp-sizing-tmpfs_size))
 - **NFT monitoring errors route through OnError callback** - Errors are written to `~/.coi/logs/<container>.stderr.log` to avoid corrupting the TUI; review them with `coi logs <container>`
 
