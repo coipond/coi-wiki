@@ -51,7 +51,7 @@ path = ".mytool/history"                # relative to the home directory
 The names and arguments in this example are placeholders: use the ones your tool takes.
 
 | Key | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `binary` | **Required.** The executable coi launches. The same rule as [`[tool] binary`](Configuration#replacing-the-tools-executable-binary) applies: a command name or path, no whitespace, quotes or shell metacharacters. A `[tool] binary` in your config replaces it. |
 | `launch_args` | Arguments for a new session. |
 | `resume_args` | Arguments to resume a known session ID: on `coi shell --resume` and [`coi tool spec --continue`](Headless-Orchestration#resume-strategies-at-most-one) when `[session] files` finds one, and on `coi tool spec --resume-id <id>` with that ID. |
