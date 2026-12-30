@@ -369,7 +369,7 @@ file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
 
 # Fork-bomb thresholds (CRITICAL)
-process_count_threshold = 0       # CRITICAL if the container runs more than this many processes (0 = off)
+process_count_threshold = 0       # CRITICAL if the container runs more than this many processes (off by default; 0 = unset, not off)
 process_spawn_rate_threshold = 0  # CRITICAL if the process count grows by more than this from one poll to the next (0 = off; the first poll only sets the baseline)
 
 # Audit log retention
@@ -384,7 +384,7 @@ enabled = true                    # Enable nftables network monitoring
 rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
 dns_query_threshold = 100         # Alert if >N logged port-53 packets/min
 log_dns_queries = true            # Separate DNS logging
-lima_host = ""                    # Lima host for macOS (e.g., "lima-default"): wraps nft rule commands in limactl; a project config's or project profile's value is always ignored
+lima_host = ""                    # Lima VM whose nft rules coi manages via limactl shell instead of locally; leave empty for coi running inside the VM. A project config's or project profile's value is always ignored
 ```
 
 ### Threat Deduplication
@@ -530,7 +530,7 @@ Both patterns are detected and can automatically pause the container before the 
 
 - **Process monitoring requires cgroups v2** - Most modern Linux distributions use cgroupsv2 by default
 - **nftables monitoring requires root (via sudo)** - Passwordless sudo is configured for specific nft commands only
-- **macOS/Colima** - Only a macOS build of coi cannot run nftables monitoring. The Mac's `coi` command runs coi inside the Linux VM, where it is a Linux build and needs no `lima_host`; process monitoring makes no `limactl` call. `lima_host` only wraps `nft` rule commands in `limactl` (see [nftables Monitoring Internals - macOS / Lima Support](nftables-Monitoring-Internals#macos--lima-support))
+- **macOS/Colima** - A macOS build of coi cannot run nftables monitoring. Coi runs inside the Linux VM, where it is a Linux build and needs no `lima_host`; process monitoring makes no `limactl` call. `lima_host` only wraps `nft` rule commands in `limactl` (see [nftables Monitoring Internals - macOS / Lima Support](nftables-Monitoring-Internals#macos--lima-support))
 - **Disk space monitoring** - Measures the filesystem that holds `/tmp`, whatever its type; by default that is the container's root filesystem (see [Resource and Time Limits - `/tmp` Sizing](Resource-and-Time-Limits#tmp-sizing-tmpfs_size))
 - **NFT monitoring errors route through OnError callback** - Errors are written to `~/.coi/logs/<container>.stderr.log` to avoid corrupting the TUI; review them with `coi logs <container>`
 

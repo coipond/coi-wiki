@@ -113,7 +113,7 @@ enabled = true                   # Enable nftables network monitoring (disabled 
 rate_limit_per_second = 100      # Log volume limit for normal traffic
 dns_query_threshold = 100        # Alert if >N logged port-53 packets/minute
 log_dns_queries = true           # Separate DNS logging (port 53)
-lima_host = ""                   # For macOS: "lima-default" (empty for Linux)
+lima_host = ""                   # Lima VM whose nft rules coi manages via limactl; empty for coi inside the VM
 ```
 
 ### Rate Limiting Strategy
@@ -300,7 +300,7 @@ if cfg.LimaHost != "" {
 
 ```toml
 [monitoring.nft]
-lima_host = "lima-default"  # Or your Lima instance name
+lima_host = ""  # Leave empty for coi running inside the VM
 ```
 
 ## Troubleshooting

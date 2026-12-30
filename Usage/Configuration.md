@@ -495,7 +495,7 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #                                  # while a session's monitor starts up (at most 30 s)
 # file_read_rate_mb_per_sec = 10.0 # Alert on sustained read rate. Not checked while a
 #                                  # session's monitor starts up (at most 30 s)
-# process_count_threshold = 0      # Max processes before a fork-bomb alert (0 = disabled)
+# process_count_threshold = 0      # Max processes before a fork-bomb alert (off by default; 0 = unset, not off)
 # process_spawn_rate_threshold = 0 # Max processes spawned per poll interval before an alert (0 = disabled)
 # audit_log_retention_days = 30    # Days to keep audit log day files: a day file
 #                                  # is deleted once its whole day is older
@@ -509,9 +509,11 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 # rate_limit_per_second = 100
 # dns_query_threshold = 100        # Alert if >N logged port-53 packets/min
 # log_dns_queries = true
-# lima_host = ""                   # Lima host for macOS (e.g., "lima-default").
-#                                  # Trusted scope only: a project config's or project
-#                                  # profile's value is always ignored
+# lima_host = ""                   # Lima VM whose nft rules coi manages via limactl
+#                                  # shell instead of locally; leave empty for coi
+#                                  # running inside the VM. Trusted scope only: a
+#                                  # project config's or project profile's value is
+#                                  # always ignored
 
 # === Profiles ===
 # Profiles are self-contained directories under profiles/.
