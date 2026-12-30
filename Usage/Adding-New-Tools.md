@@ -51,7 +51,7 @@ path = ".mytool/history"                # relative to the home directory
 The names and arguments in this example are placeholders: use the ones your tool takes.
 
 | Key | Description |
-|-----|-------------|
+| ----- | ------------- |
 | `binary` | **Required.** The executable coi launches. The same rule as [`[tool] binary`](Configuration#replacing-the-tools-executable-binary) applies: a command name or path, no whitespace, quotes or shell metacharacters. A `[tool] binary` in your config replaces it. |
 | `launch_args` | Arguments for a new session. |
 | `resume_args` | Arguments to resume a known session ID: on `coi shell --resume` and [`coi tool spec --continue`](Headless-Orchestration#resume-strategies-at-most-one) when `[session] files` finds one, and on `coi tool spec --resume-id <id>` with that ID. |
@@ -102,7 +102,7 @@ With an invalid definition, `coi shell` and `coi tool spec` fail with exit code 
 - **Built-in names win.** A built-in name (for example `claude`) always selects the built-in tool: coi does not read `~/.coi/tools/claude/tool.toml`.
 - **Symlinks work.** `~/.coi/tools/<name>` can be a symlink to a directory, for example from a dotfile manager.
 - **`coi build` does not install it.** Install the binary with [`[container.build]`](Image-Management#creating-custom-images) `script` or `commands`, or with [`[tool] pre_launch`](Configuration#running-commands-before-the-agent-pre_launch). `coi build` warns about this when the configured tool is a declared tool, and a launch without the binary says so (see [Tool Not Installed](Supported-Tools#tool-not-installed)).
-- **The same session handling as a built-in.** A declared tool gets the same git identity, credentials and session save. Its saved sessions are in `~/.coi/sessions-<name>/`, and `coi list`, `coi clean --sessions` and `coi df` find them also when another tool is configured.
+- **The same session handling as a built-in.** A declared tool gets the same git identity, credentials and session save. Its saved sessions are in `~/.coi/sessions-<name>/`. Of the saved sessions, `coi list --all`, `coi clean --sessions` and `coi df` cover the configured tool's: `[tool] name` from your config, not from the `[defaults] profile`. When another tool is configured, pass `--profile <profile>`, where that profile sets `[tool] name = "<name>"`, to reach the declared tool's sessions (see [Profiles](Profiles)).
 - **`[tool] skills` installs into `skills_dir`.** coi copies the [`[tool] skills`](Configuration#installing-skills-skills) folders into the tool's `skills_dir`, subject to the skip rules that page lists. A tool without a skills directory skips the whole list with the warning `[tool] skills ignored: <name> has no skills directory`.
 - **Prompt support comes from `[prompt]`.** `coi run --prompt` runs a declared tool only when `[prompt]` declares how the prompt reaches the tool (`stdin = true` or `{prompt_file}` in `args`) and sets `headless_args`; otherwise it exits with code 2 before any container work. `coi tool spec --prompt-file` puts the prompt in the launch command when `[prompt]` declares it; when it declares none, the spec returns the prompt file path in the `prompt` field, for [out-of-band delivery](Headless-Orchestration#prompt-delivery-for-tools-that-cannot-embed-it).
 
