@@ -53,7 +53,7 @@ The complexity is hidden. You get security and isolation with the same simple wo
 
 ## Can I Preserve the Workspace Path Inside the Container?
 
-**Yes.** By default, your project is mounted at `/workspace` inside the container. If you need the container workspace to use the same absolute path as on your host (useful for tools that store session data relative to the workspace directory), enable `preserve_workspace_path`:
+**Yes.** By default, your project is mounted at `/workspace` inside the container. A linked git worktree is the exception: Coi mounts it at its host path, without `preserve_workspace_path`, when it can resolve the worktree's git dirs and the workspace is not under a system directory; a worktree Coi cannot resolve (it warns) stays at `/workspace`, and a resolvable one under a system directory fails to launch. If you need the container workspace to use the same absolute path as on your host (useful for tools that store session data relative to the workspace directory), enable `preserve_workspace_path`:
 
 ```toml
 # .coi/config.toml or ~/.coi/config.toml
@@ -85,7 +85,7 @@ Use `[[mounts.default]]` in your config to mount host directories into the conta
 
 For skills, use [`[tool] skills`](Configuration#installing-skills-skills) instead of a mount: it works for every built-in tool, and coi skips the install when a mount overlaps the tool's skills directory.
 
-See the [Configuration - Mounting Additional Files](Configuration#mounting-additional-files) section for full examples, common patterns (Claude commands/plugins, opencode agents), and security guidance.
+See the [Configuration - Mounting Additional Files](Configuration#mounting-additional-files) section for full examples, common patterns (Claude commands/plugins/hooks, opencode agents), and security guidance.
 
 ## Why Run an AI Agent Locally Instead of in the Cloud?
 

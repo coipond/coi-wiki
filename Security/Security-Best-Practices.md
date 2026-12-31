@@ -273,7 +273,7 @@ By default the agent can't commit on, or push to, `main` or `master`: it works o
 
 Coi rejects symlinked protected paths to prevent attacks where a symlink could trick Coi into mounting arbitrary host paths as read-only (or failing to protect the real path).
 
-- Linked git worktrees (`.git` as a file pointing at git internals outside the workspace) are supported: Coi resolves the external gitdir and common dir, mounts the common dir so git works, and re-covers its auto-executing subpaths (`hooks`, `config`, `info/attributes`, `commondir`, `worktrees/*/config.worktree`, each existing `worktrees/*/commondir`, and the same entries of each submodule git dir under `modules/**` and `worktrees/*/modules/**`) with the same read-only protection a normal repo's `.git` gets — synthesizing empty read-only placeholders for absent ones (for an absent `commondir`, a file with the content `./`, so it names the git dir itself)
+- Linked git worktrees (`.git` as a file pointing at git internals outside the workspace) are supported: Coi resolves the external gitdir and common dir, mounts the common dir so git works, and re-covers its auto-executing subpaths (`hooks`, `config`, `info/attributes`, `commondir`, `worktrees/*/config.worktree`, each existing `worktrees/*/commondir`, and, for each submodule git dir under `modules/**` and `worktrees/*/modules/**`, those same entries plus its own `config.worktree`) with the same read-only protection a normal repo's `.git` gets — synthesizing empty read-only placeholders for absent ones (for an absent `commondir`, a file with the content `./`, so it names the git dir itself), except in a submodule git dir, where Coi creates an absent entry only when its parent dir exists ([Submodules and Nested Repositories](#submodules-and-nested-repositories))
 - A bidirectional-link guard rejects malicious `gitdir:` pointers (e.g. an untrusted repo pointing at `~/.ssh`): the external dir is mounted only if its `gitdir` back-pointer resolves to this workspace and it is a real object store; on any guard failure Coi fails closed (nothing mounted)
 - When the workspace's own `.git` indirection still cannot be handled (e.g. the workspace's `.git` is a symlink, or a file because the workspace is itself a submodule checkout), Coi surfaces a setup warning instead of silently skipping git path protection, and continues protecting unrelated paths like `.vscode`
 - Symlinked protected paths like `.vscode -> /etc/passwd` are rejected
@@ -309,15 +309,17 @@ Coi provides opt-in mechanisms to selectively share host resources with containe
 In addition to path protection, Coi provides [network isolation](Network-Isolation) to prevent data exfiltration:
 
 - **Restricted mode** (default): Blocks access to private networks (RFC1918, 100.64.0.0/10) and the cloud metadata range (169.254.0.0/16) by default; settings change this (see [Restricted Mode](Network-Isolation#restricted-mode-default))
-- **Allowlist mode**: Only allows access to specific domains
+- **Allowlist mode**: Allows only specific domains, IP or CIDR entries, `[[network.hosts]]` hosts, and the gateway's DHCP and ping by default; settings change this (see [Allowlist Mode](Network-Isolation#allowlist-mode))
+- **None mode**: Allowlist mode that opens nothing: no outbound network beyond the gateway's DHCP and ping (see [None Mode](Network-Isolation#none-mode))
 - **Open mode**: No egress filtering except the cloud metadata endpoint, blocked by default. The block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `[network] block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Use only for trusted projects
+- **Learn mode**: Runs as open mode and needs nftables plus passwordless sudo for `nft`. When `coi shell` returns or `coi run` finishes, it suggests an `allowed_domains` list for allowlist mode from the public destinations reached; review it before use (see [Learn Mode](Network-Isolation#learn-mode))
 
 ## Real-Time Security Monitoring
 
 In addition to passive protections, Coi includes active [Security Monitoring](Security-Monitoring). It is off by default; once enabled, it:
 
 - **Detects threats in real-time**: Reverse shells, credential scanning, data exfiltration
-- **Responds automatically**: Pause or kill containers based on threat severity
+- **Responds automatically**: Pause or kill containers based on threat severity (with `auto_pause_on_high` and `auto_kill_on_critical` enabled, both on by default)
 - **Keeps an audit log**: Threat events and periodic snapshots in JSON Lines format for post-session review; the nftables monitor records only the connections it flags (see [Audit Log](Audit-Log))
 
 Enable monitoring in your own config (`~/.coi/config.toml` or the file `$COI_CONFIG` points at):

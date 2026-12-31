@@ -54,7 +54,7 @@ Each layer only overrides the fields it explicitly sets. Unset fields inherit fr
 Two exceptions:
 
 - **On-only flags.** `[paths] preserve_workspace_path`, `[incus] disable_shift` and `[security] disable_protection` can only be turned on. Once a layer sets one to `true`, a later layer's `false` does not turn it off. This applies to config files, profiles and profile inheritance alike. For example, with `preserve_workspace_path = true` in `~/.coi/config.toml`, a profile that sets `preserve_workspace_path = false` still mounts the workspace at its host path. To turn the flag off, remove the `true` from the earlier layer.
-- **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias launch. coi then applies the profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` sections again. So the profile still wins for those four (image, persistent, storage pool and build; network isolation; monitoring; the runtime limit), and that project config wins for the rest (for example `[limits.cpu]`, `[limits.memory]`, `[limits.disk]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. Exception: the `default` profile — and any profile that inherits from it — is a copy of your own config, made before that project config was read, so re-applying it would erase the project's stricter values: for those profiles the project config wins for `[monitoring]` and `[limits.runtime]`, and for `[network]` apart from the values the profile sets itself. `[container]` still follows the profile. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, monitoring, the runtime limit, security or git settings this way: coi strips the weakening keys from it first.
+- **`--profile` with another workspace or an alias.** An explicit `--profile` is applied before the project config of a workspace other than the current directory (`-w <dir>`) or of an alias whose workspace is another directory. coi then applies the profile's `[container]`, `[network]`, `[monitoring]` and `[limits.runtime]` sections again. So the profile still wins for those four (image, persistent, storage pool and build; network isolation; monitoring; the runtime limit) — except that a project profile (under the current directory's `.coi/profiles/`) can only tighten `[monitoring]` and `[limits.runtime]` and cannot weaken `[network] mode` with the values it sets itself (values it inherits from `hardened` or a profile of your own win like any profile) — and that project config wins for the rest (for example `[limits.cpu]`, `[limits.memory]`, `[limits.disk]`, `[tool]`, `[timezone]`). For example, if the profile sets `[limits.cpu] count = "4"` and `/path/to/project/.coi/config.toml` sets `count = "1"`, then `coi shell --profile <name>` run from that project gets 4 CPUs, and `coi shell --profile <name> -w /path/to/project` run from another directory gets 1. Exception: the built-in `default` profile — and any profile that inherits from it — is a copy of your own config, made before that project config was read, so re-applying it would erase the project's stricter values: for those profiles the project config wins for `[limits.runtime]`, and for `[monitoring]` and `[network]` apart from the values the profile sets itself. `[container]` still follows the profile. A profile selected with `[defaults] profile` (no `--profile` flag) is applied after that project config and wins for all sections. An untrusted project config cannot weaken network, monitoring, the runtime limit, security or git settings this way: coi strips the weakening keys from it first.
 
 A config file or profile with a key coi does not know (a typo, or a removed or renamed key) fails to load, and the error names each unknown key.
 
@@ -370,7 +370,7 @@ forward_agent = false  # Forward host SSH agent (keys stay on host)
 # [[ports.map]]
 # name = "web"                   # unique; exported as COI_PORT_WEB
 # container = 3000               # TCP port inside the container
-# host = 13000                   # optional exact host pin (omit = auto per workspace/slot)
+# host = 13000                   # optional exact host pin (omit = auto per session identity/slot)
 # listen = "127.0.0.1"           # optional host listen address (default loopback;
 #                                # "0.0.0.0" opts into LAN exposure)
 
@@ -613,9 +613,9 @@ container = "/home/code/.config/opencode/agents"
 readonly = true
 ```
 
-**Mounting Claude Code commands and plugins:**
+**Mounting Claude Code commands, plugins and hooks:**
 
-Coi copies essential Claude config files (credentials, settings) automatically (a plain `coi shell` that reuses a container copies them only while the container has none of Claude's config files yet), but custom subdirectories like `commands` and `plugins` are not included by default. Mount them individually as read-only for security:
+Coi copies essential Claude config files (credentials, settings) automatically (a plain `coi shell` that reuses a container copies them only while the container has none of Claude's config files yet), but custom subdirectories like `commands`, `plugins` and `hooks` are not included by default. Mount them individually as read-only for security:
 
 ```toml
 [[mounts.default]]
@@ -627,9 +627,18 @@ readonly = true
 host = "~/.claude/plugins"
 container = "/home/code/.claude/plugins"
 readonly = true
+
+[[mounts.default]]
+host = "~/.claude/hooks"
+container = "/home/code/.claude/hooks"
+readonly = true
 ```
 
 **Important:** Always use `readonly = true` for these mounts to prevent the AI tool from modifying your host configuration. See issue [#260](https://github.com/coipond/coi/issues/260) for background on this pattern.
+
+The host `~/.claude/settings.json` is copied, so its `hooks` entries reach the container, but a script that lives only on the host does not: a hook that points into `~/.claude/hooks/` fails to start in the container (see [Supported Tools - Claude Code](Supported-Tools#claude-code-default)). Mount the directory as above to share the host's scripts. The path the hook names must resolve in the container. Shell form expands `~`, so `~/.claude/hooks/check.sh` resolves after the mount; a host-home path such as `/home/alice/.claude/hooks/check.sh` does not. Exec form (with `args`) runs with no shell and expands no `~`, so name the container path `/home/code/.claude/hooks/check.sh`. Every program the script calls must be installed in the container too. When the host directory does not exist, Coi warns and skips a read-only mount.
+
+Keep hooks in the repo instead: put the entries in the workspace `.claude/settings.json` and the scripts in the repo, and point the hook commands at them with `${CLAUDE_PROJECT_DIR}`. By default `.claude/settings.json` is a [protected path](Security-Best-Practices#default-protected-paths): read-only in the container, and with `host_immutable` (the default) it can also be immutable on the host while a session runs, so change it on the host [after the session stops](Security-Best-Practices#host-side-immutable-protection). A repo `.claude/hooks/` is not protected, so the agent can edit those scripts. Add `.claude/hooks` to `[security] additional_protected_paths` to protect it; the directory must already exist, and a protected script can then be immutable on the host during a session too.
 
 > **Note:** To give a tool skills, use [`[tool] skills`](#installing-skills-skills), not a mount. Do not combine the two: a mount at the tool's skills directory (`~/.claude/skills` for claude), at one of its parents below home (`~/.claude`), or at a path inside it skips the `[tool] skills` install with a warning.
 
@@ -694,7 +703,7 @@ binary = "/workspace/scripts/claude-wrapper.sh"
 exec claude "$@"
 ```
 
-The value must be a plain command name or path (letters, digits and `._:/@+-`; no spaces, quotes or shell syntax) — it is placed directly on the launch command line. An invalid value stops the launch with an error rather than being ignored. The executable must exist inside the container: in the workspace (`/workspace/...`), a [mounted directory](#mounting-additional-files), or the image.
+The value must be a plain command name or path (letters, digits and `._:/@+-`; no spaces, quotes or shell syntax) — it is placed directly on the launch command line. An invalid value stops the launch with an error rather than being ignored. The executable must exist inside the container: in the workspace (at `/workspace` by default), a [mounted directory](#mounting-additional-files), or the image.
 
 ## Running Commands Before the Agent (`pre_launch`)
 

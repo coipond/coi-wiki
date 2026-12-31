@@ -99,6 +99,8 @@ coi clean --orphans
 coi clean --orphans --dry-run
 ```
 
+Only when `coi clean --orphans` finds stopped containers that are neither persistent nor delete-protected does it first ask to delete them. Answering `N` ends the command before the cleanup, so the orphaned rules stay (see [Container Operations → Clean Up](Container-Operations#clean-up)).
+
 ## See Also
 
 - [Network Isolation](Network-Isolation) - the network modes these rules enforce

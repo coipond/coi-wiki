@@ -69,9 +69,9 @@ Network access is controlled by host-side nftables rules in Coi's own tables. Th
 
 **`restricted` (default)** - Internet access is allowed, but by default all RFC1918 private network ranges and 100.64.0.0/10 (CGNAT, tailnets) are blocked. With these defaults, the container can reach public services but not your internal network, databases, CI systems, or other machines on your subnet. Cloud metadata endpoints (169.254.0.0/16) are also blocked by default. `[network] allow_local_network_access = true`, `block_private_networks = false` and `block_metadata_endpoint = false` change these blocks; a project config or project profile cannot weaken them (see [Restricted Mode](Network-Isolation#restricted-mode-default)). Connections to known C2/backdoor ports are flagged by security monitoring when it is enabled.
 
-**`allowlist`** - Only explicitly listed domains or IP ranges are reachable. Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
+**`allowlist`** - By default, only explicitly listed domains, IP or CIDR entries, `[[network.hosts]]` hosts, and the gateway's DHCP and ping are reachable; settings change this (see [Allowlist Mode](Network-Isolation#allowlist-mode)). Everything else is denied. Use for untrusted projects where you want to constrain which external services the AI can contact.
 
-**`none`** - No outbound network at all: allowlist mode that opens nothing. `allowed_domains`, `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are ignored, and DNS is blocked. Use for a container that needs no network. See [None Mode](Network-Isolation#none-mode).
+**`none`** - No outbound network beyond the gateway's DHCP and ping: allowlist mode that opens nothing. `allowed_domains`, `[[network.hosts]]`, `allowed_ports`, `dns_servers`, `allow_local_network_access` and `allow_host_access` are ignored, and DNS is blocked. Use for a container that needs no network. See [None Mode](Network-Isolation#none-mode).
 
 **`open`** - No egress filtering except the cloud metadata range 169.254.0.0/16, blocked by default (`[network] block_metadata_endpoint`). The metadata block needs nftables plus passwordless sudo for `nft`; without them, open mode does not start unless `[network] block_metadata_endpoint = false` (see [Open Mode](Network-Isolation#open-mode)). Coi also drops IPv4 packets that a container sends through the gateway to another container on the same bridge, except in the setups listed in [nftables Setup](nftables-Setup#key-points). Use only for fully trusted projects that require local network access, or when nftables/passwordless sudo is unavailable (or `[network] use_sudo = false` is set).
 
@@ -108,7 +108,7 @@ Detected threats are classified by severity and trigger automatic responses:
 |----------|----------|
 | INFO | Log to audit file |
 | WARNING | Log and alert |
-| HIGH | Log, alert, and pause the container |
+| HIGH | Log, alert, and pause the container if `auto_pause_on_high` is enabled |
 | CRITICAL | Log, alert, and kill the container if `auto_kill_on_critical` is enabled (pause a container the check sees as persistent; see [Automated Response](Security-Monitoring#automated-response)) |
 
 Detected threats are written to `~/.coi/audit/<container-name>.<YYYY-MM-DD>.jsonl`, one file per UTC day, for forensic review after a session; threats from the nftables monitor go to `<container-name>-nft.<YYYY-MM-DD>.jsonl` (see [Audit Log](Audit-Log)).
@@ -150,6 +150,8 @@ Host machine
     └── bridge coi: bridge isolation and hairpin chains on the container's bridge
 ```
 
+By default, the workspace is mounted at `/workspace`; Coi mounts it at its host path instead for a linked git worktree Coi can resolve, or with `preserve_workspace_path`, unless the workspace is under a system directory (see [Preserve the Workspace Path](FAQ-Setup-and-Operation#can-i-preserve-the-workspace-path-inside-the-container)).
+
 ## What Coi Does Not Protect Against
 
 Coi contains the blast radius of AI tool compromise. It does not prevent the AI from being tricked in the first place.
@@ -170,7 +172,7 @@ For a full picture of what Coi protects and does not protect, see [Does Coi prev
 
 Coi is well-suited when:
 
-- You are running an AI tool with broad shell access (Claude Code, opencode, Aider)
+- You are running an AI tool with broad shell access (Claude Code, opencode, Codex)
 - You are working in a codebase you did not write and have not fully audited
 - You want AI help on a project without exposing your host credentials
 - You run multiple AI sessions in parallel across different projects

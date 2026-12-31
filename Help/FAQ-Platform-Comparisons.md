@@ -49,7 +49,7 @@ Beyond architectural differences, Coi includes a [security monitoring](Security-
 - **DevContainers** - Application containers (Docker) without init systems
 - **Coi** - System containers (Incus) with full systemd, can run Docker inside
 
-Coi also includes [security monitoring](Security-Monitoring) that does not exist in the DevContainers ecosystem. It is off by default (`[monitoring] enabled`). Real-time process, filesystem, and kernel-level network monitoring detect threats like reverse shells, data exfiltration, and C2 connections - with automated container pause/kill responses based on threat severity.
+Coi also includes [security monitoring](Security-Monitoring) that does not exist in the DevContainers ecosystem. It is off by default (`[monitoring] enabled`). Real-time process, filesystem, and kernel-level network monitoring detect threats like reverse shells, data exfiltration, and C2 connections - with automated container pause/kill responses based on threat severity (with `auto_pause_on_high` and `auto_kill_on_critical` enabled, both on by default).
 
 ## How Is Coi Different From Distrobox?
 
