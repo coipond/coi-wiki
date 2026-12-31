@@ -116,7 +116,7 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
 
    `aws configure sso` creates the profile and signs you in; `aws sso login` refreshes that sign-in when it expires.
 
-   In a Lima or Colima VM, `aws sso login` can leave the SSO cache files readable only by you, and Coi's [Bedrock check](#cois-bedrock-check) then stops `coi shell`. Make them readable by group or others:
+   In a VM Coi detects as Lima or Colima, `aws sso login` can leave the SSO cache files readable only by you, and Coi's [Bedrock check](#cois-bedrock-check) then stops `coi shell`. Make them readable by group or others:
 
    ```bash
    chmod 644 ~/.aws/sso/cache/*.json
@@ -141,7 +141,7 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
 
 ### Coi's Bedrock Check
 
-Separately from the setup above, Coi runs its own Bedrock check that can stop `coi shell` with an error. It runs when the `settings.json` Coi reads (the same file step 1 edits) turns Bedrock on: its `env` block sets `CLAUDE_CODE_USE_BEDROCK` to `1`, `true`, `yes` or `on` (any case), or `anthropic.apiProvider` is `"bedrock"`. Only that file turns the check on — the same variable in Coi's own config does not. So the setup above triggers the check in a Lima or Colima VM. It runs before the container starts, only in a Lima or Colima VM (not OrbStack), and only on `coi shell` (not `coi run`).
+Separately from the setup above, Coi runs its own Bedrock check that can stop `coi shell` with an error. It runs when the `settings.json` Coi reads (the same file step 1 edits) turns Bedrock on: its `env` block sets `CLAUDE_CODE_USE_BEDROCK` to `1`, `true`, `yes` or `on` (any case), or `anthropic.apiProvider` is `"bedrock"`. Only that file turns the check on — the same variable in Coi's own config does not. So the setup above triggers the check wherever Coi detects a Lima or Colima VM (not OrbStack). It runs before the container starts and only on `coi shell` (not `coi run`).
 
 A sign-in that needs no `~/.aws` skips the check. It skips when any of these is set:
 
@@ -160,7 +160,7 @@ Otherwise the check runs inside the VM as the VM user and refuses to start unles
 - `aws sts get-caller-identity` succeeds in the VM, and
 - the host path of a configured `[[mounts]]` or `[[credentials]]` entry contains `.aws`.
 
-The `aws sts get-caller-identity` test runs for the `AWS_PROFILE` from the settings `env`, else from `[defaults.environment]` or `forward_env`. When none names a profile, it runs with the environment Coi starts with — its `AWS_PROFILE` or credentials, else the `default` profile. When `AWS_PROFILE` comes only from `env_commands` and the settings `env` does not set it, the check cannot know the profile and skips only this test; the other requirements still apply.
+The `aws sts get-caller-identity` test uses the `AWS_PROFILE` from the settings `env`. If that is unset and `[defaults.env_commands]` names `AWS_PROFILE`, the check cannot know the value the command mints and skips this test — even when `[defaults.environment]` or `forward_env` also set it — while the other requirements still apply. Otherwise it uses the `[defaults.environment]` or `forward_env` value, or, when none is set, the environment Coi starts with (its `AWS_PROFILE` or credentials, else the `default` profile).
 
 If `.aws` exists in both the VM home and the Mac home, Coi only warns that the two can drift out of sync. The warning names both paths, recommends the VM path (`<VM home>/.aws`), and tells you to run `aws sso login` inside the VM. It appears only when the VM home is under `/home/lima`.
 
