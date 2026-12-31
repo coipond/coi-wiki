@@ -478,7 +478,7 @@ Those pages give the fixes. Once the container has any of the tool's config file
 Limitations (by design):
 
 - Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
-- `[[mount]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
+- `[[mounts]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
 - With `[paths] preserve_workspace_path`, or in a linked git worktree Coi can resolve, the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
 
 ## See Also

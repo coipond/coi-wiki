@@ -378,6 +378,6 @@ These steps leave Incus and its data, the Zabbly apt source and key, the nftable
 
 ## See Also
 
-- [macOS Setup Guide](macOS-Setup-Guide) - macOS-specific installation via Colima/Lima
+- [macOS Setup Guide](macOS-Setup-Guide) - macOS-specific installation via Colima/Lima/OrbStack
 - [Configuration](Configuration) - Post-install configuration reference
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - Starting your first session
