@@ -6,7 +6,7 @@ The workspace is a host directory mounted into the container, not part of its di
 
 Stateless snapshots (default) capture the filesystem — installed packages, configuration changes, and any state written to the container's disk. They are fast and sufficient for most use cases.
 
-Stateful snapshots (`--stateful`) additionally capture process memory, allowing you to restore a running session exactly mid-execution. Stateful snapshots are slower to create and require the container to be running at snapshot time; stateless snapshots can be taken from a stopped or running container. Creating one also needs two things that coi does not set up: `migration.stateful=true` in the container's Incus configuration (a value from an Incus profile counts), and the `criu` binary on the host. So on a container as coi creates it, with no Incus profile setting that key, `coi snapshot create --stateful` fails with `Stateful snapshots require that the instance has migration.stateful be set to true`. Restoring a snapshot that holds process state needs `criu` on the host as well.
+Stateful snapshots (`--stateful`) additionally capture process memory, allowing you to restore a running session exactly mid-execution. Stateful snapshots are slower to create and require the container to be running at snapshot time; stateless snapshots can be taken from a stopped or running container. A stateful create or a stateful restore runs through CRIU, so both need the `criu` binary on the host. Where Incus checks the container's `migration.stateful` key (a value from an Incus profile counts; coi never sets it), a container as coi creates it fails `coi snapshot create --stateful` with `Stateful snapshots require that the instance has migration.stateful be set to true`, and `coi snapshot restore --stateful` is refused for the same reason.
 
 > **Note: Restore Requires a Stopped Container**
 > Before restoring any snapshot, stop the container with `coi container stop <name>`. Restoring into a running container is not supported.
@@ -64,7 +64,13 @@ coi snapshot restore checkpoint-1 --stateful
 ```
 
 > **Warning: A Restore Rewinds the Persistent Mark and Delete Protection**
-> A restore also puts the container's Incus configuration back to what it was when the snapshot was taken, and coi keeps the persistent mark and the delete protection in that configuration. A `coi persist` or `coi container protect` you ran after the snapshot is therefore undone, without a warning from the restore; one you ran before the snapshot survives it. The restored container can then be deleted with its snapshots: `coi clean` deletes a stopped container that is neither persistent nor delete-protected (after a confirmation unless `--force`), and `coi shell --slot N` deletes it as a leftover of the previous session when `[container] persistent` is not `true`. Run `coi persist <name>` or `coi container protect <name>` again right after the restore, before the next start or `coi clean`: both take the container name and work on a stopped container.
+> A restore also puts the container's Incus configuration back to what it was when the snapshot was taken, and coi keeps the persistent mark and the delete protection in that configuration. A `coi persist` or `coi container protect` you ran after the snapshot is therefore undone; the restore's own warning does not mention the mark or the protection. One you ran before the snapshot survives it. Until you set them again, the container can be deleted with its snapshots:
+>
+> - `coi clean` deletes a stopped container that is neither persistent nor delete-protected, unless `[clean] stopped_older_than` spares a recently used one (after a confirmation unless `--force`).
+> - `coi shell --slot N` and `coi run --slot N` delete it as a leftover of the previous session unless that launch is persistent: `[container] persistent = true`, or `[container] delete_protection = true` while `persistent` is unset, or a `--resume` of a session saved as persistent.
+> - An ephemeral container (one `coi run` created without persistent mode, or `coi container launch --ephemeral`) gets its ephemeral property back from the restore, and Incus then deletes it on its next stop even when delete-protected.
+>
+> Run `coi persist <name>` or `coi container protect <name>` again right after the restore, before the next start or `coi clean`: both take the container name and work on a stopped container. Only `coi persist` clears the ephemeral property, so after a restore of an ephemeral container `coi container protect` alone does not keep it.
 
 ### Delete Snapshots
 
