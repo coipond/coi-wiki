@@ -94,7 +94,7 @@ The monitoring system detects multiple threat categories:
 
 **Note:** In allowlist mode, an address that Coi resolved for an `allowed_domains` entry can leave the allowlist while a connection to it is still open. The process-level monitor does not report that connection as an address outside the allowlist if the previous poll saw the same connection (protocol and both endpoints) and did not flag it. So a long keep-alive or streaming connection does not pause the container. The private-address and suspicious-port checks still apply to it. A new connection to that address is flagged, and so is a connection that is missing from one poll and then comes back.
 
-**Note:** The auth log events check reads at most 1 MiB of each log per read (the newest part), and only regular files: a symlinked log is read at its target when that is a regular file, while a FIFO, a directory or a dangling symlink at the path is skipped. coi writes one message to the session log (`coi logs <container>`) for each kind, per log, while the monitor runs: a read cut short, a log skipped, or a log whose tail gives no answer twice in a row. It writes none for a session that ends, a container that cannot answer (stopped, frozen or gone), or a log that does not exist.
+**Note:** The auth log events check reads at most 1 MiB of each log per read (the newest part), and only regular files: a symlinked log is read at its target when that is a regular file off procfs or sysfs, while a FIFO, a directory, a dangling symlink or a procfs or sysfs target at the path is skipped. In a session that has a session log (`coi shell`; `coi run` has none), coi writes one message to it (`coi logs <container>`) for each of these, per log, while the monitor runs: a read cut short, a log skipped, a log whose tail gives no answer twice in a row, or a log it cannot read from the host and reads from inside the container instead. A session that ends, a container that cannot answer (stopped, frozen or gone), or an absent log raises no message of its own.
 
 ### Filesystem Threats
 
@@ -454,6 +454,7 @@ sudo apt install nftables libsystemd-dev
 
 # Add user to systemd-journal group
 sudo usermod -aG systemd-journal $USER
+# Activate the group before the checks below: run newgrp systemd-journal and continue in the shell it opens, or log out and back in
 
 # Allow passwordless nft commands (writes a visudo-validated /etc/sudoers.d/coi-nft)
 coi health --fix
@@ -461,8 +462,6 @@ coi health --fix
 # Set [monitoring.nft] enabled = true (see Configuration below), then verify setup
 coi health
 ```
-
-The `systemd-journal` group is active only in a new shell: run `newgrp systemd-journal` and continue from that shell, or log out and back in where `newgrp` is not installed.
 
 Or use the provided setup script:
 
@@ -565,9 +564,9 @@ tar -czf /tmp/data.tar.gz /workspace
 # → Triggers HIGH threat when write exceeds threshold
 ```
 
-The archive is written to `/tmp`. That write is counted only where all block I/O of the container counts (not when the workspace has its own disk), and only while `/tmp` is disk-backed (the default; `[limits.disk] tmpfs_size` makes it RAM-backed). Where the workspace has its own disk, the write to `/tmp` is not counted, but tar's read of `/workspace` is, so the same command is caught as a large read.
+The archive is written to `/tmp`. That write is counted only where all block I/O of the container counts (not when the workspace has its own disk), and only while `/tmp` is disk-backed (the default; `[limits.disk] tmpfs_size` makes it RAM-backed). Where the workspace has its own disk, the write to `/tmp` is not counted, but tar's read of `/workspace` is, so the same command can raise a large read once that read passes the threshold (and only for data read from the disk, not the page cache).
 
-Both patterns are detected when the relevant I/O is counted, and can automatically pause the container before the data leaves.
+Both patterns are detected when the relevant I/O is counted and passes the threshold, and can automatically pause the container before the data leaves.
 
 ## Limitations
 
