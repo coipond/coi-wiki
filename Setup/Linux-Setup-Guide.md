@@ -247,7 +247,7 @@ sudo systemctl reload NetworkManager
 
 Ubuntu and Debian are the primary target for Coi. On a release with a Zabbly build, or where Incus >= 6.1 is already installed, the install script does the Incus and network setup for you (see [Unattended Install](#unattended-install)).
 
-Ubuntu 24.04 LTS, 26.04 LTS and Debian 13 ship Incus 6.0.x, which Coi accepts (minimum 6.0); the install script, however, still asks for Incus >= 6.1 and stops without it (see [Unattended Install](#unattended-install)), so on those releases install Incus from the [Zabbly repository](https://github.com/zabbly/incus) before running it. 6.0.0 has known Incus bugs, fixed in later releases, that can break nested Docker and system services in the container. On Incus older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run; 7.6+ is recommended for security fixes, for example from the [Zabbly repository](https://github.com/zabbly/incus). Separately, when a start fails with `idmapping abilities are required but aren't supported on system`, Coi converts the container to `raw.idmap` and retries automatically on every start path.
+Ubuntu 24.04 LTS, 26.04 LTS and Debian 13 ship Incus 6.0.x, which Coi accepts (minimum 6.0); the install script, however, asks for Incus >= 6.1. Where Zabbly has a build for your release, it can install or upgrade Incus from the [Zabbly repository](https://github.com/zabbly/incus) itself. If Incus is still older than 6.1 after that, it asks whether to continue, and in non-interactive mode it stops (see [Unattended Install](#unattended-install)). 6.0.0 has known Incus bugs, fixed in later releases, that can break nested Docker and system services in the container. On Incus older than 7.6, `coi shell`, `coi run` and `coi build` print a warning at startup and still run; 7.6+ is recommended for security fixes, for example from the [Zabbly repository](https://github.com/zabbly/incus). Separately, when a start fails with `idmapping abilities are required but aren't supported on system`, Coi converts the container to `raw.idmap` and retries automatically on every start path.
 
 ```bash
 # After adding the Zabbly repository (see https://github.com/zabbly/incus):
@@ -378,6 +378,6 @@ These steps leave Incus and its data, the Zabbly apt source and key, the nftable
 
 ## See Also
 
-- [macOS Setup Guide](macOS-Setup-Guide) - macOS-specific installation via Colima/Lima
+- [macOS Setup Guide](macOS-Setup-Guide) - macOS-specific installation via Colima/Lima/OrbStack
 - [Configuration](Configuration) - Post-install configuration reference
 - [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions) - Starting your first session

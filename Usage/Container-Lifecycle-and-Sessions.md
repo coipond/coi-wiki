@@ -141,10 +141,11 @@ Keeps the entire container with all modifications:
 - On `--resume`, an explicitly configured `persistent` wins over the resumed session's saved mode, so config can convert a session's persistence; when unset, the saved mode is inherited
 - A stopped persistent container gets the current `[limits]` when `coi shell` or `coi run` starts it again; a running one keeps its limits (see [When Limits Apply](Resource-and-Time-Limits#when-limits-apply))
 - With `[tool] memory = "fresh"`, each new `coi shell` session in the reused container starts without the tool's earlier conversation history and memory; installed packages, files and settings stay. coi removes the tool's memory files in the container (claude and codex; for goose only its memory extension's memories, goose's sessions stay; for a declared tool, its `memory_paths`); the saved sessions on the host are kept. `coi run` keeps the tool's memory. When a new session removed the memory, the built-in sandbox context tells the agent so; with a custom `context_file` from trusted-scope config the agent is not told (see [Sandbox Context File](Sandbox-Context))
-- `--resume` brings back the resumed session's memory, as far as its saved session holds it. coi instead keeps the memory already in the container, and the launch continues, when:
+- With `[tool] memory = "fresh"`, `--resume` into the reused container brings back the resumed session's memory, as far as its saved session holds it. coi instead keeps the memory already in the container, and the launch continues, when:
   - the resumed session's saved copy holds none of the tool's memory files (or one of them cannot be read), for example it has no tool config directory (coi was killed, the host rebooted, or Incus was unreachable before the memory was ever saved), or its tool config directory holds only settings or is empty - coi prints `Warning: No saved memory found for session <id>; keeping the memory already in the container`;
   - the memory in the container belongs to the resumed session and is newer than its saved copy (for example coi was killed before it saved again) - coi prints `Warning: The container holds memory newer than the saved copy of session <id>; keeping the memory already in the container`;
   - coi cannot compare the two - coi prints `Warning: Could not compare the container's memory with the saved copy of session <id>; keeping the memory already in the container`.
+
   Memory that belongs to another session is still replaced by the saved copy. A session still running in the container is attached to as it is, and so is a container named with `--container`.
 
 ### `coi persist`
@@ -483,7 +484,7 @@ Those pages give the fixes. Once the container has any of the tool's config file
 Limitations (by design):
 
 - Two profiles sharing a `session_name` share one container regardless of their images — nothing registers a name's "owner".
-- `[[mount]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
+- `[[mounts]]` sources that lived under a moved workspace keep their old host paths (use absolute, workspace-independent mount paths with named sessions).
 - With `[paths] preserve_workspace_path`, or in a linked git worktree Coi can resolve, the in-container path changes across checkouts, so cwd-keyed tool history (e.g. Claude's per-project store) does not follow; the default `/workspace` mount keeps history continuous.
 
 ## See Also

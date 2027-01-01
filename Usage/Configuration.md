@@ -294,7 +294,9 @@ project = "default"          # Incus project for Coi containers/images; `coi bui
 group = "incus-admin"
 code_uid = 1000
 code_user = "code"
-# disable_shift = false      # Force UID shifting off; raw.idmap is used instead. Rarely
+# disable_shift = false      # Force UID shifting off; raw.idmap is used instead, except
+#                            # on a detected Colima/Lima guest whose user UID matches the
+#                            # container's code UID — there the VM maps UIDs itself. Rarely
 #                            # needed: Coi checks the workspace/mount source
 #                            # filesystems itself and skips shift for FUSE-family/9p sources
 #                            # (OrbStack/Colima/Lima host shares), with an automatic
@@ -692,7 +694,7 @@ shift = true      # force an idmapped mount → host files show up owned by `cod
 - **`shift = false`** — opt this mount out of shifting.
 - **unset** (default) — inherit the session-wide decision the workspace uses. Leave it unset unless you have a specific reason; the default is correct for the vast majority of mounts.
 
-**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When Coi maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, a Colima/Lima guest that maps UIDs itself, `disable_shift = true`, or a source filesystem that cannot do idmapped mounts (FUSE-family, 9p) — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is ignored, with a warning. In those environments the mount is already writable by `code` without any override.
+**Interaction with `raw.idmap` / `disable_shift`:** `shift` and `raw.idmap` are mutually exclusive (Incus rejects the combination). When Coi maps UIDs via `raw.idmap` instead of shifting — a host/container UID mismatch, or, with matching UIDs, `disable_shift = true` or a source filesystem that cannot do idmapped mounts (FUSE-family, 9p) on a guest that does not map UIDs itself, or the automatic fallback after a start that failed on idmapped mounts — the whole container is already remapped, so a per-mount `shift = true` is unnecessary and is ignored, with a warning. In those environments the mount is already writable by `code` without any override. On a detected Colima/Lima guest with matching UIDs the VM maps UIDs itself and no `raw.idmap` is set, so a per-mount `shift = true` is not ignored there — until a start that fails on idmapped mounts triggers the automatic `raw.idmap` fallback, which drops it too.
 
 ## Replacing the Tool's Executable (`binary`)
 

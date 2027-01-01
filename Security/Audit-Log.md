@@ -112,7 +112,7 @@ coi audit coi-abc123-1 | grep '"level":"critical"'
 
 `coi monitor` and `coi audit` need the container to exist. Once it is deleted, read the files directly: `cat ~/.coi/audit/<container-name>.*.jsonl ~/.coi/audit/<container-name>-nft.*.jsonl` (the day files of the two logs, each oldest first), or one file with `coi audit --file <path>`.
 
-In text output, `coi monitor` also lists, under the snapshot of the container's current state, up to 10 threats the session's monitoring daemon logged for the container in the last 24 hours, newest first: time with date, level, title, category, description and, for a sensitive-file threat, the file and the process fields the record carries. A threat both current and logged is one row showing the action the daemon took. JSON output reports only the current-state rows, without these logged threats; `coi audit` prints the whole audit log.
+In text output, `coi monitor` also lists, after the threats found in the current check, up to 10 threats the session's monitoring daemon logged for the container in the last 24 hours, newest first: time with date, level, title, category, description and, for a sensitive-file threat, the file and the process fields the record carries. A threat both current and logged is one row showing the action the daemon took. JSON output reports only the current-state rows, without these logged threats; `coi audit` prints the whole audit log.
 
 `--watch` works only with text output: `--watch` with `--format json` (or `--json`) exits with code 2 and `--format json is not supported with --watch`.
 

@@ -495,9 +495,11 @@ coi container exec my-container --capture -- sh -c 'echo hello; echo oops >&2; e
 - `exit_code` - the command's exit code: `0` on success, `1` when coi cannot read the exit code
 - `error` - empty when the command succeeds. When it fails: `exit status N`, followed by `: ` and its standard error (trimmed) if it wrote any. When coi cannot read the exit code: coi's error message
 
-In `json` format coi itself exits `0` even when the command fails, so scripts read `exit_code`. In `raw` format coi prints only the command's standard output, unchanged, and exits with the command's exit code; when it cannot read that code it exits `1` in `raw` format and reports `1` in `exit_code`.
+In `json` format coi itself exits `0` even when the command fails, so scripts read `exit_code`. In `raw` format coi prints only the command's standard output, unchanged, and exits with the command's exit code.
 
-coi cannot read the exit code when Incus reports none: a missing `incus` binary exits `3` (Incus is not available), any other such failure (for example the incus client killed by a signal) exits `1`. A raw exit `1` with empty output can also come from the command itself (a bad `--env` name is one of coi's own cases), or from Incus for a container that is not running with an incus client older than 7.8. A container that does not exist exits `4`. A command that exits non-zero keeps its exit code, also when its standard error contains text that looks like an Incus error. These codes are the exec rows of [Exit Codes](#exit-codes).
+coi cannot read the exit code when Incus reports none. In `json` format `exit_code` is then `1`. In `raw` format a missing `incus` binary exits `3` (Incus is not available), and any other such failure (for example the incus client killed by a signal) exits `1`.
+
+In `raw` format a container that does not exist exits `4`. A raw exit `1` with empty output can come from the command itself, from coi (for example for a bad `--env` name, where the command does not run), or from Incus for a container that is not running with an incus client older than 7.8. A command that exits non-zero keeps its exit code, also when its standard error contains text that looks like an Incus error. These codes are the exec rows of [Exit Codes](#exit-codes).
 
 **PTY Allocation (`-t, --tty`)**
 
