@@ -94,7 +94,7 @@ The monitoring system detects multiple threat categories:
 
 **Note:** In allowlist mode, an address that Coi resolved for an `allowed_domains` entry can leave the allowlist while a connection to it is still open. The process-level monitor does not report that connection as an address outside the allowlist if the previous poll saw the same connection (protocol and both endpoints) and did not flag it. So a long keep-alive or streaming connection does not pause the container. The private-address and suspicious-port checks still apply to it. A new connection to that address is flagged, and so is a connection that is missing from one poll and then comes back.
 
-**Note:** The auth log events check reads at most 1 MiB of each log per read (the newest part), and only regular files: a symlinked log is read at its target when that is a regular file, while a FIFO, a directory or a dangling symlink at the path is skipped; when coi reads a log from the host, a target on procfs or sysfs is skipped too. In a session that has a session log (`coi shell`; `coi run` has none), coi writes a message to it (`coi logs <container>`) while the monitor runs: once per log for a read cut short, a log skipped, or a log whose tail gives no answer twice in a row, and each time it switches from reading a log on the host to reading it from inside the container. A session that ends, a container that cannot answer (stopped, frozen or gone), or an absent log raises no message of its own.
+**Note:** The auth log events check reads at most the newest 1 MiB of a log each time it reads it, and only regular files. A symlinked log is read at its target when that target is an ordinary file on disk; a FIFO, a directory or a dangling symlink at the path is skipped. coi reads each log from the host when it can and from inside the container when it cannot. In a session that has a session log (`coi shell`; `coi run` has none), coi writes a message to that session log (`coi logs <container>`) once per log for a read cut short, a skipped log, or a log it gets no answer for on two reads in a row, and once each time it switches from reading a log on the host to reading it from inside the container. Apart from that switch message, coi reports nothing for a session that ends, a container that cannot answer (stopped, frozen or gone), or a log that is not there.
 
 ### Filesystem Threats
 
@@ -257,11 +257,11 @@ Reverse-shell detection splits interpreter patterns into two classes:
 
 - **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `SYSTEM:`, `/dev/tcp/`,
   `/dev/udp/`, an interactive shell (`bash -i` / `sh -i`), and socket keywords
-  like `socket.socket` / `fsockopen`. These always fire at CRITICAL, regardless
-  of the setting below; with monitoring on, only `auto_kill_on_critical = false`
-  prevents the kill, or the pause of a persistent container. A plain `socat` that
-  only reaches the container's own loopback raises no reverse-shell alert (see
-  below).
+  like `socket.socket` / `fsockopen`. These fire at CRITICAL regardless of the
+  setting below, except a plain `socat` that only reaches the container's own
+  loopback and raises no reverse-shell alert (see the `socat` address note
+  below); with monitoring on, only `auto_kill_on_critical = false` prevents the
+  kill, or the pause of a persistent container.
 - **Interpreter one-liners** — `python -c`, `python3 -c`, `perl -e`, `ruby -e`,
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
@@ -333,8 +333,8 @@ line, not only the matched part, also has a network indicator. A match of
 has a socat address such as `tcp:host:port`. A plain `socat` command whose
 network addresses are all the container's own loopback is local tooling, not a
 reverse shell, so it raises no reverse-shell alert. An `EXEC:` or `SYSTEM:`
-address always alerts, also on loopback, and a `socat` the check cannot read end
-to end keeps its alert.
+address always alerts, also on loopback, and a `socat` command the check does not
+recognize as loopback-only still alerts.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
@@ -546,7 +546,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 ## Example: Detecting Data Exfiltration
 
-The monitoring system can detect both read-based and write-based exfiltration attempts. Whether a read or write is counted depends on the disk the monitor attributes it to (see the note under [Filesystem Threats](#filesystem-threats)).
+The monitoring system can detect both read-based and write-based exfiltration attempts. Which reads and writes are counted depends on the disk they reach (see the note under [Filesystem Threats](#filesystem-threats)).
 
 **Read-based exfiltration** (agent reads sensitive files):
 ```bash
@@ -555,7 +555,7 @@ find . -name "*.py" -exec cat {} \;
 # → Triggers HIGH threat if total read exceeds threshold
 ```
 
-This counts only reads that reach a block device, and only past the threshold. With a workspace shared over virtiofs (the default macOS setup), reading workspace files is not block I/O, so this read is not counted and raises no threat.
+This counts only reads that reach a block device. With a workspace shared over virtiofs (the default macOS setup), reading workspace files is not block I/O, so this read is not counted and raises no threat.
 
 **Write-based exfiltration** (agent packages data for transfer):
 ```bash
@@ -564,7 +564,7 @@ tar -czf /tmp/data.tar.gz /workspace
 # → Triggers HIGH threat when write exceeds threshold
 ```
 
-The archive is written to `/tmp`. That write is counted only where all block I/O of the container counts (not when the workspace has its own disk), and only while `/tmp` is disk-backed (the default; `[limits.disk] tmpfs_size` makes it RAM-backed). Where the workspace has its own disk, the write to `/tmp` is not counted, but tar's read of `/workspace` is, so the same command can raise a large read once that read passes the threshold (and only for data read from the disk, not the page cache).
+The archive is written to `/tmp`. That write is counted only where all block I/O of the container counts, and only while `/tmp` is disk-backed (the default; `[limits.disk] tmpfs_size` makes it RAM-backed). So with a workspace shared over virtiofs (the default macOS setup) this write is counted, and the command is detected as a large write. Where the workspace has its own disk, only that disk's I/O counts, so the write to `/tmp` is not counted but tar's read of `/workspace` is, and the command is detected as a large read instead.
 
 Both patterns are detected when the relevant I/O is counted and passes the threshold, and can automatically pause the container before the data leaves.
 
