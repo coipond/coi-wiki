@@ -6,7 +6,7 @@ The workspace is a host directory mounted into the container, not part of its di
 
 Stateless snapshots (default) capture the filesystem — installed packages, configuration changes, and any state written to the container's disk. They are fast and sufficient for most use cases.
 
-Stateful snapshots (`--stateful`) additionally capture process memory, allowing you to restore a running session exactly mid-execution. Stateful snapshots are slower to create and require the container to be running at snapshot time; stateless snapshots can be taken from a stopped or running container.
+Stateful snapshots (`--stateful`) additionally capture process memory, allowing you to restore a running session exactly mid-execution. Stateful snapshots are slower to create and require the container to be running at snapshot time; stateless snapshots can be taken from a stopped or running container. Creating one also needs two things that coi does not set up: `migration.stateful=true` in the container's Incus configuration (a value from an Incus profile counts), and the `criu` binary on the host. So on a container as coi creates it, with no Incus profile setting that key, `coi snapshot create --stateful` fails with `Stateful snapshots require that the instance has migration.stateful be set to true`. Restoring a snapshot that holds process state needs `criu` on the host as well.
 
 > **Note: Restore Requires a Stopped Container**
 > Before restoring any snapshot, stop the container with `coi container stop <name>`. Restoring into a running container is not supported.
@@ -63,6 +63,9 @@ coi snapshot restore checkpoint-1 -f
 coi snapshot restore checkpoint-1 --stateful
 ```
 
+> **Warning: A Restore Rewinds the Persistent Mark and Delete Protection**
+> A restore also puts the container's Incus configuration back to what it was when the snapshot was taken, and coi keeps the persistent mark and the delete protection in that configuration. A `coi persist` or `coi container protect` you ran after the snapshot is therefore undone, without a warning from the restore; one you ran before the snapshot survives it. The restored container can then be deleted with its snapshots: `coi clean` deletes a stopped container that is neither persistent nor delete-protected (after a confirmation unless `--force`), and `coi shell --slot N` deletes it as a leftover of the previous session when `[container] persistent` is not `true`. Run `coi persist <name>` or `coi container protect <name>` again right after the restore, before the next start or `coi clean`: both take the container name and work on a stopped container.
+
 ### Delete Snapshots
 
 ```bash
@@ -96,6 +99,8 @@ When you do not specify a container, Coi resolves it in this order:
 2. Falls back to `COI_CONTAINER` environment variable
 3. Auto-resolves from current workspace if exactly one container exists
 4. Error if multiple containers found (use `--container` to specify)
+
+`-c`/`--container` takes a container name or an [alias](Container-Lifecycle-and-Sessions#aliases-and-slots). An alias resolves only to a running container, so a stopped one must be given by name; since `coi snapshot restore` needs a stopped container, `-c` there takes the container name. With several running containers on one alias, add the slot suffix `<alias>-N`. `COI_CONTAINER` takes a container name only, not an alias.
 
 ## Safety Features
 
