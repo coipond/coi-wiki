@@ -258,10 +258,10 @@ Reverse-shell detection splits interpreter patterns into two classes:
 - **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `SYSTEM:`, `/dev/tcp/`,
   `/dev/udp/`, an interactive shell (`bash -i` / `sh -i`), and socket keywords
   like `socket.socket` / `fsockopen`. These fire at CRITICAL regardless of the
-  setting below, except a plain `socat` that only reaches the container's own
-  loopback and raises no reverse-shell alert (see the `socat` address note
-  below); with monitoring on, only `auto_kill_on_critical = false` prevents the
-  kill, or the pause of a persistent container.
+  setting below — a loopback `socat` or a `/dev/tcp/` probe of this machine
+  raises no reverse-shell alert (see the `socat` and `/dev/tcp/` notes below) —
+  and with monitoring on, only `auto_kill_on_critical = false` prevents the kill,
+  or the pause of a persistent container.
 - **Interpreter one-liners** — `python -c`, `python3 -c`, `perl -e`, `ruby -e`,
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
@@ -333,8 +333,8 @@ line, not only the matched part, also has a network indicator. A match of
 has a socat address such as `tcp:host:port`. A plain `socat` command whose
 network addresses are all the container's own loopback is local tooling, not a
 reverse shell, so it raises no reverse-shell alert. An `EXEC:` or `SYSTEM:`
-address always alerts, also on loopback, and a `socat` command the check does not
-recognize as loopback-only still alerts.
+address always alerts, also on loopback, and a `socat` command with a network
+indicator that the check does not recognize as loopback-only still alerts.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
@@ -564,7 +564,7 @@ tar -czf /tmp/data.tar.gz /workspace
 # → Triggers HIGH threat when write exceeds threshold
 ```
 
-The archive is written to `/tmp`. That write is counted only where all block I/O of the container counts, and only while `/tmp` is disk-backed (the default; `[limits.disk] tmpfs_size` makes it RAM-backed). So with a workspace shared over virtiofs (the default macOS setup) this write is counted, and the command is detected as a large write. Where the workspace has its own disk, only that disk's I/O counts, so the write to `/tmp` is not counted but tar's read of `/workspace` is, and the command is detected as a large read instead.
+The archive is written to `/tmp`. That write is counted only where all block I/O of the container counts, and only while `/tmp` is disk-backed (the default; `[limits.disk] tmpfs_size` makes it RAM-backed). So with a workspace shared over virtiofs (the default macOS setup) this write is counted, and the command can be detected as a large write. Where the workspace has its own disk, only that disk's I/O counts, so the write to `/tmp` is not counted, but tar's read of `/workspace` is counted for data read from the disk, and the command can be detected as a large read instead.
 
 Both patterns are detected when the relevant I/O is counted and passes the threshold, and can automatically pause the container before the data leaves.
 
