@@ -302,7 +302,7 @@ name = "opencode"
 
 ## Tool Credentials and Third-Party Providers
 
-The credential files each built-in tool needs (listed under "Configuration" above) come from Coi's embedded credential catalog and are copied into fresh containers automatically — pushed, chowned to the container user, never bind-mounted. The same catalog serves tools that are not Coi-managed AI tools: a profile or config can reference a named bundle, or declare an ad-hoc file, via `[[credentials]]`:
+The credential files each built-in tool needs (listed under "Configuration" above) come from Coi's embedded credential catalog and are copied into the container automatically when `coi shell` creates it, on `coi shell --resume`, into a reused container that has none of the tool's config files yet, and on every `coi run` in prompt mode (`--prompt`, `--prompt-file`, `--prompt-name`) — pushed, chowned to the container user, never bind-mounted. The same catalog serves tools that are not Coi-managed AI tools: a profile or config can reference a named bundle, or declare an ad-hoc file, via `[[credentials]]`:
 
 ```toml
 # e.g. a profile that runs Claude through Ollama Cloud
@@ -377,7 +377,7 @@ See [Configuration → Running commands before the agent](Configuration#running-
 
 ## Skills
 
-`[tool] skills` copies skill folders from the host into the selected tool's skills directory at every launch, so the same list works for every built-in tool:
+`[tool] skills` copies skill folders from the host into the selected tool's skills directory every time `coi shell` or `coi run` in prompt mode (`--prompt`, `--prompt-file`, `--prompt-name`) starts, so the same list works for every built-in tool:
 
 ```toml
 # ~/.coi/config.toml

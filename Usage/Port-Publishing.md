@@ -64,7 +64,7 @@ At most 10 auto-allocated ports per slot (pool + unpinned map entries); pin `hos
 Before any container is created, Coi bind-probes every planned port on the host:
 
 - A taken pinned port is a hard error — the session aborts with `host port 15432 (ports.map "postgres") is already in use — free it or change the pin`, and no container is launched. A pin means pin.
-- A busy auto/pool port is silently skipped forward within the slot's 10-port block. The real numbers are announced every session via the env vars, the startup log, and the context file, so exactness is a nicety, not a contract.
+- A busy auto/pool port is silently skipped forward within the slot's 10-port block. The real numbers are announced every session via the env vars and the startup log, and via the context file where coi writes one (a plain `coi run` writes none), so exactness is a nicety, not a contract.
 
 ## Seeing Published Ports
 

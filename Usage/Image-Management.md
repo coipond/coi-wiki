@@ -336,7 +336,7 @@ The image's `~/.ssh/known_hosts` holds the SSH host keys of github.com, gitlab.c
 
 ## Docker Starts on Demand
 
-In `coi-default`, `docker.service` and `containerd.service` are disabled and `docker.socket` stays enabled: the first `docker` command starts dockerd. See [FAQ - Can I Use Docker and Docker Compose Inside Coi?](FAQ-Setup-and-Operation#can-i-use-docker-and-docker-compose-inside-coi) for the restart-policy consequence, the `daemon.json` addresses and how to start the daemons at every boot.
+In `coi-default`, `docker.service` and `containerd.service` are disabled and `docker.socket` stays enabled: the first `docker` command starts dockerd. Until dockerd runs, `systemctl is-active docker` reports `inactive`: dockerd starts on the first connection to the Docker socket — normally the first `docker` command — or when you start it by hand. See [FAQ - Can I Use Docker and Docker Compose Inside Coi?](FAQ-Setup-and-Operation#can-i-use-docker-and-docker-compose-inside-coi) for the restart-policy consequence, the `daemon.json` addresses and how to start the daemons at every boot.
 
 ## Pre-installed Runtime Manager (mise)
 

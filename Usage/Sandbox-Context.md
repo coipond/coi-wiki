@@ -1,6 +1,6 @@
 # Sandbox Context File
 
-Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into every container, describing the sandbox environment to AI tools. This is part of Coi's isolation model — tools receive accurate information about what they can and cannot do without needing host configuration. See [Architecture and Security Model](Architecture-and-Security-Model) for how this fits into the broader security design. This includes:
+Coi automatically injects a `~/SANDBOX_CONTEXT.md` file into the container of every `coi shell` session and every `coi run` in prompt mode (`--prompt`, `--prompt-file`, `--prompt-name`), describing the sandbox environment to AI tools. This is part of Coi's isolation model — tools receive accurate information about what they can and cannot do without needing host configuration. See [Architecture and Security Model](Architecture-and-Security-Model) for how this fits into the broader security design. This includes:
 
 - Workspace path and home directory
 - OS and architecture

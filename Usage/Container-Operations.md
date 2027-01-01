@@ -319,7 +319,8 @@ Key differences from `coi shell`:
 - **No image-build prompt without a TTY** - When run from an interactive terminal, a missing image triggers the same build-it-now prompt as `coi shell`; when stdin is not a terminal (CI, pipes), the error is returned immediately instead
 - **No tmux** - The command runs directly without a tmux session wrapper
 - **Suitable for piped input** - Works correctly when stdin is not a terminal
-- **Same isolation** - Uses the same container isolation, credential handling, and network modes as `coi shell`
+- **Same isolation and network modes** - Uses the same container isolation and network modes as `coi shell`
+- **Credential handling differs** - A plain `coi run` (a command or the `coi-run` script) copies no AI tool config or login files, `[tool] skills`, tool env or context files into the container — a `[[credentials]]` bundle naming the tool's own files is still copied; a prompt run (`--prompt`, `--prompt-file`, `--prompt-name`) seeds all of them on every run, also into a reused container. `coi run` copies `[[credentials]]` on every run, also into a reused container, and stops with `failed to set up credentials: ...` when the destination directories cannot be created; `coi shell` copies them when it creates the container or on `--resume` and only warns in that case. In both commands a missing host file is skipped and a failed file copy is a warning (see [Credential Handling](Architecture-and-Security-Model#credential-handling))
 
 All operational session flags are supported except `--resume` and `--continue`: `coi run` does not resume a tool session, and with either flag it exits with code `2`. To resume a tool session, use `coi shell --resume` or `coi shell --continue` (see [Container Lifecycle and Sessions](Container-Lifecycle-and-Sessions)). Image and persistence come from config or the selected profile:
 
@@ -436,6 +437,8 @@ Neither command changes the keys of a container outside coi's naming scheme.
 `coi container stop` records the stop reason `user` on a coi container, and a `coi container start` that leaves a coi container running clears it (see [Stop and Freeze Reason](#stop-and-freeze-reason)).
 
 `coi container start` refuses to start a container whose `[[mounts]]` source now resolves to a different directory than when `coi shell` or `coi run` created the container (see [Configuration - Mounting Additional Files](Configuration#mounting-additional-files)). The error names the device and ends with `point the path back, or remove the device (incus config device remove <container> <device>)`.
+
+When a start fails on the container's network device (`Failed to start device "eth0"`), `coi container start` and `coi container launch` retry the start (see [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation), [Exit Codes](#exit-codes) and [Troubleshooting - Start Fails on the Container's Network Device](Troubleshooting#start-fails-on-the-containers-network-device)).
 
 ### Execute Commands
 
