@@ -502,7 +502,7 @@ Deleting containers frees addresses only when the pool is full; for another netw
 
 ## Incus Is Not Available
 
-**Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3` (see [Container Operations - Exit Codes](Container-Operations#exit-codes)).
+**Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3`. The container, file and snapshot commands in the exit `3` row also exit `3` when an Incus call fails (see [Container Operations - Exit Codes](Container-Operations#exit-codes)).
 
 **What to do:** follow the message:
 
@@ -514,6 +514,10 @@ Deleting containers frees addresses only when the pool is full; for another netw
 | `you have been added to the incus-admin group but your current session does not have it active yet` | Log out and back in, or run `newgrp incus-admin`. |
 | `please add your user to the incus-admin group and re-login` | Run `sudo usermod -aG incus-admin $USER`, then log out and back in, or run `newgrp incus-admin`. |
 | `please check that the Incus daemon is running (sudo systemctl start incus)` | Start the daemon: `sudo systemctl start incus`. |
+| `The incus daemon doesn't appear to be started` | Start the daemon: `sudo systemctl start incus`. |
+| `You don't have the needed permissions to talk to the incus daemon` | Check that your user is in the `incus-admin` group (see the rows above). |
+
+The last two messages come from the incus client itself, which appends its socket path after the text. A `coi container exec --capture --format=raw` prints no message for a failed Incus call, only the exit code.
 
 `coi health` also checks Incus availability and group permissions.
 
