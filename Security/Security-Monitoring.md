@@ -94,6 +94,8 @@ The monitoring system detects multiple threat categories:
 
 **Note:** In allowlist mode, an address that Coi resolved for an `allowed_domains` entry can leave the allowlist while a connection to it is still open. The process-level monitor does not report that connection as an address outside the allowlist if the previous poll saw the same connection (protocol and both endpoints) and did not flag it. So a long keep-alive or streaming connection does not pause the container. The private-address and suspicious-port checks still apply to it. A new connection to that address is flagged, and so is a connection that is missing from one poll and then comes back.
 
+**Note:** The auth log events check reads at most the newest 1 MiB of a log each time it reads it, and only regular files. A symlinked log is read at its target when that target is an ordinary file on disk; a FIFO, a directory or a dangling symlink at the path is skipped. coi reads each log from the host when it can and from inside the container when it cannot. In a session that has a session log (`coi shell`; `coi run` has none), coi writes a message to that session log (`coi logs <container>`) once per log for a read cut short, a skipped log, or a log it gets no answer for on two reads in a row, and once each time it switches from reading a log on the host to reading it from inside the container. Apart from that switch message, coi reports nothing for a session that ends, a container that cannot answer (stopped, frozen or gone), or a log that is not there.
+
 ### Filesystem Threats
 
 | Threat | Detection Method | Severity | Response |
@@ -102,7 +104,7 @@ The monitoring system detects multiple threat categories:
 | Data exfiltration (write) | Writing (tar, dd, etc.) past the same two thresholds; there is no separate write setting | HIGH | Pause |
 | /tmp exhaustion | The filesystem that holds `/tmp` is more than 80% full | WARNING | Alert |
 
-**Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices. When all block I/O of the container counts, I/O through a stack of loop, dm or md devices counts once, not once per layer. The total can be too low: separate I/O on two layers of one stack, such as a loop device and the disk below it, can count as one. It can also be too high. Where sysfs does not say which devices are under a device, coi counts that device's I/O on top of the total of the rest of its stack, so the same I/O can count more than once. Some writes count more than once, for example writes to a RAID1 mirror (once per disk), writes to an md RAID10 array (once per mirror copy), writes to an LVM raid0, raid10 or mirror volume with three or more images, and writes through dm-crypt with `no_write_workqueue`.
+**Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices. A workspace shared over virtiofs (the default macOS setup) has no block device in the VM that runs coi, so all block I/O of the container counts, and I/O on the workspace files themselves is not in the count. When all block I/O of the container counts, I/O through a stack of loop, dm or md devices counts once, not once per layer. The total can be too low: separate I/O on two layers of one stack, such as a loop device and the disk below it, can count as one. It can also be too high. Where sysfs does not say which devices are under a device, coi counts that device's I/O on top of the total of the rest of its stack, so the same I/O can count more than once. Some writes count more than once, for example writes to a RAID1 mirror (once per disk), writes to an md RAID10 array (once per mirror copy), writes to an LVM raid0, raid10 or mirror volume with three or more images, and writes through dm-crypt with `no_write_workqueue`.
 
 **Note:** `file_read_rate_mb_per_sec = 0` does not turn the read and write rate check off: coi treats 0 as unset and keeps the value from a lower-priority config file, or the default of 10 MB/s if none sets one. A negative value in `~/.coi/config.toml` turns the rate check off; from a project's `.coi/config.toml` it is ignored with a warning, because it would switch the check off. A profile's `config.toml` rejects a negative value (the schema accepts only 0 or more).
 
@@ -255,9 +257,11 @@ Reverse-shell detection splits interpreter patterns into two classes:
 
 - **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `SYSTEM:`, `/dev/tcp/`,
   `/dev/udp/`, an interactive shell (`bash -i` / `sh -i`), and socket keywords
-  like `socket.socket` / `fsockopen`. These always fire at CRITICAL, regardless
-  of the setting below; with monitoring on, only `auto_kill_on_critical = false`
-  prevents the kill, or the pause of a persistent container.
+  like `socket.socket` / `fsockopen`. These fire at CRITICAL regardless of the
+  setting below — a plain loopback `socat` or a `/dev/tcp/` probe of this machine
+  raises no reverse-shell alert (see the `socat` and `/dev/tcp/` notes below) —
+  and with monitoring on, only `auto_kill_on_critical = false` prevents the kill,
+  or the pause of a persistent container.
 - **Interpreter one-liners** — `python -c`, `python3 -c`, `perl -e`, `ruby -e`,
   `php -r`. A coding agent runs these constantly for legitimate work, so they are
   flagged **only when the command also carries a real network indicator** (a
@@ -326,7 +330,11 @@ matches. In other programs they never match.
 A match of `socat` or `powershell` counts only when the process's whole command
 line, not only the matched part, also has a network indicator. A match of
 `EXEC:` or `SYSTEM:` counts only when that whole command line names `socat` or
-has a socat address such as `tcp:host:port`.
+has a socat address such as `tcp:host:port`. A plain `socat` command whose
+network addresses are all the container's own loopback is local tooling, not a
+reverse shell, so it raises no reverse-shell alert. An `EXEC:` or `SYSTEM:`
+address always alerts, also on loopback, and a `socat` command with a network
+indicator that the check does not recognize as loopback-only still alerts.
 
 Everyday agent commands that merely *resemble* these patterns are not flagged,
 for example:
@@ -342,6 +350,8 @@ for example:
 - installing a tool (`apt-get install socat`);
 - waiting for a local service, e.g.
   `until (echo > /dev/tcp/localhost/5432) 2>/dev/null; do sleep 1; done`;
+- a plain `socat` that only reaches the container's own loopback, such as a probe
+  of a local service (`socat - tcp:127.0.0.1:5432`);
 - `rsync -e ssh`, `ssh -i key host`, `./setup.sh -i`, `perl -MIO::File`;
 - writing a Kubernetes manifest whose probes contain `exec:` and `tcpSocket:`.
 
@@ -444,6 +454,7 @@ sudo apt install nftables libsystemd-dev
 
 # Add user to systemd-journal group
 sudo usermod -aG systemd-journal $USER
+# Activate the group before the checks below: run newgrp systemd-journal and continue in the shell it opens, or log out and back in
 
 # Allow passwordless nft commands (writes a visudo-validated /etc/sudoers.d/coi-nft)
 coi health --fix
@@ -535,7 +546,7 @@ The monitoring config, audit log directory and cgroup v2 checks always run. The 
 
 ## Example: Detecting Data Exfiltration
 
-The monitoring system can detect both read-based and write-based exfiltration attempts:
+The monitoring system can detect both read-based and write-based exfiltration attempts. Which reads and writes are counted depends on the disk they reach (see the note under [Filesystem Threats](#filesystem-threats)).
 
 **Read-based exfiltration** (agent reads sensitive files):
 ```bash
@@ -544,6 +555,8 @@ find . -name "*.py" -exec cat {} \;
 # → Triggers HIGH threat if total read exceeds threshold
 ```
 
+This counts only reads that reach a block device. With a workspace shared over virtiofs (the default macOS setup), reading workspace files is not block I/O, so this read is not counted and raises no threat.
+
 **Write-based exfiltration** (agent packages data for transfer):
 ```bash
 # Agent creates archive for exfiltration
@@ -551,7 +564,9 @@ tar -czf /tmp/data.tar.gz /workspace
 # → Triggers HIGH threat when write exceeds threshold
 ```
 
-Both patterns are detected and can automatically pause the container before the data leaves.
+The archive is written to `/tmp`. That write is counted only where all block I/O of the container counts, and only while `/tmp` is disk-backed (the default; `[limits.disk] tmpfs_size` makes it RAM-backed). So with a workspace shared over virtiofs (the default macOS setup) this write is counted, and the command can be detected as a large write. Where the workspace has its own disk, only that disk's I/O counts, so the write to `/tmp` is not counted, but tar's read of `/workspace` is counted for data read from the disk, and the command can be detected as a large read instead.
+
+Both patterns are detected when the relevant I/O is counted and passes the threshold, and can automatically pause the container before the data leaves.
 
 ## Limitations
 
@@ -574,7 +589,7 @@ sudo systemctl enable --now nftables
 
 ```bash
 sudo usermod -aG systemd-journal $USER
-# Log out and back in
+# Activate the group: run newgrp systemd-journal, or log out and back in
 ```
 
 ### "Security monitoring is disabled"
