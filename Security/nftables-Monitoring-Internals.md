@@ -70,7 +70,7 @@ sudo usermod -a -G systemd-journal $USER
 ./scripts/install-sudoers-dropin.sh '%incus-admin ALL=(ALL) NOPASSWD: /usr/sbin/nft' /etc/sudoers.d/coi-nft
 ```
 
-**IMPORTANT:** Log out and log back in (or run `newgrp systemd-journal`) for group membership to take effect.
+**IMPORTANT:** Run `newgrp systemd-journal` for the group membership to take effect. It opens a new shell with the group active, so run it on its own and continue from that shell; log out and log back in instead where `newgrp` is not installed.
 
 ### 2. Verify Setup
 
@@ -318,7 +318,7 @@ While `[monitoring.nft] enabled` is off, these three checks do not run, so `jq` 
 2. **No journal access**
    ```bash
    sudo usermod -a -G systemd-journal $USER
-   # Log out and log back in
+   # Activate the group: run newgrp systemd-journal, or log out and log back in
    ```
 
 3. **Sudo password required**

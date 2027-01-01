@@ -223,7 +223,7 @@ reverse_shell_one_liners = "warn"   # audit interpreter one-liners; "off" to ign
 ```
 
 The unambiguous patterns (`nc -e`, `socat EXEC:`, `/dev/tcp/`, `bash -i`, ...)
-always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` prevents the kill, or the pause of a persistent container. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
+always stay CRITICAL; with monitoring on, only `auto_kill_on_critical = false` prevents the kill, or the pause of a persistent container. A plain `socat` that only reaches the container's own loopback addresses is the one exception: it raises no reverse-shell alert. See [Security Monitoring → Interpreter one-liner policy](Security-Monitoring#interpreter-one-liner-policy-reverse_shell_one_liners).
 
 **Note:** Unlike HIGH threats (pause), a CRITICAL threat that kills the container requires starting a new session. This is intentional - the container state may be compromised.
 
