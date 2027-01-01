@@ -73,7 +73,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure Coi for
 
 > **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`. A `.coi.toml` owned by neither the current user nor root is skipped with a warning naming its path and owner instead; when `$COI_CONFIG` names that file, coi prints no warning and loads it as trusted. A `.coi.toml` owned by the current user or root still stops coi, even when `$COI_CONFIG` names it.
 
-A `.coi` in the current directory that belongs to neither the current user nor root is not read: coi skips its `config.toml`, does not scan its `profiles/`, and does not use its `[container] alias` for the current-directory alias lookup. The same check covers the `.coi` of a `-w <dir>` or alias workspace: its `config.toml` is not applied. Each path is reported at most once per coi run, even when coi loads the config more than once:
+A `.coi` in the current directory that belongs to neither the current user nor root is not read: coi skips its `config.toml`, does not scan its `profiles/`, and does not use its `[container] alias` for the current-directory alias lookup. The same check covers the `.coi` of a `-w <dir>` or alias workspace: its `config.toml` is not applied. Each path is reported at most once per command:
 
 ```text
 WARNING: project config <path> not loaded: it belongs to <owner>, not to the current user or root

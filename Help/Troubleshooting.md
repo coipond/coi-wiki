@@ -502,7 +502,7 @@ Deleting containers frees addresses only when the pool is full; for another netw
 
 ## Incus Is Not Available
 
-**Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3`. The container, file and snapshot commands in the exit `3` row also exit `3` when an Incus call fails because Incus is missing, its daemon does not answer, or the user may not open its socket (a `coi container exec --capture` in `json` format exits `0` instead; see [Container Operations - Exit Codes](Container-Operations#exit-codes)).
+**Symptom:** `coi shell`, `coi run`, `coi build` or `coi image list` stops with one of these messages and exits with code `3`. The container, file and snapshot commands in the exit `3` row of [Container Operations - Exit Codes](Container-Operations#exit-codes) can also exit `3` and print one of these messages.
 
 **What to do:** follow the message:
 
