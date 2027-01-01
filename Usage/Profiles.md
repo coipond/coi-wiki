@@ -119,6 +119,7 @@ coi ignores `forward_env` in a project profile (`./.coi/profiles/`) and prints a
 | `[[sockets]]` | array | Forward host Unix sockets into the container (`host`, `container`, `env`); gated behind `coi trust --profile <name>` from a project profile |
 | `[ports]` | section | Publish container TCP ports on the host (`pool`, `[[ports.map]]`); gated behind `coi trust --profile <name>` from a project profile. See [Port Publishing](Port-Publishing) |
 | `[clean]` | section | `coi clean` settings (`stopped_older_than`, see [Clean Up](Container-Operations#clean-up)). **Trusted-scope only** — ignored (with a warning) in a project profile |
+| `[exec]` | section | `coi container exec` limits (`timeout`, `max_output`, see [Execute Commands](Container-Operations#execute-commands)). **Trusted-scope only** — ignored (with a warning) in a project profile. `coi container exec` applies only a profile given with `--profile`, not the `[defaults] profile` |
 | `[prompts]` | map | Named prompts for `coi run --prompt-name` (inline string or `{ file = "..." }`, resolved relative to the profile dir). **Trusted-scope only** — stripped from a project profile |
 
 ## Profile Inheritance

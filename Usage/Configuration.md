@@ -138,6 +138,7 @@ Any section from the full config is valid in a project config:
 | `[monitoring]` | Security monitoring settings — a project config or project profile may only tighten them: a weakening value is ignored with a warning; `poll_interval_sec` is set by trusted-scope config only (any value different from the one in force is ignored, a stricter one too), `canary_paths` from a project config or project profile is always ignored, and `canary_files` can be turned on, not off (see `[monitoring]` in the full config reference below) |
 | `[detection]` | Detection rule databases for `coi update patterns` — `gtfobins_dir` and `sigma_dir` are **trusted-scope config only** (ignored from project config; see [Updating Coi](Updating-Coi#updating-the-detection-databases-coi-update-patterns)) |
 | `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
+| `[exec]` | `coi container exec` limits — `timeout` and `max_output` are **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Execute Commands](Container-Operations#execute-commands)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
 
 A project config is untrusted, so coi holds back the entries it declares until you approve them with `coi trust`: out-of-workspace mounts, forwarded sockets, ad-hoc credential entries, port entries, and `allowed_domains`. The gated entries of a project profile need `coi trust --profile <name>`. An approval is stored per config file and pinned to a fingerprint of the entries it covers, so changing one of them needs approval again. `coi trust --list` prints every approval of every workspace as its fingerprint and the config file it covers; `coi untrust` revokes those of the current workspace, and with `--profile <name>` those granted for one of its project profiles.
@@ -480,6 +481,17 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #                            # (Incus last_used_at) is older; unset (default) = all stopped,
 #                            # except persistent and delete-protected ones.
 #                            # Trusted scope only (see Clean Up in Container Operations)
+
+[exec]
+# timeout = "30s"            # Go duration bounding one coi container exec ("30s", "5m");
+#                            # unset (default) = no time limit. On expiry coi stops the
+#                            # command; a plain or --capture --format=raw exec exits 124.
+#                            # A -t/--tty exec is not timed out. Trusted scope only (see
+#                            # Execute Commands in Container Operations)
+# max_output = 0             # Bytes coi container exec --capture keeps per stream, head
+#                            # and tail with the middle cut; unset (default) or 0 = keep
+#                            # everything. Trusted scope only (see Execute Commands in
+#                            # Container Operations)
 
 [monitoring]
 # A project .coi/config.toml or project profile may only tighten this section:
