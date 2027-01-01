@@ -142,6 +142,15 @@ coi unfreeze
 
 If you are unsure, review the audit log first. Look at the `title`, `category`, and `evidence` fields to understand what was detected.
 
+`coi unfreeze` starts a container only under its network policy. When it refuses, the container stays frozen and the error names the cause:
+
+- **No saved policy** - the error reports `no saved network policy for <name> and its current rules are not a complete coi policy, so it stays frozen`. Start the container again under your configured policy: `coi container stop --force <container-name>` and then `coi container start <container-name>` (Incus deletes an ephemeral container when it stops: run `coi persist <container-name>` before the stop to keep it). `coi kill <container-name>` removes it.
+- **nft cannot enforce the saved policy** - the error reports `nft is not available or passwordless sudo is not configured` (open mode with the metadata block: `cannot block the cloud metadata endpoint (169.254.0.0/16) in open mode: ...`). Install nftables and the passwordless-sudo rule (`coi health --fix` helps), then unfreeze again; `coi container start` fails the same way until then.
+- **The saved policy has `use_sudo = false`** - the same nft error, and fixing the host does not help: coi reads `use_sudo` from the policy the container's session saved. Set `use_sudo = true` in trusted-scope config, then restart the container with `coi container stop --force <container-name>` and `coi container start <container-name>` (`coi persist <container-name>` first if it is ephemeral): `start` applies the current config and saves a new policy. `coi kill <container-name>` removes it.
+- **The rules could not be put in place around the resume** - coi reports the error. If this fails before the resume, the container was not resumed and stays frozen. If it fails after the resume, coi freezes the container again; if that second freeze fails too, the container keeps running and the error says so (`failed to apply network isolation (...), and failed to refreeze the container: ...`).
+
+When the saved policy has `open` or `learn` mode with `block_metadata_endpoint = false`, there is nothing for nft to enforce, and the container resumes. See [Security Monitoring - Unfreezing Paused Containers](Security-Monitoring#unfreezing-paused-containers).
+
 **Prevention:**
 
 For projects that legitimately need large file operations, increase the thresholds. The start-up burst of a `coi shell` or `coi run --prompt` that starts the container's monitor is not a reason to do it: the monitor does not check it until the window closes, at most 30 seconds.
@@ -433,7 +442,7 @@ coi health
 WARNING: Incus <version> is older than the recommended 7.6, which includes security fixes. Coi still runs on it. Please upgrade Incus to 7.6 or newer, for example from the Zabbly repository: https://github.com/zabbly/incus
 ```
 
-**Cause:** The Incus server meets the required minimum 6.1 but is older than the recommended 7.6, so it lacks security fixes. Below 6.1 these commands stop with an error instead.
+**Cause:** The Incus server meets the required minimum 6.0 but is older than the recommended 7.6, so it lacks security fixes. Below 6.0 these commands stop with an error instead.
 
 **What to do:** Upgrade Incus to 7.6 or newer: see the [Linux Setup Guide](Linux-Setup-Guide) or the [macOS Setup Guide](macOS-Setup-Guide).
 

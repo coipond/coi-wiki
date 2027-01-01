@@ -71,7 +71,7 @@ Place a `.coi/config.toml` file in any repository root to auto-configure Coi for
 - The `.coi/` directory can also contain build scripts, profile directories, and other project assets
 - Useful for teams: commit `.coi/` to the repo so every developer gets the same environment and resource limits without touching their personal config. A custom `[container] image` lives in the Incus store of the machine that built it: committing the name does not give it to the others. To have Coi build it on each machine, the committed config or profile also needs a `[container.build]` with a `script` or `commands`, and each developer builds the image locally (see [Image Management - Team Images](Image-Management#team-images))
 
-> **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`.
+> **Note:** Project config lives in `.coi/config.toml`, not `.coi.toml`. Coi refuses to start if a `.coi.toml` file is detected, displaying the command that moves it: `mkdir -p .coi && mv .coi.toml .coi/config.toml`. A `.coi.toml` owned by neither the current user nor root is skipped with a warning naming its path and owner instead.
 
 A `.coi` in the current directory that belongs to neither the current user nor root is not read: coi skips its `config.toml`, does not scan its `profiles/`, and does not use its `[container] alias` for the current-directory alias lookup. The same check covers the `.coi` of a `-w <dir>` or alias workspace: its `config.toml` is not applied. Each config load prints one line on stderr:
 
@@ -135,7 +135,7 @@ Any section from the full config is valid in a project config:
 | `[ssh]` | SSH agent forwarding (`forward_agent = true` is **trusted-scope config only** — ignored with a warning from a project config or a project profile; `forward_agent = false` is honored) |
 | `[timezone]` | Container timezone (host, fixed, or UTC) |
 | `[security]` | Add-only protections (`additional_protected_paths`, `secret_paths`) — everything that removes or replaces protection (`protected_paths`, `writable_paths`, `disable_protection`, `host_immutable`) and `reduce_kernel_surface`/`reduce_kernel_surface_strict`/`passwordless_sudo` are **trusted-scope config only** (ignored from project config) |
-| `[monitoring]` | Security monitoring settings — a project config or project profile may only tighten them: a weakening value is ignored with a warning (see `[monitoring]` in the full config reference below) |
+| `[monitoring]` | Security monitoring settings — a project config or project profile may only tighten them: a weakening value is ignored with a warning; `poll_interval_sec` is set by trusted-scope config only (any value different from the one in force is ignored, a stricter one too), `canary_paths` from a project config or project profile is always ignored, and `canary_files` can be turned on, not off (see `[monitoring]` in the full config reference below) |
 | `[detection]` | Detection rule databases for `coi update patterns` — `gtfobins_dir` and `sigma_dir` are **trusted-scope config only** (ignored from project config; see [Updating Coi](Updating-Coi#updating-the-detection-databases-coi-update-patterns)) |
 | `[clean]` | `coi clean` settings — `stopped_older_than` is **trusted-scope config only** (ignored with a warning from a project config or a project profile; see [Clean Up](Container-Operations#clean-up)) |
 | `profiles/` | Named configuration profiles (as [profile directories](Profiles)) |
@@ -446,7 +446,7 @@ writable_hooks = false  # Allow container to write .git/hooks
 
 [security]
 # host_immutable = true        # Apply chattr +i to protected paths (default: true)
-# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".git/commondir", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json", ".codex/config.toml", ".pre-commit-config.yaml", "lefthook.yml", ".lefthook.yml", "lefthook-local.yml", ".lefthook-local.yml", ".lefthook", ".lefthook-local", ".mcp.json", ".gemini/settings.json", ".cursor/hooks.json", ".idea", ".devcontainer", ".devcontainer.json", ".npmrc", ".yarnrc.yml", ".pnpmfile.cjs", ".pnpmfile.mjs", ".irbrc", "irbrc", "_irbrc", ".pryrc", "mise.toml", ".mise.toml", "mise.local.toml", ".mise.local.toml", ".tool-versions"]
+# protected_paths = [".git/hooks", ".git/config", ".git/config.worktree", ".git/info/attributes", ".git/commondir", ".husky", ".vscode", ".coi", ".claude/settings.json", ".claude/settings.local.json", ".codex/config.toml", ".claude/hooks", ".pre-commit-config.yaml", "lefthook.yml", ".lefthook.yml", "lefthook-local.yml", ".lefthook-local.yml", ".lefthook", ".lefthook-local", ".mcp.json", ".gemini/settings.json", ".cursor/hooks.json", ".idea", ".devcontainer", ".devcontainer.json", ".npmrc", ".yarnrc.yml", ".pnpmfile.cjs", ".pnpmfile.mjs", ".irbrc", "irbrc", "_irbrc", ".pryrc", "mise.toml", ".mise.toml", "mise.local.toml", ".mise.local.toml", ".tool-versions"]
 # additional_protected_paths = [".gradle", "Makefile"]
 # writable_paths = [".claude/settings.json"]  # Remove entries from the effective protected paths so the
 #                                             # container can write them (default: none). Trusted scope only.
@@ -482,17 +482,20 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 [monitoring]
 # A project .coi/config.toml or project profile may only tighten this section:
 # coi ignores a value that switches monitoring, an auto-response, the forensic
-# copy or DNS-query logging off, raises poll_interval_sec or a threshold,
+# copy or DNS-query logging off, raises a threshold,
 # shrinks rejected_burst_window_sec or [monitoring.nft] rate_limit_per_second,
 # sets one of those negative, disables process_spawn_rate_threshold, picks a
 # milder reverse_shell_one_liners mode, prunes the audit log sooner, or sets
-# [monitoring.nft] lima_host.
+# [monitoring.nft] lima_host. poll_interval_sec is set by trusted-scope config
+# only: any value different from the one in force is ignored with a warning, a
+# stricter value too. canary_paths from untrusted scope is ignored whatever it
+# holds. canary_files can be switched on, not off.
 # enabled = false                  # Enable background security monitoring
 # auto_pause_on_high = true        # Pause container on high-severity threats
 # auto_kill_on_critical = true     # Kill container on critical threats (pause a container the check sees as persistent)
 # forensics_on_kill = false        # Keep a forensic copy (*-forensics-*) before an auto-kill deletes the container (a delete-protected one is stopped and kept unless it is ephemeral)
 # reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class: "critical" | "warn" | "off"
-# poll_interval_sec = 2
+# poll_interval_sec = 2            # How often to collect stats; trusted-scope config only
 # file_read_threshold_mb = 50.0    # Alert if >N MB read in poll interval. Not checked
 #                                  # while a session's monitor starts up (at most 30 s)
 # file_read_rate_mb_per_sec = 10.0 # Alert on sustained read rate. Not checked while a
@@ -505,6 +508,11 @@ mode = "host"              # "host" (inherit from host, default), "fixed", or "u
 #                                  # default (30 in the shipped profile). See the Audit Log page
 # rejected_burst_threshold = 10   # Distinct firewall-rejected destinations that make a HIGH (one alone: WARNING)
 # rejected_burst_window_sec = 60  # Window for rejected_burst_threshold (seconds)
+# canary_files = false             # Plant decoy credential files in the code user's home
+#                                  # (needs enabled = true; true in the hardened profile)
+# canary_paths = ["password.txt", ".aws/credentials.bak", ".ssh/id_rsa_prod"]
+#                                  # Decoys to plant, relative to the code user's home;
+#                                  # replaces the built-in set ([] = plant none). Trusted scope only
 
 [monitoring.nft]
 # enabled = false                  # Enable nftables network monitoring
@@ -640,7 +648,7 @@ readonly = true
 
 The host `~/.claude/settings.json` is copied, so its `hooks` entries reach the container, but a script that lives only on the host does not: a hook that points into `~/.claude/hooks/` fails to start in the container (see [Supported Tools - Claude Code](Supported-Tools#claude-code-default)). Mount the directory as above to share the host's scripts. The path the hook names must resolve in the container. Shell form expands `~`, so `~/.claude/hooks/check.sh` resolves after the mount; a host-home path such as `/home/alice/.claude/hooks/check.sh` does not. Exec form (with `args`) runs with no shell and expands no `~`, so name the container path `/home/code/.claude/hooks/check.sh`. Every program the script calls must be installed in the container too. When the host directory does not exist, Coi warns and skips a read-only mount.
 
-Keep hooks in the repo instead: put the entries in the workspace `.claude/settings.json` and the scripts in the repo, and point the hook commands at them with `${CLAUDE_PROJECT_DIR}`. By default `.claude/settings.json` is a [protected path](Security-Best-Practices#default-protected-paths): read-only in the container, and with `host_immutable` (the default) it can also be immutable on the host while a session runs, so change it on the host [after the session stops](Security-Best-Practices#host-side-immutable-protection). A repo `.claude/hooks/` is not protected, so the agent can edit those scripts. Add `.claude/hooks` to `[security] additional_protected_paths` to protect it; the directory must already exist, and a protected script can then be immutable on the host during a session too.
+Keep hooks in the repo instead: put the entries in the workspace `.claude/settings.json` and the scripts in the repo, and point the hook commands at them with `${CLAUDE_PROJECT_DIR}`. By default the workspace `.claude/settings.json` and `.claude/hooks` are both [protected paths](Security-Best-Practices#default-protected-paths): read-only in the container, and with `host_immutable` (the default) they can also be immutable on the host while a session runs, so change them on the host [after the session stops](Security-Best-Practices#host-side-immutable-protection). A `.claude/hooks` that is absent at session start is not created and not protected, so the container can create it. To let the agent write a present `.claude/hooks`, remove it from the effective list with `writable_paths` in trusted-scope config.
 
 > **Note:** To give a tool skills, use [`[tool] skills`](#installing-skills-skills), not a mount. Do not combine the two: a mount at the tool's skills directory (`~/.claude/skills` for claude), at one of its parents below home (`~/.claude`), or at a path inside it skips the `[tool] skills` install with a warning.
 

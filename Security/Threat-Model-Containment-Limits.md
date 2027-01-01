@@ -52,7 +52,7 @@ An untrusted (project-scoped) `.coi/config.toml` can set `docker = false` but ca
 - **Kernel build age** — warns when the running kernel was built more than 6 months ago.
 - **Kernel mitigations** — warns when CPU side-channel mitigations are disabled on the kernel command line (`mitigations=off` or per-vulnerability disables like `nopti`, `mds=off`). The Trail of Bits escape host ran exactly `mitigations=off` — on a shared kernel, those flags hand sandboxed code hardware privilege-escalation surface that no amount of patching can fix.
 - **Distro support** — warns when the host distribution is past (or within 6 months of) its standard-support end.
-- **Incus version** — adds an advisory note below the recommended release (stays OK, never flips the exit code; hard minimum stays 6.1).
+- **Incus version** — adds an advisory note below the recommended release (stays OK, never flips the exit code; hard minimum stays 6.0).
 - **Image age** — warns when the coi base image is over 30 days old; rebuild with `coi build --force`.
 
 Practical guidance:
