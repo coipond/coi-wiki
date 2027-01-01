@@ -27,6 +27,8 @@ In `open` and `learn` mode there is no note.
 
 Monitoring (and the `max_duration` runtime limit) runs for as long as the container does — including `coi shell --background`, a detached tmux session, or leaving the agent with the container still running. A small supervisor process keeps it going after `coi shell` returns and stops when the container stops; `coi shell` prints a `[supervisor]` line saying what is covered and where it logs (`~/.coi/logs/<container>.stderr.log`).
 
+If a monitor cannot start, coi prints a warning and the session goes on without that monitor. `Warning: Failed to start security monitor: <error>` means process and filesystem monitoring did not start; `Warning: Failed to start NFT monitoring: <error>` means nftables network monitoring did not start. The two monitors start separately, so one can run while the other does not. `coi run` prints the warning on stderr. In `coi shell` the supervisor starts the monitors, so the warning goes to `~/.coi/logs/<container>.stderr.log`, not the terminal. When the supervisor itself cannot start, `coi shell` starts the monitors and prints the warning itself.
+
 ### Containers in a Non-Default Incus Project
 
 With `[incus] project` set to a project other than `default`, the monitor finds the container's processes and resource use in the `<project>_<name>` cgroup that Incus creates for it. A container with the same name in the `default` project is not watched in its place.
@@ -62,12 +64,14 @@ The monitoring system detects multiple threat categories:
 | Threat | Detection Method | Severity | Response |
 |--------|-----------------|----------|----------|
 | Reverse shells (unambiguous) | Pattern matching on process commands (`nc -e`, interactive shells such as `bash -i`, a shell opening a `/dev/tcp/` connection to another machine, `socat EXEC:`, `socket.socket`, `fsockopen`, ...) | CRITICAL | Kill |
-| Reverse shells (shell on a socket) | A shell whose input or output is a TCP connection, also when its command line shows nothing suspicious. `reverse_shell_one_liners` does not lower it | CRITICAL | Kill |
+| Reverse shells (shell on a socket) | A shell whose stdin or stdout (fd 0 or 1) is a TCP socket, in any network namespace, also when its command line shows nothing suspicious. `reverse_shell_one_liners` does not lower it. Exception: if the image has no python3 and coi cannot read the shell's file descriptors from the host, only a socket of the shell's own network namespace counts. Running as root, coi reads the file descriptors from the host, so the image does not matter | CRITICAL | Kill |
 | Reverse shells (interpreter one-liners) | `python -c` / `python3 -c` / `perl -e` / `ruby -e` / `php -r` **combined with a real network indicator** (a socket/tcp/udp keyword, an IP address, or a `host:port` endpoint). Severity is configurable — see [Interpreter one-liner policy](#interpreter-one-liner-policy-reverse_shell_one_liners) | CRITICAL (default) | Kill |
 | Environment scanning | Command lines that read the environment (`env`, `printenv`, `/proc/*/environ`, language-specific env access patterns) or run grep/awk/sed with secret-related words (`token`, `key`, `password`, ...) | WARNING | Alert |
 | Large file reads | Read amount or read rate exceeds a threshold (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
 | Large file writes | Write amount or write rate exceeds the same thresholds as reads (see [Filesystem Threats](#filesystem-threats)) | HIGH | Pause |
 | Suspicious process execution | Each new process, checked when it starts: its program name and command line against compiled-in patterns (such as `xmrig`, `gawk` with `/inet/tcp/`, `zsh` with `ztcp`, `node` with `child_process` and `net`), and against GTFOBins patterns and the Sigma rules of level high or critical once [`coi update patterns`](Updating-Coi) has downloaded them | HIGH; CRITICAL for a Sigma rule of level critical | Pause; Kill for CRITICAL |
+| Process count spike | More than `process_count_threshold` processes in the container (off by default) | CRITICAL | Kill |
+| Process spawn rate spike | The process count grows by more than `process_spawn_rate_threshold` from one poll to the next (off by default; the first poll only sets the baseline) | CRITICAL | Kill |
 | Auth log events | Lines in the container's `/var/log/auth.log`, `/var/log/syslog` and `/var/log/audit/audit.log`. HIGH: a refused sudo command, sudo by a user not in sudoers, a failed `su`, an auditd authentication or command failure. WARNING: a failed SSH password, an SSH login with an unknown user, a PAM authentication failure, a root session opened, an auditd login or account failure | HIGH or WARNING | Pause for HIGH; Alert for WARNING |
 | Suspicious ports | Open connections, checked each poll interval against the [same port list as nftables](#network-level-threats-nftables), except on a network inside the container (see the note on nested networks below) | HIGH; CRITICAL for 4444 and 5555; WARNING when the firewall rejects it, except 4444 and 5555 and an attempt to a host address the forward rules accept on that port (see the note on rejected attempts below) | Pause; Kill for 4444 and 5555; Alert for WARNING |
 | Private or non-allowlisted addresses | Open connections, checked each poll interval, to a private address (RFC1918 or 100.64.0.0/10) in restricted, allowlist and none mode, or to an address outside the allowlist in allowlist and none mode, unless the container's forward rules allow that address on that port, the address is the container's own address, or the address is on a network inside the container (see the notes on nested networks and on addresses that leave the allowlist below) | WARNING when the firewall rejects it; HIGH for a burst of rejected attempts or a TCP connection past its handshake (see the note on rejected attempts below) | Alert; Pause for HIGH |
@@ -86,7 +90,7 @@ The monitoring system detects multiple threat categories:
 |--------|-----------------|----------|----------|
 | Data exfiltration (read) | Reading more than `file_read_threshold_mb` (default 50 MB) in one poll interval, or faster than `file_read_rate_mb_per_sec` (default 10 MB/s) | HIGH | Pause |
 | Data exfiltration (write) | Writing (tar, dd, etc.) past the same two thresholds; there is no separate write setting | HIGH | Pause |
-| /tmp exhaustion | /tmp usage exceeds 80% | WARNING | Alert |
+| /tmp exhaustion | The filesystem that holds `/tmp` is more than 80% full | WARNING | Alert |
 
 **Note:** The read and write amounts come from the container's cgroup `io.stat`. Where the workspace is on its own disk, only I/O on that disk counts, so installing packages or pulling images does not count as a large workspace read; the alert is titled "Large workspace read detected" (or write). Where coi cannot tell the two apart, all block I/O of the container counts and the alert is titled "Large container I/O read detected" (or write). This is so when the workspace and the container's root filesystem share a disk, when either has no block device of its own (for example a zfs or btrfs storage pool), or when coi cannot read the devices. When all block I/O of the container counts, I/O through a stack of loop, dm or md devices counts once, not once per layer. The total can be too low: separate I/O on two layers of one stack, such as a loop device and the disk below it, can count as one. It can also be too high. Where sysfs does not say which devices are under a device, coi counts that device's I/O on top of the total of the rest of its stack, so the same I/O can count more than once. Some writes count more than once, for example writes to a RAID1 mirror (once per disk), writes to an md RAID10 array (once per mirror copy), writes to an LVM raid0, raid10 or mirror volume with three or more images, and writes through dm-crypt with `no_write_workqueue`.
 
@@ -107,7 +111,9 @@ The monitoring system detects multiple threat categories:
 
 **Note:** The watched tool credential files are those of every tool in coi's credential catalog, whichever tool runs: `~/.claude/.credentials.json`, `~/.pi/agent/auth.json`, `~/.codex/auth.json`, `~/.ollama/id_ed25519` and goose's credential files under `~/.config/goose`, such as `secrets.yaml`. omp's `~/.omp/agent/agent.db` is not watched. The same files are watched in `/root` (e.g. `/root/.claude/.credentials.json`): on an image without the `code` user, the session runs as root and coi copies the credential files of the tool it runs there at session start (a plain `coi shell` that reuses a container copies them only while the container has none of the tool's config files yet). coi copying the credential files into the container at session start and `coi file push` are not flagged, and reads of these files are not flagged. A tool that refreshes its token in its credential file, a `sudo <tool> login` in a `code` user session, or an installer that adds a line to `~/.bashrc` also pauses the session (if `auto_pause_on_high` is enabled).
 
-**Note:** These checks need coi to run as root or with `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH`. For the system files: without `CAP_SYS_ADMIN` the session log says sensitive file monitoring is disabled; with it but without the other two, the log says no sensitive file could be marked. For the `code` user's files and the tool credential files in `/root`: without `CAP_SYS_ADMIN` (or on a kernel before 5.9) the session log says user persistence and credential file monitoring is disabled; without `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH` the files are not watched and nothing is logged.
+**Note:** For the system files, the watcher resolves each watched path inside the container's root: a symlinked path (for example `/root/.ssh` pointing at another directory) is watched at the target the container sees, and a file on a different filesystem than the container root (for example a separate volume) is not watched, while a bind mount of the container's own files stays watched. This resolution needs `openat2` (Linux 5.6); without it no system file is watched. The `code` user's files and the tool credential files use a separate watcher and are not affected by this.
+
+**Note:** These checks need coi to run as root or with `CAP_SYS_ADMIN`, `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH`. For the system files: without `CAP_SYS_ADMIN` the session log says sensitive file monitoring is disabled; with it but without the other two, or on a kernel before 5.6, the log says no sensitive file could be marked. For the `code` user's files and the tool credential files in `/root`: without `CAP_SYS_ADMIN` (or on a kernel before 5.9) the session log says user persistence and credential file monitoring is disabled; without `CAP_SYS_PTRACE` and `CAP_DAC_READ_SEARCH` the files are not watched and nothing is logged.
 
 ### Network-Level Threats (nftables)
 
@@ -364,6 +370,10 @@ reverse_shell_one_liners = "critical"  # python -c/perl -e/ruby -e/php -r class:
 file_read_threshold_mb = 50       # Alert if >50MB read in one cycle
 file_read_rate_mb_per_sec = 10    # Alert if reading >10MB/sec sustained (0 = unset, not off)
 
+# Fork-bomb thresholds (CRITICAL)
+process_count_threshold = 0       # Alert if the container runs more than this many processes (off by default; 0 does not cancel a value from a lower-priority config)
+process_spawn_rate_threshold = 0  # Alert if the process count grows by more than this from one poll to the next (0 = off; the first poll only sets the baseline)
+
 # Audit log retention
 audit_log_retention_days = 30     # Days to keep audit log day files; a day file is deleted once its whole day is older (0 = keep everything)
 
@@ -376,6 +386,7 @@ enabled = true                    # Enable nftables network monitoring
 rate_limit_per_second = 100       # Normal traffic: 100 packets/second logged
 dns_query_threshold = 100         # Alert if >N logged port-53 packets/min
 log_dns_queries = true            # Separate DNS logging
+lima_host = ""                    # Lima VM whose nft rules coi manages via limactl; leave empty for coi inside the VM
 ```
 
 ### Threat Deduplication
@@ -521,8 +532,8 @@ Both patterns are detected and can automatically pause the container before the 
 
 - **Process monitoring requires cgroups v2** - Most modern Linux distributions use cgroupsv2 by default
 - **nftables monitoring requires root (via sudo)** - Passwordless sudo is configured for specific nft commands only
-- **macOS/Colima** - nftables monitoring is not available; process monitoring works via limactl wrapper
-- **Disk space monitoring** - Requires /tmp to be a separate filesystem (tmpfs) to detect usage percentage
+- **macOS/Colima** - Coi runs inside a Linux VM, where it is a Linux build and both monitors can run with the same requirements as on Linux. A macOS build of coi cannot run nftables monitoring (see [nftables Monitoring Internals - macOS / Lima Support](nftables-Monitoring-Internals#macos--lima-support))
+- **Disk space monitoring** - Measures the filesystem that holds `/tmp`. By default `/tmp` is on the container's root filesystem, so the percentage is that filesystem's, not the space `/tmp` uses (see [Resource and Time Limits - `/tmp` Sizing](Resource-and-Time-Limits#tmp-sizing-tmpfs_size))
 - **NFT monitoring errors route through OnError callback** - Errors are written to `~/.coi/logs/<container>.stderr.log` to avoid corrupting the TUI; review them with `coi logs <container>`
 
 ## Troubleshooting
