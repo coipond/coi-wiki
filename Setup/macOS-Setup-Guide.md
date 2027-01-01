@@ -53,12 +53,12 @@ To set up the VM by hand instead, see [Setup Instructions](#setup-instructions) 
 
 ## How It Works
 
-Coi makes workspace ownership come out right on a Mac VM automatically. Three checks decide the UID mapping — before a container's first start, and again when a stopped persistent container is started again (a `raw.idmap` the container already carries wins over the checks) — in the order below; the first one that matches wins. If none matches, Coi uses Incus's idmapped (`shift=true`) mounts, or a `raw.idmap` mapping when `[incus] disable_shift = true` is set (see [Manual Override](#manual-override)). A reactive fallback underneath recovers a start that still fails on idmapped mounts:
+Coi makes workspace ownership come out right on a Mac VM automatically. Three checks decide the UID mapping — before a container's first start, and again when a stopped persistent container is started again (a `raw.idmap` the container already carries wins over the checks) — in the order below; the first one that matches wins. If none matches, Coi uses Incus's idmapped (`shift=true`) mounts, or a `raw.idmap` mapping when `[incus] disable_shift = true` is set (see [Manual Override](#manual-override)). A `raw.idmap` fallback underneath recovers a start that still fails on idmapped mounts:
 
 1. **Mismatched UIDs are remapped automatically** - When the VM-side user's UID differs from the container's `code` user (e.g. your Mac's primary user is UID 501), Coi applies a `raw.idmap` mapping at container creation, before first boot — so workspace files stay writable on both sides with no config. This wins on every VM, Colima/Lima included.
 2. **VM detection (Colima/Lima)** - When the UIDs match and Coi detects a Colima/Lima guest (virtiofs mounts in `/proc/mounts`, the `lima` user), that VM maps UIDs at the VM level itself, so Coi disables shifting and lets the VM's own mapping stand — no `raw.idmap`.
 3. **The filesystem check** - When the UIDs match and no Colima/Lima guest is detected, Coi `statfs`'s the host source of every disk device it will mount — the workspace, any configured `[[mounts]]` entries, and a git worktree's external git dir. A source on a FUSE-family filesystem (what OrbStack's macOS share reports) or 9p (Lima's `mountType: 9p`) cannot be relied on for Incus's idmapped (`shift=true`) mounts, so Coi skips shift for that container and applies a `raw.idmap` UID mapping instead — decided before first boot, no error, no config. One such source decides for the whole container. A path that does not exist yet is judged by its nearest existing ancestor (that is the filesystem it would be created on).
-4. **A reactive backstop underneath** - If a container start still fails with `idmapping abilities are required but aren't supported on system` (a kernel/filesystem that cannot do idmapped mounts and that the checks above did not catch), Coi converts the container to `raw.idmap` and retries automatically — on every start path, including reused persistent containers.
+4. **The `raw.idmap` fallback** - If a container start still fails with `idmapping abilities are required but aren't supported on system` (a kernel/filesystem that cannot do idmapped mounts and that the checks above did not catch), Coi converts the container to `raw.idmap` and retries automatically — on every start path, including reused persistent containers.
 
 > **Note:** UID mapping on these VMs does not need `[incus] code_uid = <your uid>` — the automatic mapping covers it.
 >
@@ -116,6 +116,12 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
 
    `aws configure sso` creates the profile and signs you in; `aws sso login` refreshes that sign-in when it expires.
 
+   In a VM Coi detects as Lima or Colima, `aws sso login` can leave the SSO cache files readable only by you, and Coi's [Bedrock check](#cois-bedrock-check) then stops `coi shell`. Make them readable by group or others:
+
+   ```bash
+   chmod 644 ~/.aws/sso/cache/*.json
+   ```
+
 3. Mount the VM's `~/.aws` into the container. In the VM's `~/.coi/config.toml` (`~` is the VM home):
 
    ```toml
@@ -135,17 +141,28 @@ This guide uses IAM Identity Center (SSO): you sign in with the AWS CLI **inside
 
 ### Coi's Bedrock Check
 
-Separately from the setup above, Coi runs its own Bedrock check that can stop `coi shell` with an error. The setup above does not by itself trigger it: the check needs `anthropic.apiProvider = "bedrock"` in the `settings.json` Coi reads (the same file step 1 edits), and the `env` block does not set that key. It also runs only in a Lima or Colima VM (not OrbStack) and only on `coi shell` (not `coi run`).
+Separately from the setup above, Coi runs its own Bedrock check that can stop `coi shell` with an error. It runs when the `settings.json` Coi reads (the same file step 1 edits) turns Bedrock on: its `env` block sets `CLAUDE_CODE_USE_BEDROCK` to `1`, `true`, `yes` or `on` (any case), or `anthropic.apiProvider` is `"bedrock"`. Only that file turns the check on — the same variable in Coi's own config does not. So the setup above triggers the check wherever Coi detects a Lima or Colima VM (not OrbStack). It runs before the container starts and only on `coi shell` (not `coi run`).
 
-When it runs, it runs inside the VM as the VM user and refuses to start unless:
+A sign-in that needs no `~/.aws` skips the check. It skips when any of these is set:
+
+- a Bedrock API key (`AWS_BEARER_TOKEN_BEDROCK`),
+- an access key pair (`AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, both),
+- a gateway that signs requests (`CLAUDE_CODE_SKIP_BEDROCK_AUTH` set to one of the same on values), or
+- an `awsCredentialExport` command.
+
+The first three count from the settings `env` or from Coi's config — `[defaults.environment]`, `forward_env` (only when set where Coi starts), or `[defaults.env_commands]`, where a name alone counts because the check never runs the command. `awsCredentialExport` counts only as a top-level key of `settings.json`, not from Coi's config. For the gateway flag, the settings `env` value decides when it is set; otherwise an `env_commands` name counts as on; otherwise the config value decides.
+
+Otherwise the check runs inside the VM as the VM user and refuses to start unless:
 
 - the `aws` command is installed in the VM,
 - `~/.aws` exists in the VM user's home (the Mac's `/Users/<you>/.aws` does not count),
-- every `.json` file in the VM's `~/.aws/sso/cache` is readable by group or others — if `aws sso login` left them `600`, run `chmod 644 ~/.aws/sso/cache/*.json`,
-- `aws sts get-caller-identity` succeeds in the VM with no `--profile` option (the `default` profile, an `AWS_PROFILE`, or credentials in the environment Coi starts with), and
-- some configured mount's host path contains `.aws`.
+- every `.json` file in the VM's `~/.aws/sso/cache` is readable by group or others (step 2 shows the `chmod` fix),
+- `aws sts get-caller-identity` succeeds in the VM, and
+- the host path of a configured `[[mounts]]` or `[[credentials]]` entry contains `.aws`.
 
-If `.aws` exists in both the VM home and the Mac home, Coi only warns that the two can drift out of sync, and only when the VM home is under `/home/lima`.
+The `aws sts get-caller-identity` test uses the `AWS_PROFILE` from the settings `env`. If that is unset and `[defaults.env_commands]` names `AWS_PROFILE`, the check cannot know the value the command mints and skips this test — even when `[defaults.environment]` or `forward_env` also set it — while the other requirements still apply. Otherwise it uses the `[defaults.environment]` or `forward_env` value, or, when none is set, the environment Coi starts with (its `AWS_PROFILE` or credentials, else the `default` profile).
+
+If `.aws` exists in both the VM home and the Mac home, Coi only warns that the two can drift out of sync. The warning names both paths, recommends the VM path (`<VM home>/.aws`), and tells you to run `aws sso login` inside the VM. It appears only when the VM home is under `/home/lima`.
 
 ## Claude Auth on macOS (Keychain)
 
