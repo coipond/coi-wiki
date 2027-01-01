@@ -440,7 +440,7 @@ Neither command changes the keys of a container outside coi's naming scheme.
 
 When a start fails on the container's network device (`Failed to start device "eth0"`), `coi container start` and `coi container launch` retry the start (see [Container Lifecycle and Sessions - Slot Allocation](Container-Lifecycle-and-Sessions#slot-allocation), [Exit Codes](#exit-codes) and [Troubleshooting - Start Fails on the Container's Network Device](Troubleshooting#start-fails-on-the-containers-network-device)).
 
-Ctrl+C while `coi container start` waits for a coi container to get an address stops the container, even one that was already running before the command. This holds in `restricted`, `allowlist` and `none` mode and in `open` or `learn` mode with `block_metadata_endpoint = true` (the default). `coi container start` does not wait for an address on a frozen coi container or one whose name is outside coi's naming scheme, so Ctrl+C there leaves the container running.
+Ctrl+C while `coi container start` waits for a coi container to get an address stops the container, even one that was already running before the command. This holds in `restricted`, `allowlist` and `none` mode and in `open` or `learn` mode with `block_metadata_endpoint = true` (the default). Starting a frozen coi container resumes it, and Ctrl+C does not stop it after that, so it stays running; on a container whose name is outside coi's naming scheme, `coi container start` does not wait for an address, so Ctrl+C there leaves it running too.
 
 ### Execute Commands
 
@@ -507,7 +507,7 @@ In `json` format coi itself exits `0` even when the command fails, so scripts re
 
 coi cannot read the exit code when Incus reports none. In `json` format `exit_code` is then `1`. In `raw` format a missing `incus` binary exits `3` (Incus is not available), and any other such failure (for example the incus client killed by a signal) exits `1`.
 
-In `raw` format a container that does not exist exits `4`. A raw exit `1` with empty output can come from the command itself, from coi (for example for a bad `--env` name, where the command does not run), or from Incus for a container that is not running with an incus client older than 7.8. A command that exits non-zero keeps its exit code, also when its standard error contains text that looks like an Incus error. With the Incus 7.8+ client, a raw exec that fails on a stopped or frozen container exits `255`, the client's own code; it exits `1` only when coi's own check whether the container exists fails with an error it does not recognize (for example `Project not found`). These codes are the exec rows of [Exit Codes](#exit-codes).
+In `raw` format a container that does not exist exits `4`. A raw exit `1` with empty output can come from the command itself, from coi (for example for a bad `--env` name, where the command does not run), or from Incus for a container that is not running with an incus client older than 7.8. A command that exits non-zero keeps its exit code, also when its standard error contains text that looks like an Incus error. With the Incus 7.8+ client, a raw exec that fails on a stopped or frozen container exits `255`, the client's own code. A failed check whether the container exists is one more cause of exit `1`, when that check fails with an error coi does not recognize (for example `Project not found`). These codes are the exec rows of [Exit Codes](#exit-codes).
 
 **PTY Allocation (`-t, --tty`)**
 
