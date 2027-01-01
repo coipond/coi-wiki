@@ -258,7 +258,7 @@ Reverse-shell detection splits interpreter patterns into two classes:
 - **Unambiguous** — `nc -e`, `socat`, `EXEC:`, `SYSTEM:`, `/dev/tcp/`,
   `/dev/udp/`, an interactive shell (`bash -i` / `sh -i`), and socket keywords
   like `socket.socket` / `fsockopen`. These fire at CRITICAL regardless of the
-  setting below — a loopback `socat` or a `/dev/tcp/` probe of this machine
+  setting below — a plain loopback `socat` or a `/dev/tcp/` probe of this machine
   raises no reverse-shell alert (see the `socat` and `/dev/tcp/` notes below) —
   and with monitoring on, only `auto_kill_on_critical = false` prevents the kill,
   or the pause of a persistent container.
