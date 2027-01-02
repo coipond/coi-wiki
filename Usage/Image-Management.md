@@ -88,7 +88,7 @@ coi image cleanup claudeyard-node-42- --keep 3
 coi image cleanup my-project- --keep 1
 ```
 
-Cleanup orders versions by a `-YYYYMMDD-HHMMSS` suffix on the alias (e.g. `myproject-20260526-143022`); aliases without it are ordered alphabetically, so "most recent" is only reliable with timestamped names. The prefix is a plain string match on the alias, so `node-` also matches `node-lts-20260201-000000`, and `--keep` counts every match in one list. Cleanup deletes an old version by fingerprint, so the image goes with all its aliases, including an alias outside the prefix; the `Deleted` output lists only the aliases that match the prefix.
+Cleanup orders versions by a `-YYYYMMDD-HHMMSS` suffix on the alias (e.g. `myproject-20260526-143022`); aliases without it are ordered alphabetically, so "most recent" is only reliable with timestamped names. The prefix is a plain string match on the alias, so `node-` also matches `node-lts-20260201-000000`, and `--keep` counts the images the prefix matches, not the aliases. Cleanup deletes an old version by fingerprint, so the image goes with all its aliases, including an alias outside the prefix; the `Deleted` output lists only the aliases that match the prefix.
 
 ## Creating Custom Images
 
@@ -225,7 +225,7 @@ coi image publish coi-abc12345-1 myproject-20260201-120000
 coi image cleanup myproject- --keep 3
 ```
 
-Use timestamped names, not version numbers: `cleanup` reads `myproject-v1.10` as older than `myproject-v1.8`, so `--keep` can delete the newest version (see [Clean Up Old Versions](#clean-up-old-versions)).
+Give every version you prune with `cleanup` a timestamp suffix: `cleanup` orders by time only when all names under the prefix carry the suffix, so `myproject-v1.10` sorts before `myproject-v1.8`, and a new `myproject-20260101-120000` sorts before old `myproject-v1.7` images and is deleted first (see [Clean Up Old Versions](#clean-up-old-versions)).
 
 ## Image Compression
 
