@@ -225,7 +225,7 @@ coi image publish coi-abc12345-1 myproject-20260201-120000
 coi image cleanup myproject- --keep 3
 ```
 
-Give every version you prune with `cleanup` a timestamp suffix: `cleanup` orders by time only when all names under the prefix carry the suffix, so `myproject-v1.10` sorts before `myproject-v1.8`, and a new `myproject-20260101-120000` sorts before old `myproject-v1.7` images and is deleted first (see [Clean Up Old Versions](#clean-up-old-versions)).
+Give every version you prune with `cleanup` a timestamp suffix: `cleanup` reliably orders by time only when all names under the prefix carry the suffix, so `myproject-v1.10` sorts before `myproject-v1.8`, and a new `myproject-20260101-120000` sorts before old `myproject-v1.7` images and is deleted first (see [Clean Up Old Versions](#clean-up-old-versions)).
 
 ## Image Compression
 
