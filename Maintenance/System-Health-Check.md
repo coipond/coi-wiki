@@ -33,7 +33,7 @@ coi health --fix             # apply the fixes (asks for your sudo password)
 ```
 
 - Commands are printed ready to copy and paste.
-- The IP forwarding fix runs `sudo sysctl -w net.ipv4.ip_forward=1`, which sets the value in the running kernel only: a reboot can undo it unless something else sets it. To keep it, write `net.ipv4.ip_forward=1` to a file ending in `.conf` under `/etc/sysctl.d/` — on hosts with systemd, `systemd-sysctl.service` reads these files at boot.
+- The IP forwarding fix runs `sudo sysctl -w net.ipv4.ip_forward=1`, which sets the value in the running kernel only: a reboot can undo it unless something else sets it. To keep it, write `net.ipv4.ip_forward=1` to a file ending in `.conf` under `/etc/sysctl.d/` — on hosts with systemd, `systemd-sysctl.service` reads these files at boot, and the value holds unless another sysctl file with a name that sorts later sets a different value.
 - The sudoers rules name you by numeric UID and are checked with `visudo` before being installed, so an invalid rule is never written — a broken file in `/etc/sudoers.d` would otherwise disable `sudo` entirely.
 - Passwordless sudo for `iptables` grants root-equivalent access, so `--fix` only prints the command for you to run deliberately. It is offered only when sudo is what's failing — not when iptables itself is broken.
 - The sudo checks ignore a recently typed sudo password, so a missing rule isn't hidden for the ~15 minutes sudo remembers it.
