@@ -64,6 +64,8 @@ coi image delete my-custom-image
 coi image delete my-old-image
 ```
 
+`coi image delete` removes the whole image the alias points to, not only the alias: the image's other aliases go with it.
+
 ## Check Image Existence
 
 ```bash
@@ -86,7 +88,7 @@ coi image cleanup claudeyard-node-42- --keep 3
 coi image cleanup my-project- --keep 1
 ```
 
-Cleanup orders versions by a `-YYYYMMDD-HHMMSS` suffix on the alias (e.g. `myproject-20260526-143022`); aliases without it are ordered alphabetically, so "most recent" is only reliable with timestamped names.
+Cleanup orders versions by a `-YYYYMMDD-HHMMSS` suffix on the alias (e.g. `myproject-20260526-143022`); aliases without it are ordered alphabetically, so "most recent" is only reliable with timestamped names. The prefix is a plain string match on the alias, so `node-` also matches `node-lts-20260201-000000`, and `--keep` counts every match in one list. Cleanup deletes an old version by fingerprint, so the image goes with all its aliases, including an alias outside the prefix; the `Deleted` output lists only the aliases that match the prefix.
 
 ## Creating Custom Images
 
@@ -214,14 +216,16 @@ coi image publish project-container myapp-v1.0
 
 ```bash
 # Keep multiple versions
-coi image publish coi-abc12345-1 myproject-v1.0
+coi image publish coi-abc12345-1 myproject-20260101-120000
 # Publish deleted the container: run coi shell again, update the new
 # container, then publish the next version
-coi image publish coi-abc12345-1 myproject-v1.1
+coi image publish coi-abc12345-1 myproject-20260201-120000
 
 # Clean up old versions, keep last 3
 coi image cleanup myproject- --keep 3
 ```
+
+Use timestamped names, not version numbers: `cleanup` reads `myproject-v1.10` as older than `myproject-v1.8`, so `--keep` can delete the newest version (see [Clean Up Old Versions](#clean-up-old-versions)).
 
 ## Image Compression
 
@@ -461,9 +465,9 @@ Release notes indicate when `coi build --force` is needed after an update.
 
 1. **Rebuild after Coi updates that include image changes** - Run `coi build --force` after updates that mention image changes in the release notes. The binary and the image are versioned independently.
 
-2. **Use descriptive image names with versions** - Prefer `myproject-v1.2` over `myproject-latest` so you can roll back if a new image breaks something
+2. **Use descriptive image names with versions** - Prefer a timestamped name like `myproject-20260101-120000` over `myproject-latest` so you can roll back if a new image breaks something
 
-3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat
+3. **Clean up old images regularly** - Use `coi image cleanup myproject- --keep 3` to retain only the last 3 versions and prevent storage pool bloat; see [Clean Up Old Versions](#clean-up-old-versions) for how `cleanup` decides which versions are newest
 
 4. **Publish from stopped containers** - `coi image publish` captures filesystem state, not process memory, and stops a running container automatically before publishing. On a container Incus does not delete on stop, stop it yourself first (`coi container stop <name>`) if you want to control when its processes shut down; on an ephemeral one (`coi run` without persistent, or `coi container launch --ephemeral`) do not: that stop deletes the container before anything is published
 
